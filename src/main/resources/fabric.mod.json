@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "cleansky",
+  "version": "${version}",
+  "name": "CleanSky",
+  "description": "Small, auditable Hypixel SkyBlock quality-of-life mod. No networking.",
+  "authors": ["you"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.cleansky.CleanSkyClient"]
+  },
+  "mixins": ["cleansky.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": ">=26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
