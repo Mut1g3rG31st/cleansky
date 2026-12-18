@@ -134,6 +134,7 @@ public final class Config {
     public boolean carnivalHudEnabled = true;
     public boolean autoJaxEnabled = false;
     public boolean beachBallerEnabled = false;
+    public boolean autoGiftOpenerEnabled = false;
     public boolean beachBallerHoldShift = true;
     public int stridersurferThreshold = 10;
     public boolean stridersurferUseWhip = false;

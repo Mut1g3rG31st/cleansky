@@ -164,6 +164,7 @@ public final class CleanSkyClient implements ClientModInitializer {
         dev.cleansky.features.carnival.FruitDigging.init();
         dev.cleansky.features.AutoJax.init();
         dev.cleansky.features.events.BeachBaller.init();
+        dev.cleansky.features.events.AutoGiftOpener.init();
         dev.cleansky.features.dojo.AutomaticSwiftness.init();
         CleanSkyCommand.init();
         LOGGER.info("CleanSky loaded (milestone 16).");

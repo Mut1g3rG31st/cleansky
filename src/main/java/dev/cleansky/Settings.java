@@ -538,6 +538,9 @@ public final class Settings {
         register("General", new Toggle("Enable Auto Jax",
                 "Automatically aims and fires at the unlit redstone lamps during Jax Practice Mode. Stand on Jax's pressure plate and hold a shortbow.", true,
                 () -> cfg.autoJaxEnabled, v -> cfg.autoJaxEnabled = v));
+        register("Events", new Toggle("Auto Gift Opener",
+                "Turns to the nearest White, Green or Red Gift within 3.5 blocks and right-clicks it. Not in the original.", true,
+                () -> cfg.autoGiftOpenerEnabled, v -> cfg.autoGiftOpenerEnabled = v));
         register("Events", new Toggle("Automatic Beach Baller",
                 "Year of the Seal: places Bouncy Beach Balls and keeps them bouncing on your head. Toggle with the \"Toggle Automatic Beach Baller\" key.", true,
                 () -> cfg.beachBallerEnabled, v -> cfg.beachBallerEnabled = v));

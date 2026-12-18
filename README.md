@@ -6,7 +6,7 @@ keine Dateizugriffe außer der eigenen Config**. Mixins werden genutzt, aber nur
 
 ## Paritäts-Checkliste gegenüber dem Original (Stand Milestone 24)
 
-Original: 83 initialisierte Features, ~140.000 Zeilen. CleanSky: 76 umgesetzt, 4 Gruppen bewusst weggelassen, 1 zurückgestellt, 0 noch offen.
+Original: 83 initialisierte Features, ~140.000 Zeilen. CleanSky: 76 umgesetzt, 5 Gruppen bewusst weggelassen, 0 zurückgestellt, 0 noch offen.
 
 ### Umgesetzt
 
@@ -87,14 +87,15 @@ Original: 83 initialisierte Features, ~140.000 Zeilen. CleanSky: 76 umgesetzt, 4
 | FirstInstallWelcome | nur Jyn-Werbung |
 | Force (Datei) | im Original toter Code |
 | JooonConfigManager, ConfigButtonHandler, RendererBackend, JooonRenderTypes | Infrastruktur, durch eigene ersetzt |
+| AutoVisitor | Original hat keine Handelslogik; Nutzer verzichtet darauf (18.12.2026) |
 
-### Zurückgestellt (werden nach den offenen Features angegangen)
+### Zurückgestellt
 
-AutoVisitor (Handelslogik entwirft der Nutzer)
+Keine.
 
 ### Noch offen
 
-Keine – als Nächstes sind die zurückgestellten Features dran.
+Keine – die Paritäts-Checkliste ist abgeschlossen.
 
 ## Features
 | Feature | Bedienung |
@@ -180,6 +181,16 @@ ausschließlich diese drei Werte (Sound-ID, Lautstärke, Tonhöhe) und rufen dan
 das einen 5-Sekunden-Timer startet. Kein Dateizugriff, kein Netzwerk, kein Lesen von Account- oder
 Sitzungsdaten, das bestätigt auch das automatische Sicherheits-Audit in diesem Projekt.
 Vereinfachung gegenüber dem Original: Der Timer steht fest oben mittig, nicht per Maus verschiebbar.
+
+## Eigener Wunsch: Auto Gift Opener (nicht im Original)
+
+- **Auto Gift Opener** (`features/events/AutoGiftOpener`, Kategorie „Events“, ⚠ UAYOR, standardmäßig aus):
+  dreht die Kamera zum nächsten platzierten White, Green oder Red Gift im Umkreis von 3,5 Blöcken und
+  rechtsklickt es (Reichweiten, Suche alle 3 Ticks und 250 ms Klickabstand wie beim Auto Cake Eater). Kein
+  Laufen. Erkennung: Armorstand mit Kopf-Item „White/Green/Red Gift“ oder mit „CLICK TO OPEN“-Namensschild
+  (auch auf dem Namens-Armorstand direkt darüber). Dasselbe Geschenk höchstens alle 2 s; trifft das
+  Fadenkreuz es nach 20 Ticks nicht, wird es kurz übersprungen. Nur in SkyBlock und ohne offenes Menü.
+  **Nicht im Original** – auf Wunsch des Nutzers ergänzt.
 
 ## Milestone 26: Fully Automatic Swiftness
 
