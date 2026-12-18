@@ -48,4 +48,58 @@ public final class ScoreboardUtil {
         }
         return lines;
     }
+
+    /** The sidebar's title, color codes stripped, or "" if there is none. */
+    public static String getSidebarTitle() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            return "";
+        }
+        Objective objective = mc.level.getScoreboard().getDisplayObjective(DisplaySlot.SIDEBAR);
+        return objective == null ? "" : MenuText.stripColor(objective.getDisplayName().getString());
+    }
+
+    /** Same rule as the reference mod's Utils.inSkyblock: "SKYBLOCK" in the sidebar title or any line. */
+    public static boolean inSkyblock() {
+        if (getSidebarTitle().toUpperCase(java.util.Locale.ROOT).contains("SKYBLOCK")) {
+            return true;
+        }
+        for (String line : getSidebarLines()) {
+            if (line.toUpperCase(java.util.Locale.ROOT).contains("SKYBLOCK")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Same rule as the reference mod's Utils.inDungeon: a sidebar line contains "The Catacombs". */
+    public static boolean inDungeon() {
+        for (String line : getSidebarLines()) {
+            if (line.toLowerCase(java.util.Locale.ROOT).contains("the catacombs")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Floor number from the sidebar line "The Catacombs (F7)" / "(M7)" (like the reference mod's map
+     * feature): 0 for the Entrance, -1 if not in a dungeon or unknown.
+     */
+    public static int dungeonFloor() {
+        for (String line : getSidebarLines()) {
+            int open = line.indexOf('(');
+            int close = line.indexOf(')', open + 1);
+            if (line.contains("The Catacombs") && open >= 0 && close > open) {
+                String code = line.substring(open + 1, close).trim();
+                if (code.equals("E")) {
+                    return 0;
+                }
+                if (code.length() == 2 && (code.charAt(0) == 'F' || code.charAt(0) == 'M') && Character.isDigit(code.charAt(1))) {
+                    return code.charAt(1) - '0';
+                }
+            }
+        }
+        return -1;
+    }
 }

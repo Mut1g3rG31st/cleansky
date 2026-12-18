@@ -57,7 +57,7 @@ public final class Discipline {
         return InteractionResult.FAIL;
     }
 
-    private static Item requiredSwordForHelmet(Item helmet) {
+    static Item requiredSwordForHelmet(Item helmet) {
         if (helmet == Items.LEATHER_HELMET) {
             return Items.WOODEN_SWORD;
         } else if (helmet == Items.IRON_HELMET) {
@@ -70,7 +70,7 @@ public final class Discipline {
         return null;
     }
 
-    private static void swapToCorrectSword(Item helmet) {
+    static void swapToCorrectSword(Item helmet) {
         Item required = requiredSwordForHelmet(helmet);
         if (required == null || AutoDojo.isAutomationBlockedByScreen()) {
             return;

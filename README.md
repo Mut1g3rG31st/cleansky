@@ -1,11 +1,117 @@
-# CleanSky (Milestone 1)
+# CleanSky (Milestone 23: Dungeon-Werkzeuge & Terminals)
 
 Kleine, selbst geschriebene Hypixel-SkyBlock-QoL-Mod für Fabric / Minecraft 26.2.
-Reines Java, **keine Mixins, keine Netzwerkzugriffe, keine Dateizugriffe außer der eigenen Config**.
+Reines Java, **kein Stealer- oder Schadcode: keine Netzwerkzugriffe, kein Zugriff auf Account-/Session-Daten,
+keine Dateizugriffe außer der eigenen Config**. Mixins werden genutzt, aber nur für Spielfunktionen.
+
+## Paritäts-Checkliste gegenüber dem Original (Stand Milestone 24)
+
+Original: 83 initialisierte Features, ~140.000 Zeilen. CleanSky: 76 umgesetzt, 4 Gruppen bewusst weggelassen, 1 zurückgestellt, 0 noch offen.
+
+### Umgesetzt
+
+| Original | In CleanSky |
+|---|---|
+| Fullbright | Fullbright |
+| PingCommand / PingUtil | /cs ping |
+| PetKeybinds | Pet-Tasten |
+| AutoWardrobe | Wardrobe-Tasten |
+| BZInstaSell | Bazaar Auto-Sell (+ Quick Trade, eigene Ergänzung) |
+| LoadoutKeybinds | Loadout-Tasten (1-9) |
+| AutomaticFusion | Auto Fusion |
+| AutoRuneCombine | Auto Rune Combine |
+| AutoBookCombine | Auto Book Combine |
+| FactoryHelper | Chocolate Factory Auto-Upgrade |
+| WitherShieldOverlay | Wither Shield Timer (feste Position) |
+| AutoDojo | Dojo-Erkennung + HUD (ohne TPS-Zeile) |
+| Mastery | Mastery Vollautomatik (vereinfachtes Timing) |
+| Discipline | Discipline Schwert-Assistent |
+| AutomaticDiscipline | Discipline Vollautomatik (einfacher Navigator) |
+| AutomaticForce | Force Vollautomatik (Kantenschutz statt Schub-Planer) |
+| Control | Control Vollautomatik — neu (M17) |
+| Clicker | Dojo-Clicker (Force/Discipline) — neu (M17) |
+| AutoConversation | Auto Conversation — neu (M18) |
+| RotateCommand | /cs rotate — neu (M18) |
+| JerryOpenerCommand | /cs jerryopener — neu (M18) |
+| CakePlayerHighlighter | Cake-Team-Markierung (ESP) — neu (M18) |
+| AutoCakeEater | Auto Cake Eater — neu (M18) |
+| AutoRaffleClaimer | Auto Claim Raffles — neu (M18) |
+| SkyblockPack | Skyblock Pack Disabler (ohne eigenen Download-Cache) — neu (M18) |
+| CustomMobEsp | Custom Mob ESP + Editor — neu (M18) |
+| SlayerClicker | Slayer Clicker — neu (M19) |
+| AutoSoulcry | Auto Soulcry — neu (M19) |
+| SlayerHPDisplay | Slayer HP Display — neu (M19) |
+| SlayerESP | Slayer ESP — neu (M19) |
+| TerminatorClicker | Terminator Clicker — neu (M19) |
+| JerryESP | Jerry ESP + Tracer — neu (M20) |
+| DungeonESP | Dungeon ESP (Sterne-Mobs, Minibosse, Fledermäuse) — neu (M20) |
+| WitherDoorHighlight | Wither Door Highlight — neu (M20, eigener Tür-Scan) |
+| SecretWaypoints | Secret Waypoints — neu (M20) |
+| BloodCampHelper | Blood Camp Helper — neu (M20) |
+| Melody | Auto Melody (Harfe) + TPS-Anzeige — neu (M21) |
+| DRSv2 | Dance Room Solver (Mirrorverse) — neu (M21) |
+| RiftAutomationHud | Rift Automation HUD (Pause per Schleichen) — neu (M21) |
+| ThreeWeirdos/Trivia/TeleportMaze/Boulder/CreeperBeams/IcePath/TicTacToe/Blaze/IceFill/WaterBoard-Solver | Puzzle-Solver — neu (M22) |
+| FastJoin | /f1–/f7, /m1–/m7, /t1–/t5 — neu (M23) |
+| DBDisplay | Dungeon-Breaker-Ladungen — neu (M23) |
+| SimonSaysHelper | F7 Simon Says (+ Automatik, UAYOR) — neu (M23) |
+| AutoGFS | Verbrauchsgüter aus den Sacks auffüllen (UAYOR) — neu (M23) |
+| JynTerminalSolver | F7-Terminals (+ Automatik, UAYOR) — neu (M23) |
+| AutoSell (Dungeon) | Dungeon-Müll im Trades-Menü verkaufen (UAYOR) — neu (M23) |
+| TerminalSimulator | Offline-Übungsfenster `/cs terminalsim` — neu (M23) |
+| AutomaticIceFill | Ice Fill selbst ablaufen (UAYOR) — neu (M23) |
+| DungeonMapFeature | Dungeon-Karte — neu (M23) |
+| AutoFishing | Auto Fishing, Kern-Zyklus 1:1 (UAYOR, vereinfacht) — neu (M24) |
+| StridersurferFishingMacro | Stridersurfer-Macro (UAYOR, vereinfacht) — neu (M24) |
+| AutoCarnivalGames | Carnival-Spiele automatisch annehmen — neu (M25) |
+| AutoCarnival | Automatic Zombie Shootout (UAYOR) — neu (M25) |
+| AutomaticCarnivalFishing | Automatic Carnival Fishing (UAYOR) — neu (M25) |
+| AutomaticFruitDigging | Automatic Fruit Digging (UAYOR, ohne Pathfinder) — neu (M25) |
+| CarnivalAutomationHud | Carnival-HUD mit Schleich-Pause — neu (M25) |
+| AutoJax | Auto Jax (UAYOR) — neu (M25) |
+| BeachBaller | Automatic Beach Baller (UAYOR) — neu (M25) |
+| AutomaticSwiftness | Fully Automatic Swiftness (UAYOR, deutlich vereinfacht) — neu (M26) |
+| SolverManager (Auto Experiments) | Chronomatron + Ultrasequencer — neu |
+| AutoMinion | Minion-Coin-Claimer — neu |
+| AutoHealing | Wands / Zombie-Schwerter / Gloomlock — neu |
+| JerryAlert | Jerry-Alarm — neu |
+| JerryBoxOpener | Jerry Box Opener (Taste J) — neu |
+| MayorDisplay | Perkpocalypse-Mayor-Anzeige — neu |
+| JooonReimaginedGUI / KeyBindingHelper | eigenes GUI + Tastenbelegung |
+
+### Bewusst weggelassen
+
+| Original | Grund |
+|---|---|
+| OverlayScreen, MinionType, PetMenu, BazaarHelper, LocationHelper | Stealer-Code |
+| FirstInstallWelcome | nur Jyn-Werbung |
+| Force (Datei) | im Original toter Code |
+| JooonConfigManager, ConfigButtonHandler, RendererBackend, JooonRenderTypes | Infrastruktur, durch eigene ersetzt |
+
+### Zurückgestellt (werden nach den offenen Features angegangen)
+
+AutoVisitor (Handelslogik entwirft der Nutzer)
+
+### Noch offen
+
+Keine – als Nächstes sind die zurückgestellten Features dran.
 
 ## Features
 | Feature | Bedienung |
 |---|---|
+| **GUI** | **Rechte Umschalttaste** (änderbar) oder `/cs gui`: Kategorien links, Schalter/Werte rechts |
+| Bazaar Quick Trade | `/cs bz buy|sell <menge> <item>` — ⚠ UAYOR |
+| Bazaar Auto-Sell | `/cs bz sellall [sacks]` — ⚠ UAYOR |
+| Auto Fusion | Button oben im Menü, erscheint automatisch in jedem Menü mit "Fusion" im Titel (Rune/Attribute Fusion etc.) — ⚠ UAYOR |
+| Loadout-Tasten | Im Loadouts-Menü rüsten Tasten `1`-`9` das jeweilige Loadout aus · optional automatisches Schließen 3s danach |
+| Auto Rune Combine | Button im "Runic Pedestal"-Menü — ⚠ UAYOR |
+| Factory Auto-Upgrade | Button im Chocolate-Factory-Menü, kauft das güstigste Upgrade pro CPS — ⚠ UAYOR |
+| Auto Book Combine | Button im Buch-Kombinier-Menü ("Anvil") — ⚠ UAYOR |
+| Wither Shield Timer | 5s-Countdown oben am Bildschirm nach Benutzung |
+| Dojo-Tracking | HUD oben links mit Zeit/Punkten/Time Bank während einer Dojo-Challenge |
+| Mastery Vollautomatik | Zielt auf gelbe Wolle, spannt Bogen, lässt los, wiederholt — ⚠ UAYOR, echtes Kampf-Autoplay |
+| Discipline Schwert-Assistent | Tauscht bei falschem Schwertmaterial automatisch, du greifst weiter selbst an |
+| Discipline Vollautomatik | Läuft selbst zu Zombies, rüstet das passende Schwert, greift an — ⚠ UAYOR |
 | Fullbright | `/cs fullbright` (Nachtsicht-Effekt, unsichtbar) |
 | Ping | `/cs ping` (Latenz laut Tab-Liste) |
 | Pet-Tasten | Im Pets-Menü Tasten `1`-`9` klicken Pet-Slots · `/cs pets` an/aus |
@@ -21,9 +127,451 @@ Config: `.minecraft/config/cleansky.json`
 
 `build.gradle` / `gradle.properties` in diesem Ordner sind nur eine Vorlage, falls du kein Testprojekt hast.
 
+## UAYOR-Warnbadges
+Jedes `Settings.Setting` hat ein `risky`-Flag. Ist es `true`, zeigt der Button ein rotes "!" oben links
+und der Hover-Text unten im Panel beginnt mit "⚠ UAYOR — " (Use At Your Own Risk). Aktuell als riskant
+markiert: Wardrobe-Tasten, Bazaar Quick Trade, Bazaar Auto-Sell. Neues riskantes Feature anmelden:
+`new Settings.Toggle(name, beschreibung, true, get, set)` statt `false`.
+
+## Auto Fusion
+Reagiert auf jedes Menü, dessen Titel das Wort "Fusion" enthält (Regex `\bfusion\b`, groß/klein egal),
+und blendet oben einen Button ein (`Screens.getWidgets(screen).add(...)`, Fabric-API). An geklickt,
+sucht es bei jedem Tick nach einem Slot namens "Repeat Previous Fusion", sonst "Fusion", und klickt ihn,
+mit Mindestabstand (`/cs gui` → Menus → Auto Fusion click delay, 50-500ms) und einer 1,5s-Sperre
+gegen Doppelklicks auf dieselbe Aktion. Eine Kleinigkeit zum Original: Die Button-Position ist fest
+(oben mittig im Fenster) statt per Reflection exakt über das Inventar berechnet, dafür kommt der Mod
+ganz ohne Reflection aus.
+
+## Loadout-Tasten
+Reagiert auf Menütitel `(n/n) Loadouts` (Original-Regex, 1:1 übernommen) und prüft bei jedem Slot aus
+den 12 festen Loadout-Slot-IDs (ebenfalls aus dem Original übernommen, reine Zahlen ohne Bezug zum
+Stealer) per Item-Lore, ob dort wirklich "Left-click to equip!" steht, bevor geklickt wird. 300ms
+Cooldown gegen Doppelklicks. Nur Tasten 1-9 (Slots 10-12 bräuchten zusätzliche Maustasten-Bindings,
+die das Original auch unterstützt, hier aber noch fehlen).
+
+## Auto Rune Combine
+Reagiert exakt auf den Menütitel "Runic Pedestal" (>=90 Slots). Ablauf FIND → SECOND → COMBINE →
+WAIT → COLLECT, feste Slots 13/19/31, Timings 200ms/500ms/max. 31 Polls — alles unverändert aus dem
+Original übernommen, reine Hypixel-Menü-Layoutdaten ohne jeden Bezug zum Stealer-Teil. Bricht nach 10s
+ohne erfolgreichen Klick von selbst ab. Kostet keine echte Währung, nur eigene doppelte Runen werden
+verbraucht.
+
+## Chocolate Factory Auto-Upgrade
+Preis-Formeln, Regexe und die "günstigstes Upgrade pro zusätzlichem CPS"-Logik sind unverändert aus dem
+Original übernommen. **Ein bewusster Unterschied:** Das Original hängt sich per Mixin in rohe
+Netzwerkpakete (Slot-Updates) ein, um inkrementell auf dem Laufenden zu bleiben. CleanSky hängt sich
+nicht in Slot-Pakete ein (die zwei Mixins lesen nur Sounds), deshalb liest `FactoryHelper` stattdessen
+bei jedem Tick alle 54 Menü-Slots neu ein, in zwei Durchgängen: zuerst Geldbeutel + aktuelle
+Produktion, dann die Kosten pro Rabbit/Coach Jack. Das ist sogar robuster gegen eine
+Reihenfolge-Falle, die das inkrementelle Original kurzzeitig haben kann, kostet aber etwas mehr
+Rechenleistung pro Tick (bei 54 Slots vernachlässigbar).
+
+## Auto Book Combine
+Menütitel, Output-Slot (22), Paarungsregel (zwei Bücher mit gleicher Verzauberung+Stufe, Stufe 5/10
+übersprungen weil maximal, niedrigste Slot-Nummern zuerst) und die Klick-Sequenz samt des doppelten
+Klicks auf den Output-Slot sind unverändert aus dem Original übernommen.
+
+## Wither Shield Timer (erste Mixins im Projekt)
+Zwei kleine Mixins (`dev.cleansky.mixin`) ersetzen, was im Original an Mixins hing, nur für diesen
+einen Zweck: `ClientPacketListenerMixin` prüft bei jedem ankommenden Sound-Paket, ob es exakt der
+Wither-Shield-Sound ist (gleicher Soundname, gleiche Lautstärke/Tonhöhe wie im Original geprüft),
+`SoundManagerMixin` macht dieselbe Prüfung für lokal abgespielte Sounds als Rückfalloption. Beide lesen
+ausschließlich diese drei Werte (Sound-ID, Lautstärke, Tonhöhe) und rufen dann nur `trigger()` auf,
+das einen 5-Sekunden-Timer startet. Kein Dateizugriff, kein Netzwerk, kein Lesen von Account- oder
+Sitzungsdaten, das bestätigt auch das automatische Sicherheits-Audit in diesem Projekt.
+Vereinfachung gegenüber dem Original: Der Timer steht fest oben mittig, nicht per Maus verschiebbar.
+
+## Milestone 26: Fully Automatic Swiftness
+
+- **Fully Automatic Swiftness** (`features/dojo/AutomaticSwiftness`, Kategorie „Dojo“, ⚠ UAYOR): läuft zur
+  neuesten Lime-Wolle der Swiftness-Challenge, auch über Lücken von 1–3 Blöcken.
+  Übernommen: Ziel = zuletzt lime gewordener Wollblock (8 Blöcke waagerecht, 4 senkrecht), der Startblock
+  unter den Füßen wird 100 Ticks ignoriert (der nächste andere Lime-Block ersetzt ihn), Ziel verfällt, wenn
+  es keine lime/orange/rote Wolle mehr ist oder nach 200 Ticks, „erreicht“ = 0,26 Blöcke von der Mitte und
+  langsamer als 0,16, Sprinten nur bis 38° Abweichung, nach einem verpassten Sprung (34 Ticks in der Luft,
+  über 1,55 Blöcke daneben) 5 Ticks Schleichen zur Erholung, Schleichtaste antippen = Pause.
+  *Deutlich vereinfacht:* Das Original plant Routen mit einem 2.200-Zeilen-Bewegungsplaner (Sprungtuning je
+  Lückenlänge, schräge Schritte, Überlauf-Vorhersage, Rückschritt). CleanSky läuft geradeaus zum Ziel und
+  entscheidet jeden Tick: Sprint-Sprung, wenn der Boden vorne endet oder das Ziel höher liegt, Bremsen per
+  Schleichen kurz vor dem Ziel. Lime-Blöcke werden jeden Tick in der Umgebung gesucht statt aus den
+  Block-Update-Paketen gelesen. Weniger präzise als das Original, besonders bei langen schrägen Lücken.
+
+## Milestone 25: Carnival, Jax & Beach Baller
+
+Neue GUI-Kategorie „Carnival“; Auto Jax steht unter „General“. Alle Automatiken ⚠ UAYOR und standardmäßig aus.
+
+- **Carnival-HUD** (`features/carnival/CarnivalAutomationHud`): Pause-Panel bei 12/116 wie im Original;
+  Schleichtaste antippen pausiert die gerade laufende Carnival-Automatik.
+- **Automatically Accept Carnival Games**: klickt „[Sure thing, partner!]“, „[Aye sure do!]“ oder
+  „[You guessed it!]“, indem der Befehl der Chat-Option ausgeführt wird (wie ein Klick); derselbe Befehl
+  höchstens einmal pro 20 Ticks.
+- **Automatic Zombie Shootout**: mit der Carnival Dart Tube zuerst leuchtende Lampen (12 feste
+  Positionen), sonst der Zombie mit dem besten Helm (Diamant > Gold > Eisen > Leder, dann der nächste),
+  mit Vorhalt aus der Bewegung der letzten 6 Ticks × Ping/100 × (1 + Glättung/10); Schuss-Cooldown 2–6
+  Ticks aus dem Ping, Zieltoleranz 1,3°.
+- **Automatic Carnival Fishing**: optional zuerst der „Safe Water Approach“ (-45/20 schauen, 0,5 s geduckt
+  vorwärts), dann der beste Fisch in 16 Blöcken (gelb > blau > rot über die Kopftextur bzw. den Namen),
+  sichtbar, am Wasser, höchstens 55° nach unten; Vorhalt 50–300 % der letzten Bewegung (Standard 75 %),
+  Wurf bei 1,3° Zielgenauigkeit, Einholen solange die „||||“-Leiste erscheint, Ende bei „points“.
+  Die Kopftexturen werden als Text verglichen, nichts wird dekodiert.
+- **Automatic Fruit Digging**: startet, wenn der Carnival Pirateman die Schaufel gibt; gräbt das 7×7-Sandfeld
+  wie Minesweeper mit der Prioritätsregel des Originals (0-Hinweis = sicher, Hinweis = verdeckte Nachbarn
+  = meiden, sonst geringste Bombenwahrscheinlichkeit, Ecken/Kanten, Startfelder), wartet 10 Ticks nach jedem
+  Graben, überspringt Blöcke, die nach 5 s nicht brechen, und umrandet das aktuelle Ziel.
+  *Vereinfacht:* läuft mit den 8-Richtungs-Tasten des Originals direkt zum Ziel statt per Pathfinder
+  (das Feld ist eben).
+- **Auto Jax** (`features/AutoJax`): Im Practice Mode auf Jax' Druckplatte (Hub, -55,5 62 -81,5) mit
+  Shortbow/Terminator schießt er die noch dunklen der 14 Lampen ab, beginnend bei einer zufälligen.
+  Jeder Schuss wird wie ein Pfeil simuliert (Geschwindigkeit 3, Schwerkraft 0,05, Luftwiderstand 0,99,
+  5×5×5 Zielpunkte, nur Punkte, die der Pfeil als Erstes trifft); die Drehung dauert so lange wie der
+  Shot Cooldown des Bogens (Lore, Standard 0,25 s ±10 ms).
+
+- **Automatic Beach Baller** (`features/events/BeachBaller`, Kategorie „Events“, Taste „Toggle Automatic
+  Beach Baller“): legt einen Bouncy Beach Ball aus der Hotbar (Rechtsklick alle 10 Ticks, bis ein Ball
+  erscheint), läuft unter den Ball (Ziel = Position + 3 Ticks Bewegung, W/A/S/D in 8 Richtungen,
+  optional geduckt), bis die Actionbar „Bounces: 40“ zeigt, geht zurück zum Start und legt den nächsten.
+  Ballerkennung wie im Original (Name, Slime während der Server einen Ball meldet, „Dinnerbone“-Träger,
+  Armorstand mit Ball-Kopf – Textur als Text verglichen, ohne die Reflection des Originals). Flugbahn:
+  türkise Spur, orange Vorhersage (Schwerkraft 0,03, Luftwiderstand 0,99), grüne Landemarke. HUD mit
+  Zustand, Bounces n/40 und Gesamtzahl. Schaltet sich ab, wenn ein Menü (außer Chat) aufgeht oder keine
+  Bälle mehr da sind. *Vereinfacht:* HUD an fester Position.
+
+*Vereinfacht (alle Carnival-Automatiken, Jax und Beach Baller):* Kamerageschwindigkeit als feste Grad/Sekunde aus der
+Glättung bzw. dem Cooldown statt der Rotations-Engine des Originals; Klicks werden nicht vom Server
+bestätigt.
+
+## Milestone 24: Fishing
+
+Beide in der neuen GUI-Kategorie „Fishing“, beide ⚠ UAYOR, beide standardmäßig aus und über eigene
+(anfangs unbelegte) Tasten gestartet/gestoppt: „Start CleanSky Fisher“ und „Start CleanSky Strider Fisher“
+(Steuerung → CleanSky). Bitte während der Sitzung dabeibleiben (wie im Original gefordert).
+
+- **Auto Fishing** (`features/fishing/AutoFishing` + `FishingCycle`): Der Zustandsautomat des Originals
+  (`FishingCycle`) ist 1:1 übernommen: Wurfverzögerung 0,5 s ±25 ms, 2 s Warten auf den Haken,
+  Neuwurf nach 12 s ohne Biss, angepasster Wurf nach fünf Fehlversuchen, Pausen von 4–14 s alle
+  4–12 min, Kamera-Check nach einem Teleport, 15-s-Sicherheitsstopp. Bisserkennung über den
+  „!!!“-/gelb-fetten Timer-Armorstand, der deinem eigenen Haken am nächsten ist. Während des Wartens
+  bewegt sich die Kamera leicht. Slug-Trophy-Modus (10 s / 20 s Mindest-Bisszeit).
+  Seekreaturen: Kohorte von 1 (bei „Double Hook“ 2) neuen Kreaturen innerhalb von 8 Blöcken um
+  den Haken in 3 s, erkannt über Name und ❤-Lebensanzeige (Liste der 73 Seekreaturen wie im Original).
+  Kill-Modi: auto, off, hyperion (Wither Impact, nach unten schauen), scepter, midas, whip, melee,
+  other. Verzögerungen wie im Original: Fähigkeiten 375/500 ms + Zufall, 0,4 s nach dem Einholen.
+  Abbruch bei mehr als 12 Blöcken Abstand oder nach 30 s ohne Schaden bzw. 120 s insgesamt.
+  „Ignore Squids“, „Crouch While Fishing“, Status-HUD.
+  *Vereinfacht / weggelassen:* kein Pathfinding zurück zum Platz (wirst du mehr als 1,25 Blöcke
+  weggeschoben, stoppt er mit der Original-Meldung); Melee läuft nicht zur Kreatur hin; kein
+  Pet-Wechsel, keine Deployables/Totems, kein Bazaar-Verkauf, kein Worm Fishing, kein Golden Fish
+  Catcher, keine eigenen Kill-Regeln, kein Fire Veil, HUD an fester Position. Teleports werden an
+  einem Positionssprung von über 4 Blöcken erkannt statt am Teleport-Paket (kein neuer Mixin).
+- **Stridersurfer-Macro** (`features/fishing/StridersurferMacro`): Startet nur auf dem
+  Sawyer-/South-Reaches-Platz (-694,5 121 80) in Galatea/Moonglade Marsh (Tab-Liste „Area:“), mit
+  Blickrichtung je Platz wie im Original. Angeln mit den Original-Tickverzögerungen (Wurf 15 + 1–3,
+  Einholen 10 + 1–3, 8 s Biss-Timeout mit Rute-Neuwurf). Er zählt Stridersurfer über deren
+  ❤-Namensschilder und schreibt „Stridersurfers: n/10“ in den Chat. Ab der Schwelle (Standard 10)
+  oder wenn ein sichtbarer Strider näher als 2 Blöcke ist, tötet er die Gruppe: geduckt mit dem
+  Figstone Splitter / Helix Chopper (Zielpunkt unterer Körper, nur bei Fadenkreuz auf dem Ziel)
+  oder per Soul-Whip-/Flaming-Flay-Abfolge (Axt 10 Ticks halten, Peitsche, zurück, 800 ms Pause).
+  Kampfgrenzen 30 s / 12 s ohne Schaden / 1,5 s ohne erreichbares Ziel; Stopp bei mehr als 8 Blöcken
+  Abstand vom Platz.
+  *Vereinfacht:* kein Pet-Wechsel, kein Schritt nach vorn zur Kampfposition, kein Rückweg per
+  Pathfinding, ein Schlag alle 2 Ticks statt der serverbestätigten Angriffswarteschlange, einfacheres
+  HUD ohne Fishing XP/h, keine Darstellung der Startplatte.
+
+## Milestone 23: Dungeon-Werkzeuge & Terminals
+- **Fast Join** (GUI → Dungeons, je ein Schalter für /f, /m, /t): `/f5`, `/F5` oder `/f 5` schickt
+  `/joininstance CATACOMBS_FLOOR_FIVE` (Master-Etagen und Kuudra-Stufen genauso). Das ist nur ein Ersatz
+  für das Eintippen, deshalb ohne UAYOR.
+- **Dungeon Breaker Charges Overlay:** Hältst du den DungeonBreaker, steht „⛏ n“ über dem Fadenkreuz
+  (grün ab 14, gold ab 6, sonst rot). *Vereinfacht:* feste Standardposition des Originals, nicht verschiebbar.
+- **Simon Says Helper (F7):** Nachdem du das Gerät selbst gestartet hast, werden die restlichen Knöpfe
+  markiert (Farben einstellbar). **Automatic Simon Says** (UAYOR): Zielt und klickt die Knöpfe selbst,
+  mit Klickabstand 120–240 ms und optionalem Skip-Helfer (zwei Start-Klicks im Abstand von 130 ms,
+  einmal pro Welt), wie im Original. Die Etage kommt aus der Sidebar („The Catacombs (F7)“).
+  *Vereinfacht:* Lampen und Knöpfe werden jeden Tick geprüft statt über Block-Update-Pakete.
+- **AutoGFS** (UAYOR): Füllt alle 30 Ticks Ender Pearls (16), Superboom TNT, Inflatable Jerry und Decoy
+  (je 64) per `/gfs` aus den Sacks auf. Mehrere Befehle gehen im Abstand von 20 Ticks raus. Die
+  „Moved …“-Meldung wird durch eine kurze Bestätigung ersetzt, „cooldown“-Fehler werden ausgeblendet.
+- **Terminal Solvers** (neue GUI-Kategorie „Terminals“, ein Schalter je Terminal-Typ): gleiche Erkennung,
+  Lösungslogik und Farben wie das Original (Panes, Rubix, Click in Order, Starts With, Select All, Melody).
+  Rubix zeigt die Klickzahl pro Scheibe, negativ heißt Rechtsklick. **Automatic Terminals** (UAYOR)
+  klickt mit dem Takt des Originals: erster Klick nach 400 ms, dann alle 180–250 ms in zufälliger
+  Reihenfolge; Melody einen Tick nach dem Ausrichten. Geklickt wird mit Mittelklick, bei Rubix ab drei
+  Schritten mit Rechtsklick.
+  *Vereinfacht:* Das Original ersetzt das Fenster durch eine eigene, skalierbare Terminal-Oberfläche und
+  sagt Klick-Ergebnisse voraus. CleanSky zeichnet über das normale Fenster, blockiert keine Fehlklicks,
+  und die Automatik wartet vor jedem weiteren Klick auf die Slot-Aktualisierung vom Server.
+- **Auto Sell (Dungeons)** (UAYOR): Im Menü „Trades“ oder „Booster Cookie“ startet bzw. stoppt ein
+  Button über dem Menü das Verkaufen; `/cs autosell` öffnet `/trades` und startet sofort. Passende
+  Inventar-Items werden einzeln per Shift-Klick verkauft, 6 Ticks Abstand, jeweils mit Warten auf die
+  Server-Bestätigung; nach 40 Ticks ohne Bestätigung stoppt es. Standardliste und ID-Regeln wie im
+  Original. *Vereinfacht:* Button statt der Uhr im Menü (braucht keinen Item-Render-Mixin); statt
+  des Item-Verwaltungsfensters gibt es zwei Textfelder: zusätzliche Item-Präfixe und abgeschaltete
+  Standardeinträge (jeweils mit Komma getrennt).
+- **Automatic Ice Fill** (GUI → Puzzles, UAYOR): Stell dich auf den ersten Block einer Ebene (Tasten
+  loslassen), dann läuft es die Route des Ice Fill Solvers mit den Bewegungstasten ab. Es schleicht, gleicht
+  das Rutschen auf Eis mit denselben Konstanten wie das Original aus (Schlupf 8.24, Bremsen,
+  Seitenkorrektur) und steigt die Treppe zur nächsten Ebene hoch (zentrieren, laufen, springen bei
+  Kollision, Zeitlimits 120/40 Ticks). Nach der dritten Ebene ist Schluss. Es stoppt bei „wrong block“-
+  oder „diagonally“-Meldungen, bei offenen Menüs, wenn das Fenster nicht im Fokus ist oder wenn du die
+  Route verlässt; dann weiter, indem du dich wieder auf den Startblock stellst. HUD-Hinweis wie im Original.
+- **Dungeon Map** (neue GUI-Kategorie „Dungeon Map“): Tastet das Dungeon-Raster in der Welt ab wie das
+  Original (Dachhöhe, zusammengesetzte Räume, Türen mit Typ Eingang/Wither/Blood/normal und offen/zu,
+  Raumname per Kern-Hash und `rooms.json`). Dazu liest sie die Vanilla-Dungeon-Karte aus Hotbar-Slot 9
+  (Layout-Erkennung, erkundete und ungeöffnete Räume, Raumtypen, Häkchen weiß/grün/fehlgeschlagen/
+  unerkundet, Spielerpositionen). Farben wie im Original; Maßstab 180 %, Randfarbe #00FF00.
+  *Vereinfacht:* einfache Rechtecke an fester, per X/Y einstellbarer Position statt des verschiebbaren
+  Overlays; Spieler als Punkte (du grün, andere weiß) statt Köpfen und Pfeilen; keine Raumnamen und
+  Secret-Zahlen auf der Karte; die Karte wird alle 5 Ticks aus Slot 9 gelesen statt aus dem Kartenpaket.
+  `util/DungeonRooms` hat dafür `lookup(...)` und `roofHeight(...)` bekommen.
+- **Terminal Simulator** (`/cs terminalsim`): Die sechs Terminals offline üben, mit derselben Erzeugung
+  wie im Original (zufällige Panes, Rubix, Zahlen, Items, Melody-Takt 10 Ticks), Timer, rotem Aufblinken
+  bei Fehlklick, „New“ und „Close“. Ist der Terminal-Solver an, sind seine Farben zu sehen. Es wird nichts
+  an einen Server geschickt. *Vereinfacht:* ein Fenster mit einer Typ-Leiste statt der Vorschaukarten
+  des Originals.
+- `PlayerController.Feature.useOn(BlockPos)`: ein Rechtsklick auf einen Block, nur wenn das Fadenkreuz
+  genau darauf liegt; `ScoreboardUtil.dungeonFloor()` liefert die Etage.
+
+## Milestone 22: Dungeon-Puzzles
+Neue GUI-Kategorie „Puzzles“ (alles standardmäßig aus, nur Anzeige, kein UAYOR):
+Three Weirdos, Trivia (Quiz), Teleport Maze, Boulder, Creeper Beams, Ice Path, Tic Tac Toe, Blaze und
+Ice Fill (mit „Optimized Ice Fill Paths“) und Water Board (Hebel-Reihenfolge mit Timern, Tracer zu den
+nächsten zwei Hebeln, „Efficient Water Board Mode“). Gleiche Lösungsdaten (`assets/cleansky/dungeons/puzzles/`),
+Positionen, Farben und Regeln wie im Original.
+- Raumerkennung: `util/DungeonRooms` (+ `LegacyBlockIds`, `rooms.json`) ersetzt den großen DungeonScanner
+  des Originals: gleicher Decken-Hash und dieselbe Drehung über blaue Terrakotta, aber nur für 1x1-Räume
+  (alle Puzzles sind 1x1). Karte, Türen und Häkchen sind nicht enthalten.
+- **Vereinfacht:** Block-Updates werden durch regelmäßiges Neuprüfen ersetzt (Creeper Beams, Ice Fill),
+  Blaze-Namensschilder werden jeden Tick gelesen statt über Entity-Paket-Mixins, Boulder-Klicks über
+  Fabrics UseBlockCallback. Das Leuchten durch Wände (bei Dungeon ESP „through walls“) zeichnet den
+  ganzen Kasten durch Wände.
+- Mixins: weiterhin acht. `ClientPacketListenerMixin` liest zusätzlich das Teleport-Paket
+  (`handleMovePlayer`, TAIL) für den Teleport Maze Solver, nur lesend.
+- **Neuer Mixin (jetzt neun):** `WaterBoardClockMixin` zählt Server-Ticks über die Ping-Pakete (wie im
+  Original). Er liest nur die Ping-ID; die normale Antwort von Vanilla bleibt unverändert, nichts wird
+  abgebrochen, gespeichert oder gesendet.
+- Noch offen aus dem Block: Automatic Ice Fill.
+
+## Milestone 21: Melody & Rift
+- **Auto Melody** (GUI → Menus): spielt die Harfe („Harp -“-Menüs). Erscheint im unteren Streifen
+  (Slots 27–35) Wolle, klickt es nach der eingestellten Verzögerung (0–500 ms, Standard 150) den
+  Knopf darunter. Liegt darüber noch Wolle, folgt ein zweiter Klick 100 ms später. Über dem Menü
+  stehen „Auto Melody!“ und die Server-TPS (aus den Zeit-Paketen geschätzt, wie im Original).
+  ⚠ UAYOR. **Vereinfacht:** Die Menüposition wird wie in Vanilla berechnet statt per Reflection
+  gelesen; ein Klick zählt sofort als ausgeführt.
+- **Dance Room Solver** (GUI → Rift): Mirrorverse-Tanzraum. Auf das grüne Glas bei -265/32/-108
+  stellen, dann auf den Stein treten. Danach läuft der Solver die quadratische Route im Takt der
+  Bass-Noten, schleicht, springt und schlägt zu denselben Beats wie das Original und meldet Erfolg
+  oder Fehlschlag im Chat. Die echte Schleichtaste pausiert. ⚠ UAYOR. **Vereinfacht:** Verzögerte
+  Sprünge, Schläge und die 26-ms-Korrekturtipps laufen im Client-Tick (50-ms-Schritte) statt in
+  eigenen schlafenden Threads.
+- **Rift Automation HUD** (GUI → Rift, Standard an): Panel „Rift Automation / Mode / Sneak to
+  pause“ in den Originalfarben, feste Position (12/160). Allgemein als `util/AutomationPauseHud`
+  nachgebaut (später auch für Fishing). Die physische Schleichtaste wird über ihren gespeicherten
+  Namen und GLFW gelesen, nicht per Reflection wie im Original.
+- Mixins: weiterhin acht. `ClientPacketListenerMixin` liest zusätzlich Slot-Pakete und Zeit-Pakete
+  (Melody) und gibt die Sound-Pakete auch an den Dance Room Solver. Alles nur lesend.
+
+## Milestone 20: ESP-Block
+- **Jerry ESP** (GUI → Jerry): Kästen um Jerrys (Farbe nach Seltenheit wie im Original:
+  grün/blau/lila/gold), optional Tracer-Linie und „fremde Jerrys ignorieren“. Wie im Original auch
+  außerhalb von SkyBlock aktiv.
+- **Dungeon ESP** (GUI → Dungeons): Sterne-Mobs, Shadow Assassins/Minibosse und Fledermäuse, eigene
+  Farben, Deckkraft, durch Wände, Performance-Modus. Nur im Dungeon, nicht im Bossraum. Mitspieler
+  werden über die Tab-Liste erkannt (`util/DungeonState`, ersetzt die Dungeon-Karte des Originals).
+- **Wither Door Highlight** (GUI → Dungeons): Kasten um ungeöffnete Wither- und Blood-Türen, grün
+  sobald dein Team einen Schlüssel hat, sonst rot (Schlüsselzählung über dieselben vier
+  Chatnachrichten wie im Original). Standard: nur die erste Tür, umschaltbar auf alle Türen.
+  **Vereinfacht:** Das Original nimmt die Türen aus seinem großen Dungeon-Karten-Scanner. CleanSky
+  prüft das feste Türraster selbst (Kohleblock = Wither, rote Terrakotta = Blood). „Erste Tür“ heißt
+  hier: die erste Tür neben einem Raum, in dem du schon warst.
+- **Secret Waypoints** (GUI → Dungeons): zeigt die eingebauten Secret-Wegpunkte des Raums, in dem
+  du stehst (dieselben 377 Wegpunkte in 142 Räumen und dieselbe Raumerkennung samt Drehung wie im
+  Original). Gesammelte Secrets verschwinden für den aktuellen Run: Truhe, Hebel und Essence- bzw.
+  Redstone-Key-Schädel beim Rechtsklick, Items beim Aufheben, Fledermäuse beim Treffer-Sound. Vier
+  Farben (Truhe, Item, Fledermaus, Essence), optional durch Wände.
+  **Vereinfacht:** Die Wegpunktdaten liegen als normales JSON bei, das Original packt dasselbe JSON
+  komprimiert. Aufheben und Rechtsklick werden über Fabric-Events erkannt statt über eigene Mixins.
+  Der eine Etherwarp-Wegpunkt im Paket wird angezeigt, aber nicht automatisch abgehakt.
+- **Blood Camp Helper** (GUI → Dungeons): sagt voraus, wo Blood-Mobs spawnen, mit Kasten und
+  Countdown (z. B. „2.4s“). Gleiche Werte wie im Original: 16,1 Blöcke / 3,9 s in der ersten Welle,
+  danach 11,9 Blöcke / 1,9 s. Farben einstellbar.
+  **Anders gelöst:** Das Original dekodiert die Kopf-Textur (Base-64), um den Skin zu erkennen. CleanSky
+  dekodiert nichts: Die kodierten Formen der 32 bekannten Skins sind vorab berechnet
+  (`assets/cleansky/dungeons/blood-camp-skin-patterns.json`) und werden im Text gesucht. Für diese
+  Skins kommt dasselbe heraus, und es gibt keinen Dekodier-Code im Mod.
+- Neu: `render/WorldText` für Text in der Welt (Nachbau von JynWorldTextRenderer),
+  `render/Esp.tracer`, `render/EspColor`.
+- Mixins: weiterhin acht. `ClientPacketListenerMixin` hat eine zweite, rein lesende Injektion
+  bekommen, die Sound-Pakete an Secret Waypoints weitergibt (Fledermaus-Secrets). Sie bricht nichts
+  ab, speichert nichts und sendet nichts.
+- Im Singleplayer kaum testbar. Ausnahme Jerry ESP: einen Rüstungsständer „Steve's Golden Jerry“
+  direkt nach einem Mob spawnen. Der Rest kommt auf die Hypixel-Testliste.
+
+## Milestone 19: Slayer & Kampf
+- **Slayer Clicker** (GUI → Slayer): Hältst du links mit einer Slayer-Waffe (gleiche Liste von 32
+  Waffen wie im Original, auch mit Reforge-Präfix und Sternen), klickt es mit 5–20 CPS (Standard 10).
+  ⚠ UAYOR.
+- **Auto Soulcry** (GUI → Slayer): Greifst du mit Voidwalker/Voidedge/Vorpal/Atomsplit Katana an,
+  macht es höchstens einmal pro Sekunde einen Rechtsklick für Soulcry. Nicht im Tick eines
+  Slot-Wechsels; der Slayer Clicker pausiert 160 ms. Wie im Original. ⚠ UAYOR.
+- **Slayer HP Display** (GUI → Slayer): zeigt Timer und HP **deines** Bosses über dem Fadenkreuz,
+  z. B. „(02:09) Sven Packmaster 1.1M❤“. Namensschild-Zuordnung wie im Original (Entity-ID-Abstände
+  3/4, 1, 2, sonst nächster Körper). Feste Position (Standard des Originals).
+- **Slayer ESP** (GUI → Slayer): Kästen um Slayer-Bosse und Minis (13 Namen wie im Original), bis
+  64 Blöcke, Farbe als #RRGGBB (Standard #32CD32), Deckkraft 1–100 % (Standard 60), optional durch
+  Wände. Nur in SkyBlock.
+- **Terminator Clicker** (GUI → Dungeons): Hältst du rechts mit dem Terminator, klickt es links mit
+  5–20 CPS (Standard 5) für Salvation. ⚠ UAYOR.
+- Neu im GUI: Textfeld-Einstellung (`Settings.Text`), z. B. für die ESP-Farbe; gespeichert wird nur
+  ein gültiger Wert. Neu im `PlayerController`: `useItem()` (ein Rechtsklick).
+- Vereinfacht wie beim Dojo-Clicker: Ein Klick zählt sofort als ausgeführt; das Original wartet auf
+  eine Netzwerk-Bestätigung.
+
+## Milestone 18: Sonstiges, Year-500-Events, Render-Grundlage
+- **Auto Conversation** (GUI → General): Bei „[NPC] …“ oder „Select an option:“ führt es den
+  anklickbaren Befehl der Nachricht einen Tick später aus, wenn es genau einen gibt. Mit
+  „pick first option“ nimmt es bei mehreren den ersten. Regeln 1:1 aus dem Original. ⚠ UAYOR.
+- **/cs rotate <yaw> <pitch> [step] [deadzone]**: dreht die Ansicht sanft (step × 60 °/s,
+  1–720; Toleranz 0,02–0,5; Standard 5 / 0,15 wie im Original). Bricht ab, wenn du selbst die
+  Maus bewegst, ein Menü öffnest oder nach 5 s.
+- **/cs jerryopener**: schaltet den Jerry Box Opener um (wie Taste J).
+- **Highlight cake players** (GUI → Events): Hältst du ein Kuchenstück, bekommen Spieler im selben
+  Kuchenteam (bis 10 Blöcke) einen farbigen Kasten, durch Wände sichtbar. Teamerkennung wie im
+  Original (Lore/Name/Item-Daten, farbiges ⛄/⛃ im Spielernamen).
+- **Auto Cake Eater** (GUI → Events + eigene Taste, standardmäßig nicht belegt): dreht sich zum
+  nächsten „CLICK TO EAT“-Kuchen (3,5 Blöcke) und klickt ihn, 8 s Sperre pro Kuchen, 250 ms
+  zwischen Klicks. HUD mit gegessenen Kuchen und Raffle-Tickets. ⚠ UAYOR.
+- **Auto Claim Raffles** (GUI → Events + eigene Taste): klickt sich über /sbmenu → „Year 500 Raffle
+  of the Century“ → „All Raffles“ → „Previous Raffles“ und holt jeden fertigen Preis ab, auch auf
+  weiteren Seiten. Gleiche Zustände, Wartezeiten und Texte wie im Original. Schließt du selbst ein
+  Menü, stoppt es („Interrupted“), die Taste startet neu. ⚠ UAYOR.
+- Vereinfachung bei beiden HUDs: feste Position (die Standardposition des Originals), nicht verschiebbar.
+- **Render-Grundlage** (`render/`): `WorldRender` (Fabric `LevelRenderEvents.END_MAIN`),
+  `CleanSkyRenderTypes` (gleiche Pipeline wie das Original: entity-translucent, für „durch Wände“
+  ohne Tiefentest) und `Esp` (Kasten, Umriss, Linie; Geometrie aus dem Original-`RenderUtils`).
+  Darauf bauen alle ESP-Features auf. Noch nicht im Spiel getestet.
+- GUI: Auch die Kategorie-Leiste links scrollt jetzt mit dem Mausrad.
+- **Skyblock Pack Disabler** (GUI → Skyblock Pack): Während Hypixels SkyBlock-Pack geladen ist,
+  behalten SkyBlock-Items ihr altes Aussehen. Grundlage ist die Itemliste des Originals mit 8411
+  Items samt Kopf-Texturen, als Datendatei unter `assets/cleansky/skyblock-pack/items.json`.
+  Sonderfälle wie im Original: Köcher-Pfeil, Katana-Cooldown, Terminator-Attunement. Optional:
+  Minecraft-Farben (schaltet den Farb-Shader des Packs ab) und Minecraft-Tooltip.
+  `/cs pack vanilla|hypixel` legt fest, ob das gehaltene Item alt oder neu aussieht.
+  **Weggelassen:** der „Pack-Cache“ des Originals. Der lädt das Pack selbst per HTTP herunter,
+  meldet dem Server sofort „geladen“ und speichert es auf der Platte. Das spart nur Ladezeit beim
+  Joinen, braucht aber eigenen Netzwerkcode. Hier lädt Minecraft das Pack ganz normal selbst.
+  Sechs neue, rein optische Mixins: `SkyblockItemModelMixin`, `SkyblockHeadMixin`,
+  `SkyblockShaderMixin`, `SkyblockTooltipMixin`, `SkyblockTooltipSpritesMixin` und
+  `SkyblockPackPacketsMixin`. Letzterer merkt sich nur, ob Hypixel das Pack geschickt hat; er bricht
+  nichts ab und antwortet nichts. Die Itemliste wird aus dem eigenen Jar gelesen, nicht von der Platte.
+- **Auto-close secret chests** (GUI → Dungeons, eigener Wunsch, **nicht im Original**): Im Dungeon
+  (Scoreboard zeigt „The Catacombs“, gleiche Prüfung wie das Original) wird ein Menü mit dem Titel
+  genau „Chest“ oder „Large Chest“ sofort geschlossen, wie mit Esc. Reward-Chests („Wood Chest“,
+  „Bedrock Chest“ …), Croesus und Terminals haben andere Titel und bleiben offen. Neu dafür:
+  `ScoreboardUtil.inDungeon()`.
+- **Custom Mob ESP** (GUI → Custom Mob ESP): Kästen um alle Mobs, deren Name (oder das Namensschild
+  darüber) einen deiner Einträge enthält, in der Farbe des Eintrags. Wie im Original: nur in
+  SkyBlock, Suche alle 2–20 Ticks (Standard 4), max. 100 Einträge, Farbe #RRGGBB (Standard #FF5555),
+  optional durch Wände. „Add new mobs“ öffnet den Editor (Name eintippen + Enter/Add, Farbe als Hex
+  ändern, Remove). Vereinfacht: kein Farbwähler, kein Rückgängig, keine Anleitungsseite.
+  **Im Singleplayer testen:** Da es nur „in SkyBlock“ läuft, ein Scoreboard mit „SKYBLOCK“ im Titel
+  anlegen: `/scoreboard objectives add sb dummy "SKYBLOCK"` und
+  `/scoreboard objectives setdisplay sidebar sb`. Dann z. B. „Zombie“ eintragen und einen Zombie spawnen.
+
+## Control + Dojo-Clicker (Milestone 17)
+**Control** (`features/dojo/Control.java`) ist eine Portierung des Original-Control: Es zielt auf das
+Wither-Skelett und rechnet dabei Ping und Sprünge vor. Es hält dich in der Mitte der Plattform aus
+gemeißelten Steinziegeln und schlägt mit dem Holzschwert Zombies weg, die zu nah kommen. Übernommen
+sind alle Konstanten, die 11 Zielpunkt-Proben samt Lernlogik (bewertet über Punkte-/Zeit-Änderung
+in der Sidebar, gleiche Regexe), die eingebauten Tuning-Standardwerte und die Zielreihenfolge.
+Pause per Schleichen. ⚠ UAYOR.
+Bewusste Unterschiede: Das Original schickt eigene Ping-Pakete an den Server, CleanSky nimmt die
+Latenz aus der Tab-Liste (der Rückfallwert des Originals). Gedreht wird mit dem einfacheren
+`PlayerController`-Dreher (max. 720°/s wie im Original, aber ohne die Reaktionszeiten je Stufe).
+
+**Dojo-Clicker** (`features/dojo/Clicker.java`): Solange du in Force (oder in Discipline ohne
+Vollautomatik) die linke Maustaste hältst, klickt er mit 6–16 CPS (Standard 10). Der Takt folgt dem
+`ClickCadence` des Originals. In Discipline wechselt er vor dem Klick auf das passende Schwert,
+sofern der Schwert-Assistent an ist. ⚠ UAYOR.
+
+Seit M17 führt `PlayerController.attack` auch die Schwungbewegung aus, wie bei einem echten Klick.
+Das betrifft auch die Vollautomatiken für Discipline und Force.
+
+## SimpleNavigator + Vollautomatik Discipline (Milestone 15)
+Das Original braucht fürs Hinlaufen ein eigenes Pfadfindungssystem (`WalkingPathfinder` + mehrere
+Begleitklassen, zusammen 7.864 Zeilen: Eckenerkennung, Verbindungssprünge, Boden-Material-Straf-Kosten).
+`SimpleNavigator` ersetzt das durch simples Geradeaus-Laufen: zum Ziel drehen, vorwärts halten, bei
+Bedarf sprinten, bei Stillstand über 600ms springen. Reicht für die offenen Dojo-Arenen, navigiert aber
+nicht so geschickt um komplexes Gelände wie das Original.
+
+`AutomaticDiscipline` darauf aufgebaut: sucht den nächsten Discipline-Zombie (36 Block Radius, wie im
+Original), rüstet das passende Schwert, läuft hin, schlägt zu (2 Tick Cooldown, wie im Original),
+wiederholt. `feature.attack(entity)` nutzt `gameMode.attack(player, entity)`; das ist nicht aus dem
+Original übernommen (dessen Angriffslogik steckt tief in `PlayerControllerUtil`), kompiliert aber
+gegen 26.2. Ob der Angriff im Spiel korrekt ankommt, ist noch per `runClient` zu testen.
+
+## Discipline (Milestone 14, nur der Assistent)
+`Discipline.java` selbst ist, anders als beim ersten Lesen vermutet, kein Kampf-Bot, sondern ein
+halbautomatischer Helfer: Über das echte Fabric-Event `AttackEntityCallback` (kein Mixin nötig) fängt
+es deinen eigenen Angriff ab. Trägt der Zombie einen Helm aus Leder/Eisen/Gold/Diamant und du greifst
+mit dem falschen Schwertmaterial an, bricht es den Schlag ab und wechselt zum richtigen Schwert, statt
+den Treffer zu verschwenden, du schlägst danach selbst erneut zu. Nur aktiv, wenn "Fully automatic
+Discipline" (noch nicht gebaut, das ist `AutomaticDiscipline.java`, 2.385 Zeilen) aus ist, genau wie im
+Original. Kein UAYOR, weil es nicht selbst angreift, nur dein eigenes Schwert korrigiert.
+
+## PlayerController (Milestone 13)
+Ersetzt das Original-`PlayerControllerUtil` (7.726 Zeilen, Token-/Generationen-/Session-basierte
+Eingabe-Arbitrierung für beliebig viele gleichzeitige Features). CleanSky braucht immer nur eine
+Disziplin gleichzeitig, deshalb ist das hier eine simple Prioritätsliste: `feature(name, enabled,
+priority)`, `capture()/cancel()`, `getOwnsInput()`, `rotateTo(...)`, `pressUse(bool)`,
+`selectHotbar(slot)`. Gleiche Methodennamen und, wo bekannt, gleiche Zahlenwerte wie im Original
+(Mastery ruft `rotateTo` z. B. mit genau 95ms/720°/s/0.15 auf, identisch übernommen), aber ein viel
+einfacheres Innenleben. Das ist eine bewusste Vereinfachung der Umsetzung, keine aus dem Original
+übernommene Datei.
+
+## Mastery (Milestone 13)
+Zielt automatisch auf gelbe Wollblöcke, spannt den Bogen, lässt nach voller Ladezeit los, wiederholt.
+Schleichen pausiert/setzt fort, genau wie im Original. Zwei bewusste Vereinfachungen:
+- **Ziel-Erkennung:** Fragt alle 4 Ticks Blöcke im 10-Block-Radius um den Spieler ab, statt wie das
+  Original auf Block-Update-Pakete per Mixin zu reagieren. Gleiche Zielspanne von 3 Sekunden.
+- **Lade-/Loslass-Timing:** Hält den Bogen einfach 20 Ticks (volle Ladezeit) und lässt dann los, statt
+  wie das Original den exakten Netzwerk-Paket-Zeitpunkt auf die Nanosekunde zu bestätigen.
+Zielpunkt (Blockmitte + 0,92 nach oben) ist unverändert aus dem Original übernommen.
+UAYOR, hier zielt und schießt der Mod wirklich selbst, das ist die bisher deutlichste
+Automatisierungsstufe im ganzen Projekt.
+
+## Dojo (Grundgerüst, Milestone 12)
+Reine Erkennung + Anzeige, noch kein automatisches Kämpfen: Scoreboard-Zeile "Dojo Arena" und die
+Chat-Nachricht "Test of ... OBJECTIVES" mit einem der sechs Challenge-Namen sind unverändert aus dem
+Original. HUD zeigt verstrichene Zeit, Punkte, bei Control zusätzlich die Time Bank, per Regex exakt
+wie im Original ausgelesen. Fehlt bewusst: das Original hat dafür ein verschiebbares HUD-System und
+eine TPS-Zeile aus einem noch nicht gebauten Feature ("Melody"); beides fehlt hier, der Rest steht.
+Als Nächstes: die vier Disziplinen selbst, klein nach groß (Mastery → Discipline → Force/Swiftness).
+
+## Bazaar-Features: Stand der Dinge
+- **Auto-Sell** (`BazaarAutoSell.java`) ist auf bestätigten Button-/Nachrichtentexten aus einem
+  *unschädlichen* Teil des Original-Mods aufgebaut (`BazaarSaleRules`), sollte also zuverlässig sein.
+- **Quick Trade** (`BazaarQuickTrade.java`) folgt jetzt dem echten, per Screenshots bestätigten Ablauf:
+  Such-/Kategorie-Seite(n) → Produktseite mit "Custom Amount" → Schild zum Eintippen der Menge
+  → "Confirm Instant Buy/Sell" mit demselben "Custom Amount"-Item → fertig. Der Mod klickt sich
+  durch alle Seiten und klickt "Custom Amount" zweimal (einmal zum Öffnen des Schilds, einmal zum
+  Bestätigen danach), tippt aber **nie selbst auf das Schild**. Das bleibt bewusst bei dir: Eine
+  automatisierte Zahl auf dem Schild wäre eine Blackbox ohne bestätigte API, und ein Zahlendreher dort
+  kostet echte Coins. Der Mod sagt dir im Chat, welche Menge du eintippen sollst.
+- Beide Features laufen über generisches Scannen der Menü-Slots nach Itemnamen (`getHoverName()`),
+  nicht über feste Slot-Nummern, das macht sie robuster gegen kleine Layout-Abweichungen.
+
+## Button-Look
+`ThemedButton` (`gui/ThemedButton.java`) ersetzt den Standard-MC-Button komplett, kein 9-Slice, keine vanilla Textur.
+Farben stehen gesammelt in `gui/Theme.java`. `.asToggle(boolean)` zeigt zusätzlich eine ON/OFF-Pille rechts im Button.
+
+## Neue Features anmelden (für spätere Meilensteine)
+Ein Feature ruft in `Settings.init()` einmal `register("Kategorie", new Toggle(...))` bzw. `new IntValue(...)` auf,
+dann erscheint es automatisch im GUI. Pro Kategorie passen aktuell ca. 6 Zeilen aufs Panel.
+
 ## Nicht geprüft (bitte beachten)
-- Der Code wurde **nicht kompiliert**. Alle Klassennamen stammen aus der 26.2-API, wie sie die Referenz-Mod benutzt.
-  Falls der Compiler etwas bemängelt: Fehlermeldung kopieren und an Claude schicken, dann wird es korrigiert.
+- `./gradlew build` läuft für den gesamten Stand (Milestone 16) fehlerfrei durch (geprüft am 18.12.2026).
+  Mit `runClient` getestet wurde bisher nur Milestone 1; alle späteren Features sind kompiliert, aber im Spiel noch ungetestet.
 - Pet-Slot-Layout: Taste N klickt Menü-Slot 9+N (wie im Original). Falls 8/9 nichts bewirken,
   `FIRST_SLOT`/Mapping in `PetKeybinds.java` anpassen.
 - Wardrobe nutzt Slots 36-44 (Seite 1).

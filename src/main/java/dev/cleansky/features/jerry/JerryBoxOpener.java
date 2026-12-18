@@ -27,10 +27,11 @@ public final class JerryBoxOpener {
     private static final Pattern COLOR = Pattern.compile("(?i)\u00a7[0-9A-FK-OR]");
     private static final Pattern BOX = Pattern.compile("(?:Green|Blue|Purple|Golden) Jerry Box", Pattern.CASE_INSENSITIVE);
 
+    private static boolean active;
+
     private static final PlayerController.Feature feature =
             PlayerController.feature("JerryBoxOpener", () -> Config.get().jerryBoxOpenerEnabled && active, 20);
 
-    private static boolean active;
     private static long requestUntil;
     private static long readyAt;
     private static AbstractContainerMenu seenMenu;
@@ -44,6 +45,13 @@ public final class JerryBoxOpener {
             active = false;
             reset();
         });
+    }
+
+    /** Starts/stops opening (key J or /cs jerryopener, like the original's /jerryopener). */
+    public static void toggle() {
+        active = !active;
+        reset();
+        Chat.info("\u00a7aJerry Box Opener: " + (active ? "\u00a7aEnabled!" : "\u00a7cDisabled!"));
     }
 
     private static void reset() {
@@ -69,9 +77,7 @@ public final class JerryBoxOpener {
     private static void tick(Minecraft mc) {
         while (KeyBinds.JERRY_BOX_OPENER.consumeClick()) {
             if (Config.get().jerryBoxOpenerEnabled) {
-                active = !active;
-                reset();
-                Chat.info("\u00a7aJerry Box Opener: " + (active ? "\u00a7aEnabled!" : "\u00a7cDisabled!"));
+                toggle();
             }
         }
         LocalPlayer player = mc.player;

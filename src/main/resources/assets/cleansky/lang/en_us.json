@@ -1,5 +1,8 @@
 {
   "key.category.cleansky.controls": "CleanSky",
+  "key.cleansky.auto_fishing": "Start CleanSky Fisher",
+  "key.cleansky.stridersurfer_macro": "Start CleanSky Strider Fisher",
+  "key.cleansky.beach_baller": "Toggle Automatic Beach Baller",
   "key.cleansky.wardrobe_1": "Wardrobe Slot 1",
   "key.cleansky.wardrobe_2": "Wardrobe Slot 2",
   "key.cleansky.wardrobe_3": "Wardrobe Slot 3",
@@ -10,5 +13,7 @@
   "key.cleansky.wardrobe_8": "Wardrobe Slot 8",
   "key.cleansky.wardrobe_9": "Wardrobe Slot 9",
   "key.cleansky.open_gui": "Open CleanSky Menu",
-  "key.cleansky.jerry_box_opener": "Toggle Jerry Box Opener"
+  "key.cleansky.jerry_box_opener": "Toggle Jerry Box Opener",
+  "key.cleansky.auto_cake_eater": "Toggle Auto Cake Eater",
+  "key.cleansky.auto_raffle_claimer": "Toggle Auto Claim Raffles"
 }

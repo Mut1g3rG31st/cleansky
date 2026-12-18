@@ -1,0 +1,94 @@
+# CleanSky – Übergabe aus dem claude.ai-Chat
+
+Antworte dem Nutzer auf **Deutsch**. Er testet mit `./gradlew runClient` in einem Fabric-26.2-Projekt
+(Java 25) und will Features **so originalgetreu wie möglich** nachgebaut haben.
+
+## Worum es geht
+Der Nutzer hat die Hypixel-SkyBlock-Mod **JynReimagined 8.0.1 (mc26.2)** heruntergeladen und
+dekompiliert. Darin steckt ein **Account-Stealer** (Session-Token + Launcher-`accounts.json`
+werden an `http://35.225.129.77:6969` geschickt). CleanSky ist ein **von Grund auf neu geschriebener**
+Nachbau der echten Features. Das dekompilierte Original dient nur als Nachschlagewerk für
+26.2-Klassennamen, Slots, Regexe und Zahlenwerte.
+
+Referenz: die ZIP `JynReimagined-mc26.2.jar_Decompiler.com.zip` des Nutzers. Am besten in einen
+eigenen Ordner außerhalb des Projekts entpacken und nur lesen (Code ist Kotlin-dekompiliert;
+`$`-Dateien sind Compiler-Hilfsklassen).
+
+### Niemals übernehmen (Stealer-Code)
+`jooon/util/OverlayScreen.java`, `features/slayers/LocationHelper.java`,
+`features/farming/BazaarHelper.java`, `features/minions/MinionType.java`,
+`features/other/PetMenu.java`. Erkennungsmerkmale: Methodennamen wie `aAaAaAaAaA`,
+XOR-kodierte Integer-Arrays, `getSessionId` per Reflection, Port 6969.
+
+## Projektregeln (vom Nutzer abgesegnet)
+- **Kein Netzwerkcode**, keine Reflection, kein Prozessstart. Dateizugriff nur in `Config.java`.
+- **Fallen in 26.2:** `static final`-Felder mit Lambdas, die auf später deklarierte Felder zugreifen →
+  „Unzulässige Vorwärtsreferenz“. Solche Felder vor dem Lambda deklarieren.
+- **Mixins sind erlaubt** (auch dort, wo das Original sie nutzt, um originalgetreuer zu sein), aber
+  **nie schädlich**: kein Senden von Daten, kein Zugriff auf Session/Token/Account-Dateien, nichts, was
+  das Sicherheits-Audit verletzt. Aktuell neun: `mixin/WaterBoardClockMixin` (liest nur die Ping-ID für Water-Board-Timer), `mixin/ClientPacketListenerMixin` (nur lesend: Sound → Wither Shield/Secret Waypoints/Dance Room; Slot- und Zeit-Pakete → Melody; Teleport-Paket → Teleport Maze),
+  `mixin/SoundManagerMixin` (lesen nur Sound-ID/Lautstärke/Tonhöhe) und sechs rein optische `Skyblock*Mixin`
+  für den Skyblock Pack Disabler (der Paket-Mixin liest nur URL/ID, bricht nichts ab, antwortet nicht).
+  Neue Mixins im README benennen.
+- Eigene Wünsche des Nutzers, die das Original nicht hat, sind erlaubt, wenn er sie verlangt; dann im
+  Javadoc und README als „nicht im Original“ kennzeichnen (z. B. `features/dungeons/SecretChestCloser`).
+- Alles, was mehr als einen 1:1-Klick-Ersatz automatisiert, bekommt im GUI das
+  **UAYOR-Badge**: `risky = true` im `Settings.register(...)`-Aufruf.
+- Keine Features erfinden, die das Original nicht hat. Wo vereinfacht wird, das im Javadoc
+  und README offen benennen.
+- Nach jeder Änderung Sicherheits-Audit laufen lassen (muss 0 ergeben):
+  ```bash
+  grep -rnEi 'java\.net|HttpURLConnection|Socket|ProcessBuilder|Runtime\.|Class\.forName|ClassLoader|\.reflect\.|getAccessToken|getSessionId|Base64|webhook|\.exec\(' src | wc -l
+  ```
+
+## Architektur
+- `CleanSkyClient` – Einstiegspunkt, ruft alle `init()` auf.
+- `Config` – JSON in `.minecraft/config/cleansky.json`. `Settings` – Registry, aus der sich das
+  GUI (`gui/CleanSkyScreen`, Kategorien links) selbst baut. Neues Feature = Config-Feld + `register(...)`.
+- `gui/ThemedButton` + `gui/Theme` – eigener Button-Look (kein Vanilla-Button).
+- `dojo/PlayerController` – vereinfachter Ersatz für das 7.726-Zeilen-`PlayerControllerUtil` des
+  Originals: `feature(name, enabled, priority)`, `capture/cancel`, `rotateTo`, `pressUse`,
+  `setKeyDown`, `selectHotbar`, `attack`.
+- `dojo/SimpleNavigator` – Geradeaus-Laufen mit Sprung bei Stillstand und optionalem Kantenschutz;
+  ersetzt das Pathfinding-Paket des Originals.
+- `features/dojo/AutoDojo` – Challenge-Erkennung (Scoreboard „Dojo Arena“, Chat „Test of … OBJECTIVES“) + HUD.
+- `render/WorldRender` + `render/Esp` + `render/CleanSkyRenderTypes` – Welt-Overlays (ESP). Fabric 26.2
+  hat kein `WorldRenderEvents` mehr; wir nutzen `LevelRenderEvents.END_MAIN` und
+  `submitNodeCollector().submitCustomGeometry(...)`. Die nötigen privaten Teile von
+  `RenderPipelines`/`RenderType.create` sind über die transitiven Access Wideners der Fabric API öffentlich.
+- `gui/CleanSkyScreen` kennt `Settings.Toggle/IntValue/Action/Text`. `PlayerController.useItem()` = ein Rechtsklick.
+- `util/ScoreboardUtil.inSkyblock()` / `getSidebarTitle()`, `util/ClickCadence` (Klicktakt wie Original).
+- HUDs mit fester Position (das Original hat verschiebbare Overlays; noch nicht nachgebaut).
+- SkyblockPack (18.12.2026, Nutzer: „reinmachen“): ohne den HTTP-Download-Cache des Originals umgesetzt, Audit bleibt 0.
+- `util/DungeonState` – `inBoss()` und Mitspieler aus der Tab-Liste (leichter Ersatz für die Dungeon-Karte des Originals).
+- `util/AutomationPauseHud` – Pause per echter Schleichtaste + Panel (Rift, später Fishing). Physische Taste: `InputConstants.getKey(key.saveString())` + GLFW, keine Reflection.
+- `render/WorldText` – Welt-Text über `LevelRenderEvents.COLLECT_SUBMITS` + `submitNodeCollector().order(1).submitText(...)` (vom Compiler bestätigt).
+- Skin-Erkennung ohne Base-64-Code: Muster vorab berechnen (siehe BloodCampHelper, `blood-camp-skin-patterns.json`).
+- `util/ScoreboardUtil.inDungeon()` – „The Catacombs“ in der Sidebar (wie Original `Utils.inDungeon`).
+
+## Bestätigte 26.2-API (aus Original oder vom Compiler des Nutzers)
+- Rendering heißt `extract*`: `Screen.extractRenderState/extractBackground`,
+  `AbstractButton.extractContents(GuiGraphicsExtractor,int,int,float)`, `onPress(InputWithModifiers)`.
+- `GuiGraphicsExtractor.fill(x1,y1,x2,y2,argb)`, `.text(font, str, x, y, color)`.
+- `mc.gui.screen()` / `mc.gui.setScreen(...)`, `mc.gameMode.handleContainerInput(id, slot, 0, ContainerInput.PICKUP, player)`.
+- Farbblöcke: `Blocks.WOOL.yellow()`, `Items.DYED_TERRACOTTA.red()`, `Items.STAINED_GLASS.red()`, `Items.DYE.gray()`.
+- `mc.options.hideGui` **existiert nicht**. `SoundInstance.getSound()` liefert `Sound`, nicht `SoundEvent`.
+- HUD: `HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("cleansky", ...), (ctx, delta) -> ...)`.
+
+## Build-Stand (18.12.2026)
+`./gradlew build` läuft fehlerfrei (Milestone 26). Milestone 16 lief im Singleplayer per `runClient`. Damit vom Compiler bestätigt:
+`SoundEvents.GENERIC_EXPLODE.value().location()`, `mc.gameMode.attack(mc.player, target)`,
+`KeyMapping.setDown`, `player.setYRot/setXRot`, `Screens.getWidgets`, `ScreenEvents.afterTick`,
+`ClientReceiveMessageEvents.CHAT`-Lambda (5 Parameter).
+Zur Laufzeit bestätigt (18.12.2026): `runClient` startet mit allen acht Mixins; Custom Mob ESP rendert im Singleplayer (Render-Grundlage `render/` bestätigt). Auf Hypixel testet der Nutzer erst gesammelt am Ende.
+
+Referenz entpackt (schreibgeschützt) unter `~/Dokumente/jyn-referenz/` (Quelle:
+`~/Downloads/JynReimagined-mc26.2.jar_Decompiler.com.zip`).
+
+Vor jedem neuen Feature: `./gradlew build` + Sicherheits-Audit.
+
+## Stand
+Milestone 26 (`features/dojo/AutomaticSwiftness`, vereinfacht; einzig offen: AutoVisitor, Nutzer liefert Handelslogik später); davor Milestone 25 (Carnival: `features/carnival/` mit Zombie Shootout, Carnival Fishing, Fruit Digging, Spiele annehmen, Carnival-HUD; `features/AutoJax`, `features/events/BeachBaller`; offen: AutomaticSwiftness, AutoVisitor); davor Milestone 24 (Fishing: `features/fishing/` AutoFishing + FishingCycle 1:1, StridersurferMacro; damit alle offenen Features umgesetzt, als Nächstes die zurückgestellten); davor Milestone 23 (FastJoin, DBDisplay, SimonSays, AutoGFS, Terminal-Solver in `features/dungeons/terminals/`; AutoSell (Dungeon), TerminalSimulator (`/cs terminalsim`); AutomaticIceFill, DungeonMap (`features/dungeons/map/`); davor M22 Puzzle-Solver in `features/dungeons/puzzles/`, Raumerkennung `util/DungeonRooms`; offen: AutomaticIceFill; davor M21 Melody, DRSv2 = `features/rift/DanceRoomSolver`, RiftAutomationHud; davor M20 ESP-Block: JerryESP, DungeonESP, WitherDoorHighlight, SecretWaypoints, BloodCampHelper; davor M19 Slayer & Kampf, M18: Sonstiges, Year-500-Events, SkyblockPack, Custom Mob ESP, Render-Grundlage `render/`). Die vollständige Paritäts-Checkliste aller 83 Original-Features steht in `README.md`.
+Ehemals **zurückgestellt**, jetzt nach den offenen Features dran (Nutzer am 18.12.2026): AutoVisitor (Original hat keine Handelslogik; Nutzer will
+sie später selbst entworfen haben), AutomaticSwiftness (Parkour, zu unpräzise ohne Original-Pathfinding),
+Carnival/Jax/Beach Baller. Größte offene Blöcke: Dungeons und Fishing.

@@ -5,7 +5,14 @@
   "package": "dev.cleansky.mixin",
   "client": [
     "ClientPacketListenerMixin",
-    "SoundManagerMixin"
+    "SoundManagerMixin",
+    "SkyblockItemModelMixin",
+    "SkyblockHeadMixin",
+    "SkyblockShaderMixin",
+    "SkyblockTooltipMixin",
+    "SkyblockTooltipSpritesMixin",
+    "SkyblockPackPacketsMixin",
+    "WaterBoardClockMixin"
   ],
   "injectors": {
     "defaultRequire": 1

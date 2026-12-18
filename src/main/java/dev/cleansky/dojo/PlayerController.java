@@ -138,10 +138,8 @@ public final class PlayerController {
         }
 
         /**
-         * Performs one melee attack on the entity, as if you'd left-clicked it. Unlike the rest of
-         * this class, the exact API here (gameMode.attack(player, entity)) isn't confirmed against
-         * this project's reference sources - it's a very long-stable vanilla method, but please
-         * report back if this specific call doesn't compile.
+         * Performs one melee attack on the entity, as if you'd left-clicked it: the attack itself
+         * (gameMode.attack) plus the arm swing a real click always produces.
          */
         public void attack(net.minecraft.world.entity.Entity target) {
             if (!getOwnsInput()) {
@@ -150,10 +148,86 @@ public final class PlayerController {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player != null && mc.gameMode != null) {
                 mc.gameMode.attack(mc.player, target);
+                mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
             }
         }
 
+        /**
+         * Turns toward a world point with the reference mod's lookAt defaults (240 deg/s, 0.12 deg
+         * tolerance). Returns true once the view is on target.
+         */
+        public boolean lookAt(net.minecraft.world.phys.Vec3 point) {
+            LocalPlayer player = Minecraft.getInstance().player;
+            if (player == null) {
+                return false;
+            }
+            double dx = point.x - player.getX();
+            double dy = point.y - player.getEyeY();
+            double dz = point.z - player.getZ();
+            double flat = Math.max(Math.sqrt(dx * dx + dz * dz), 0.001);
+            float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+            float pitch = (float) Math.toDegrees(-Math.atan2(dy, flat));
+            return rotateTo(yaw, pitch, 100, 240.0F, 0.12F, 0.0F);
+        }
+
+        /**
+         * Right-clicks the entity like a real click, but only if the crosshair is actually on it
+         * (same requirement as the reference mod's expected-hit check). Returns true if the click
+         * was made.
+         */
+        public boolean interact(net.minecraft.world.entity.Entity target) {
+            Minecraft mc = Minecraft.getInstance();
+            if (!getOwnsInput() || mc.player == null || mc.gameMode == null
+                    || !(mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit)
+                    || hit.getEntity() != target) {
+                return false;
+            }
+            var result = mc.gameMode.interact(mc.player, target, hit, net.minecraft.world.InteractionHand.MAIN_HAND);
+            if (result.consumesAction()) {
+                mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            }
+            return true;
+        }
+
+        /**
+         * Right-clicks the block like a real click, but only if the crosshair is on exactly that block
+         * (the reference mod's ExpectedHit.Block check). Returns true if the click was made.
+         */
+        public boolean useOn(net.minecraft.core.BlockPos target) {
+            Minecraft mc = Minecraft.getInstance();
+            if (!getOwnsInput() || mc.player == null || mc.gameMode == null
+                    || !(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit)
+                    || !hit.getBlockPos().equals(target)) {
+                return false;
+            }
+            var result = mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+            if (result.consumesAction()) {
+                mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            }
+            return true;
+        }
+
         /** Holds (true) or releases (false) any vanilla movement/action key, e.g. options.keyUp. */
+        /**
+         * One right-click "use item" with the main hand, as if you'd pressed right click once
+         * (gameMode.useItem, plus the arm swing when the item reacts). Used by Auto Soulcry.
+         */
+        public boolean useItem() {
+            if (!getOwnsInput()) {
+                return false;
+            }
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null || mc.gameMode == null) {
+                return false;
+            }
+            net.minecraft.world.InteractionResult result = mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            if (result instanceof net.minecraft.world.InteractionResult.Success success
+                    && success.swingSource() == net.minecraft.world.InteractionResult.SwingSource.CLIENT) {
+                mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            }
+            return true;
+        }
+
         public void setKeyDown(KeyMapping key, boolean down) {
             if (down) {
                 heldKeys.add(key);

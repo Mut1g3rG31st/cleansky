@@ -1,5 +1,10 @@
 package dev.cleansky;
 
+import dev.cleansky.render.EspColor;
+import dev.cleansky.features.skyblockpack.SkyblockPack;
+import dev.cleansky.features.custommobesp.CustomMobEspEditorScreen;
+import net.minecraft.client.Minecraft;
+
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -34,6 +39,10 @@ public final class Settings {
     public record IntValue(String name, String description, boolean risky, IntSupplier get, IntConsumer set,
                            int min, int max, int step, String unit) implements Setting {}
 
+    /** A short text value edited in place (e.g. a #RRGGBB color); {@code valid} decides when it is stored. */
+    public record Text(String name, String description, boolean risky, java.util.function.Supplier<String> get,
+                       Consumer<String> set, int maxLength, java.util.function.Predicate<String> valid) implements Setting {}
+
     /** A one-shot button: pressing it runs an action immediately, it has no ON/OFF state. */
     public record Action(String name, String description, boolean risky, Runnable run) implements Setting {}
 
@@ -56,6 +65,12 @@ public final class Settings {
                 "Permanent night vision without particles or HUD icon.", false,
                 () -> cfg.fullbright, v -> cfg.fullbright = v));
 
+        register("Menus", new Toggle("Auto Melody",
+                "Automatically completes the Harp for you! Shows the server TPS above the Harp.", true,
+                () -> cfg.enableAutoMelody, v -> cfg.enableAutoMelody = v));
+        register("Menus", new IntValue("Melody click delay",
+                "Delay before clicking in the Harp.", true,
+                () -> cfg.melodyClickDelayMs, v -> cfg.melodyClickDelayMs = v, 0, 500, 10, "ms"));
         register("Menus", new Toggle("Pet keybinds",
                 "Keys 1-9 click pet slots while the Pets menu is open. A direct 1:1 substitute "
                         + "for clicking the slot yourself.", false,
@@ -128,6 +143,128 @@ public final class Settings {
                         + "sound/volume/pitch just played, nothing about your account or files.", false,
                 () -> cfg.witherShieldOverlay, v -> cfg.witherShieldOverlay = v));
 
+        register("General", new Toggle("Auto Conversation",
+                "Clicks the reply in NPC dialogues for you when there is only one option.", true,
+                () -> cfg.autoConversationEnabled, v -> cfg.autoConversationEnabled = v));
+        register("General", new Toggle("Auto Conversation: pick first option",
+                "If a dialogue offers several options, picks the first one instead of waiting.", true,
+                () -> cfg.autoConversationSelectFirst, v -> cfg.autoConversationSelectFirst = v));
+
+        register("Events", new Toggle("Highlight cake players",
+                "Year 500 event: while holding a cake slice, boxes players on the same cake team "
+                        + "within 10 blocks, through walls.", false,
+                () -> cfg.highlightCakePlayersEnabled, v -> cfg.highlightCakePlayersEnabled = v));
+        register("Events", new Toggle("Auto Cake Eater",
+                "Year 500 event: turns to the nearest 'CLICK TO EAT' cake within 3.5 blocks and clicks it. "
+                        + "Also toggled by its key (Controls > CleanSky).", true,
+                () -> cfg.autoCakeEaterEnabled, v -> cfg.autoCakeEaterEnabled = v));
+
+        register("Events", new Toggle("Auto Claim Raffles",
+                "Year 500 event: opens /sbmenu and claims every finished raffle prize under "
+                        + "'Previous Raffles'. Also toggled/restarted by its key (Controls > CleanSky).", true,
+                () -> cfg.autoClaimRafflesEnabled, v -> cfg.autoClaimRafflesEnabled = v));
+
+        register("Dungeons", new Toggle("Auto-close secret chests",
+                "In dungeons, closes a secret chest ('Chest' / 'Large Chest') right after it opens, like "
+                        + "pressing Esc. Reward chests and other menus stay open. (Own addition, not in the original.)", false,
+                () -> cfg.autoCloseSecretChests, v -> cfg.autoCloseSecretChests = v));
+
+        register("Skyblock Pack", new Toggle("Enable Skyblock Pack Disabler",
+                "Keeps the old look of SkyBlock items while Hypixel's pack is loaded. Your own resource "
+                        + "packs keep priority. /cs pack vanilla|hypixel sets the held item.", false,
+                () -> cfg.skyblockPackEnabled, v -> { cfg.skyblockPackEnabled = v; SkyblockPack.onConfigChanged(); }));
+        register("Skyblock Pack", new Toggle("Use Minecraft Colors",
+                "Disable SkyBlock's custom color shader adjustments.", false,
+                () -> cfg.skyblockPackVanillaColors, v -> { cfg.skyblockPackVanillaColors = v; SkyblockPack.onConfigChanged(); }));
+        register("Skyblock Pack", new Toggle("Use Minecraft Tooltip",
+                "Use Minecraft's tooltip background and frame instead of the SkyBlock style.", false,
+                () -> cfg.skyblockPackVanillaTooltip, v -> { cfg.skyblockPackVanillaTooltip = v; SkyblockPack.onConfigChanged(); }));
+        register("Skyblock Pack", new Toggle("Use Pre-Skyblock Pack items",
+                "Restore models from the bundled item list. /cs pack vanilla and /cs pack hypixel set overrides for the held item.", false,
+                () -> cfg.skyblockPackPreItems, v -> cfg.skyblockPackPreItems = v));
+
+        register("Custom Mob ESP", new Toggle("Enable Custom Mob ESP",
+                "Master switch for every mob configured in Custom Mob ESP.", false,
+                () -> cfg.customMobEspEnabled, v -> cfg.customMobEspEnabled = v));
+        register("Custom Mob ESP", new Action("Add new mobs",
+                "Open the Custom Mob ESP editor to add, recolor, or remove highlighted mobs.", false,
+                () -> Minecraft.getInstance().gui.setScreen(new CustomMobEspEditorScreen())));
+        register("Custom Mob ESP", new IntValue("Update Delay",
+                "Customize how often CleanSky should look for mobs (ticks). Use higher values if you are experiencing poor performance!", false,
+                () -> cfg.customMobEspUpdateDelay, v -> cfg.customMobEspUpdateDelay = v, 2, 20, 1, "ticks"));
+        register("Custom Mob ESP", new Toggle("ESP Through Walls",
+                "Render highlighted mobs through walls. Enabled by default.", false,
+                () -> cfg.customMobEspThroughWalls, v -> cfg.customMobEspThroughWalls = v));
+
+        register("Slayer", new Toggle("Enable Slayer ESP", "Highlight slayer mobs with ESP.", false,
+                () -> cfg.slayerESPEnabled, v -> cfg.slayerESPEnabled = v));
+        register("Slayer", new Text("Slayer ESP Color", "Color for slayer ESP highlights (#RRGGBB).", false,
+                () -> cfg.slayerESPColor, v -> cfg.slayerESPColor = v, 7,
+                v -> v.trim().matches("#?[0-9A-Fa-f]{6}")));
+        register("Slayer", new IntValue("Slayer ESP Opacity", "Opacity percentage for slayer ESP highlights.", false,
+                () -> cfg.slayerESPOpacityPct, v -> cfg.slayerESPOpacityPct = v, 1, 100, 5, "%"));
+        register("Slayer", new Toggle("Slayer ESP Through Walls", "Show slayer ESP highlights through walls and blocks.", false,
+                () -> cfg.slayerESPThroughWalls, v -> cfg.slayerESPThroughWalls = v));
+        register("Slayer", new Toggle("Enable Slayer Clicker",
+                "Automatically clicks while holding a slayer weapon & left click.", true,
+                () -> cfg.slayerClickerEnabled, v -> cfg.slayerClickerEnabled = v));
+        register("Slayer", new IntValue("Slayer Clicker CPS", "Clicks per second for slayer clicker.", true,
+                () -> cfg.slayerClickerCps, v -> cfg.slayerClickerCps = v, 5, 20, 1, "CPS"));
+        register("Slayer", new Toggle("Enable Slayer HP Display",
+                "Show boss HP timer (e.g. (02:09) Sven Packmaster 1.1M\u2764) while doing Slayer.", false,
+                () -> cfg.slayerHPDisplayEnabled, v -> cfg.slayerHPDisplayEnabled = v));
+        register("Slayer", new Toggle("Enable Auto Soulcry",
+                "Automatically activates the Soulcry ability on Katanas while attacking.", true,
+                () -> cfg.autoSoulcryEnabled, v -> cfg.autoSoulcryEnabled = v));
+        register("Dungeons", new Toggle("Blood Camp Helper",
+                "Highlights predicted Blood mob spawn positions with a countdown.", false,
+                () -> cfg.bloodCampHelperEnabled, v -> cfg.bloodCampHelperEnabled = v));
+        register("Dungeons", new Text("Blood Camp Box Color", "Hex colour, e.g. #FF5555.", false,
+                () -> cfg.bloodCampBoxColor, v -> cfg.bloodCampBoxColor = v, 7, EspColor::valid));
+        register("Dungeons", new Text("Blood Camp Timer Color", "Hex colour, e.g. #55FF55.", false,
+                () -> cfg.bloodCampTimerColor, v -> cfg.bloodCampTimerColor = v, 7, EspColor::valid));
+        register("Dungeons", new Toggle("Secret Waypoints",
+                "Shows the built-in dungeon secret waypoints. Collected secrets disappear for the current run.", false,
+                () -> cfg.secretWaypointsEnabled, v -> cfg.secretWaypointsEnabled = v));
+        register("Dungeons", new Toggle("Secret Waypoints: through walls",
+                "Show secret waypoints through blocks. Disable to show only unobstructed waypoints.", false,
+                () -> cfg.secretWaypointsThroughWalls, v -> cfg.secretWaypointsThroughWalls = v));
+        register("Dungeons", new Text("Secret Waypoints: Chest", "Hex colour, e.g. #78FF68.", false,
+                () -> cfg.secretWaypointGreenColor, v -> cfg.secretWaypointGreenColor = v, 7, EspColor::valid));
+        register("Dungeons", new Text("Secret Waypoints: Item/drops", "Hex colour, e.g. #668CFF.", false,
+                () -> cfg.secretWaypointBlueColor, v -> cfg.secretWaypointBlueColor = v, 7, EspColor::valid));
+        register("Dungeons", new Text("Secret Waypoints: Bat", "Hex colour, e.g. #65FFF1.", false,
+                () -> cfg.secretWaypointCyanColor, v -> cfg.secretWaypointCyanColor = v, 7, EspColor::valid));
+        register("Dungeons", new Text("Secret Waypoints: Essence", "Hex colour, e.g. #DC75FF.", false,
+                () -> cfg.secretWaypointPurpleColor, v -> cfg.secretWaypointPurpleColor = v, 7, EspColor::valid));
+        register("Dungeons", new Toggle("Wither Door Highlight",
+                "Highlights unopened Wither and Blood doors in dungeons (green = your team has a key).", false,
+                () -> cfg.witherDoorHighlightEnabled, v -> cfg.witherDoorHighlightEnabled = v));
+        register("Dungeons", new Toggle("Wither Door: all doors",
+                "Off = only the first unopened door (default), on = every unopened door.", false,
+                () -> cfg.witherDoorHighlightAllDoors, v -> cfg.witherDoorHighlightAllDoors = v));
+        register("Dungeons", new Toggle("Enable Dungeon ESP",
+                "Highlight Starred Mobs, Shadow Assassins, and Bats while in Dungeons.", false,
+                () -> cfg.dungeonESPEnabled, v -> cfg.dungeonESPEnabled = v));
+        register("Dungeons", new Text("Starred Mob Color", "Outline color for starred mobs.", false,
+                () -> cfg.dungeonESPStarColor, v -> cfg.dungeonESPStarColor = v, 7, dev.cleansky.render.EspColor::valid));
+        register("Dungeons", new Text("Shadow Assassin Color", "Outline color for Shadow Assassins.", false,
+                () -> cfg.dungeonESPSAColor, v -> cfg.dungeonESPSAColor = v, 7, dev.cleansky.render.EspColor::valid));
+        register("Dungeons", new Text("Bat Color", "Outline color for bats.", false,
+                () -> cfg.dungeonESPBatColor, v -> cfg.dungeonESPBatColor = v, 7, dev.cleansky.render.EspColor::valid));
+        register("Dungeons", new IntValue("ESP Opacity", "Overall opacity percentage for all ESP highlights.", false,
+                () -> cfg.dungeonESPOpacityPct, v -> cfg.dungeonESPOpacityPct = v, 1, 100, 5, "%"));
+        register("Dungeons", new Toggle("ESP Through Walls", "Show ESP highlights through walls and blocks.", false,
+                () -> cfg.dungeonESPThroughWalls, v -> cfg.dungeonESPThroughWalls = v));
+        register("Dungeons", new Toggle("Dungeon ESP Performance Mode",
+                "Optimizes ESP rendering for better performance (rescan every 20 instead of 10 ticks).", false,
+                () -> cfg.dungeonESPPerfMode, v -> cfg.dungeonESPPerfMode = v));
+        register("Dungeons", new Toggle("Enable Terminator Clicker",
+                "Automatically uses your Terminator's Salvation ability while right click is held down.", true,
+                () -> cfg.terminatorClickerEnabled, v -> cfg.terminatorClickerEnabled = v));
+        register("Dungeons", new IntValue("Terminator Clicker CPS", "Clicks per second for terminator clicker.", true,
+                () -> cfg.terminatorClickerCps, v -> cfg.terminatorClickerCps = v, 5, 20, 1, "CPS"));
+
         register("Dojo", new Toggle("Dojo challenge tracking",
                 "Shows a HUD with elapsed time, points, and (in Control) time bank while doing a "
                         + "Dojo challenge. Detection only for now, no discipline plays itself yet.", false,
@@ -180,6 +317,232 @@ public final class Settings {
         register("Healing", new IntValue("Gloomlock cooldown", "Seconds between Gloomlock uses.", false,
                 () -> cfg.healingGloomlockCooldown, v -> cfg.healingGloomlockCooldown = v, 0, 10, 1, "s"));
 
+        register("Jerry", new Toggle("Enable Jerry ESP", "Highlight Green, Blue, Purple, and Golden Jerries.", false,
+                () -> cfg.jerryESPEnabled, v -> cfg.jerryESPEnabled = v));
+        register("Jerry", new Toggle("Line to Jerry",
+                "Draw a rarity-colored line to Jerries. Works independently of boxes and respects Highlight every Jerry.", false,
+                () -> cfg.jerryTracerEnabled, v -> cfg.jerryTracerEnabled = v));
+        register("Jerry", new Toggle("Highlight every Jerry", "Show all Jerries regardless of owner.", false,
+                () -> cfg.jerryESPIgnorePlayerNames, v -> cfg.jerryESPIgnorePlayerNames = v));
+        register("Rift", new Toggle("Dance Room Solver",
+                "Enables the Dance Room Solver for the Mirrorverse. Stand on the green glass, then step onto the stone. Sneak pauses.", true,
+                () -> cfg.drSolverEnabled, v -> cfg.drSolverEnabled = v));
+        register("Rift", new Toggle("Rift Automation HUD",
+                "Shows which Rift automation is currently active.", false,
+                () -> cfg.riftAutomationHudEnabled, v -> cfg.riftAutomationHudEnabled = v));
+        register("Puzzles", new Toggle("Three Weirdos Solver",
+                "Identifies the correct NPC to talk to in the Three Weirdos puzzle.", false,
+                () -> cfg.threeWeirdosSolver, v -> cfg.threeWeirdosSolver = v));
+        register("Puzzles", new Toggle("Trivia (Quiz) Solver",
+                "Highlights the correct answer in the Trivia puzzle.", false,
+                () -> cfg.triviaSolver, v -> cfg.triviaSolver = v));
+        register("Puzzles", new Toggle("Teleport Maze Solver",
+                "Points towards the end of the Teleport Maze.", false,
+                () -> cfg.teleportMazeSolver, v -> cfg.teleportMazeSolver = v));
+        register("Puzzles", new Toggle("Boulder Solver",
+                "Shows the solution for the Boulder puzzle.", false,
+                () -> cfg.boulderSolver, v -> cfg.boulderSolver = v));
+        register("Puzzles", new Toggle("Creeper Beams Solver",
+                "Highlights where to lead the creepers in the Creeper Beam puzzle.", false,
+                () -> cfg.creeperBeamsSolver, v -> cfg.creeperBeamsSolver = v));
+        register("Puzzles", new Toggle("Ice Path Solver",
+                "Shows the path to guide the Silverfish in the Ice Path puzzle.", false,
+                () -> cfg.icePathSolver, v -> cfg.icePathSolver = v));
+        register("Puzzles", new Toggle("Tic Tac Toe Solver",
+                "Highlights the best moves for the Tic Tac Toe puzzle.", false,
+                () -> cfg.ticTacToeSolver, v -> cfg.ticTacToeSolver = v));
+        register("Puzzles", new Toggle("Blaze Solver",
+                "Highlights the correct blazes to shoot in the Blaze puzzle.", false,
+                () -> cfg.blazeSolver, v -> cfg.blazeSolver = v));
+        register("Puzzles", new Toggle("Ice Fill Solver",
+                "Displays the path to take in the Ice Fill puzzle.", false,
+                () -> cfg.iceFillSolver, v -> cfg.iceFillSolver = v));
+        register("Puzzles", new Toggle("Automatic Ice Fill",
+                "Step onto the first block of a floor and the route is walked for you, stairs included.", true,
+                () -> cfg.automaticIceFill, v -> cfg.automaticIceFill = v));
+        register("Puzzles", new Toggle("Optimized Ice Fill Paths",
+                "Uses faster precomputed Ice Fill routes instead of the easier routes.", false,
+                () -> cfg.iceFillOptimizedPatterns, v -> cfg.iceFillOptimizedPatterns = v));
+        register("Puzzles", new Toggle("Water Board Solver",
+                "Shows the lever order and timing for the Water Board puzzle.", false,
+                () -> cfg.waterBoardSolver, v -> cfg.waterBoardSolver = v));
+        register("Puzzles", new Toggle("Efficient Water Board Mode",
+                "Uses the optimized Water Board solution set.", false,
+                () -> cfg.waterBoardEfficient, v -> cfg.waterBoardEfficient = v));
+        register("Dungeons", new Toggle("Enable Fast Join: Catacombs (/f)",
+                "Adds /f1 to /f7 for Catacombs floors, e.g. /f5 opens the menu to join Floor 5.", false,
+                () -> cfg.fastJoinDungeons, v -> cfg.fastJoinDungeons = v));
+        register("Dungeons", new Toggle("Enable Fast Join: Master Mode (/m)",
+                "Adds /m1 ... /m7 for Master floors, e.g. /m7 opens the menu to join Master Floor 7.", false,
+                () -> cfg.fastJoinMaster, v -> cfg.fastJoinMaster = v));
+        register("Dungeons", new Toggle("Enable Fast Join: Kuudra (/t)",
+                "Adds /t1 ... /t5 for Kuudra tiers, e.g. /t3 opens the menu to join Burning Kuudra.", false,
+                () -> cfg.fastJoinKuudra, v -> cfg.fastJoinKuudra = v));
+        register("Dungeons", new Toggle("Dungeon Breaker Charges Overlay",
+                "Shows DungeonBreaker charges (⛏ <count>) while holding the DungeonBreaker.", false,
+                () -> cfg.dbDisplayEnabled, v -> cfg.dbDisplayEnabled = v));
+        register("Dungeons", new Toggle("Simon Says Helper",
+                "Highlights the remaining device buttons after you manually start Simon Says.", false,
+                () -> cfg.simonSaysHelperEnabled, v -> cfg.simonSaysHelperEnabled = v));
+        register("Dungeons", new Text("Simon Says First Button Color", "Hex colour, e.g. #00FF00.", false,
+                () -> cfg.simonSaysFirstColor, v -> cfg.simonSaysFirstColor = v, 7, EspColor::valid));
+        register("Dungeons", new Text("Simon Says Second Button Color", "Hex colour, e.g. #FFFF00.", false,
+                () -> cfg.simonSaysSecondColor, v -> cfg.simonSaysSecondColor = v, 7, EspColor::valid));
+        register("Dungeons", new Text("Simon Says Remaining Buttons Color", "Hex colour, e.g. #FF0000.", false,
+                () -> cfg.simonSaysThirdColor, v -> cfg.simonSaysThirdColor = v, 7, EspColor::valid));
+        register("Dungeons", new Toggle("Automatic Simon Says",
+                "Smoothly aims and right clicks the device buttons. You must click the start button yourself.", true,
+                () -> cfg.automaticSimonSays, v -> cfg.automaticSimonSays = v));
+        register("Dungeons", new IntValue("Automatic Click Delay",
+                "Minimum time between device clicks in milliseconds (120-240).", true,
+                () -> cfg.automaticSimonSaysDelay, v -> cfg.automaticSimonSaysDelay = v, 120, 240, 10, "ms"));
+        register("Dungeons", new Toggle("Automatic Skip Helper",
+                "Once per world, adds two start clicks after your manual start, 130 ms apart. Requires Automatic Simon Says.", true,
+                () -> cfg.automaticSimonSaysSkip, v -> cfg.automaticSimonSaysSkip = v));
+        register("Dungeons", new Toggle("Enable AutoGFS (/gfs automation)",
+                "Grab dungeon consumables from sacks with /gfs and automatically fill to the perfect amount.", true,
+                () -> cfg.autoGfsEnabled, v -> cfg.autoGfsEnabled = v));
+        register("Dungeons", new Toggle("AutoGFS: Ender Pearls",
+                "Grab Ender Pearls from sacks.", false,
+                () -> cfg.autoGfsPearls, v -> cfg.autoGfsPearls = v));
+        register("Dungeons", new Toggle("AutoGFS: Superboom TNT",
+                "Grab Superboom TNT from sacks.", false,
+                () -> cfg.autoGfsSuperboom, v -> cfg.autoGfsSuperboom = v));
+        register("Dungeons", new Toggle("AutoGFS: Inflatable Jerry",
+                "Grab Inflatable Jerry from sacks.", false,
+                () -> cfg.autoGfsJerry, v -> cfg.autoGfsJerry = v));
+        register("Dungeons", new Toggle("AutoGFS: Decoy",
+                "Grab Decoy from sacks.", false,
+                () -> cfg.autoGfsDecoy, v -> cfg.autoGfsDecoy = v));
+        register("Dungeons", new Toggle("Only in Dungeons (AutoGFS)",
+                "Run AutoGFS only while in Dungeons.", false,
+                () -> cfg.autoGfsInDungeonsOnly, v -> cfg.autoGfsInDungeonsOnly = v));
+        register("Terminals", new Toggle("Terminal Solvers",
+                "Highlights the solution in supported F7 terminal windows.", false,
+                () -> cfg.terminalSolverEnabled, v -> cfg.terminalSolverEnabled = v));
+        register("Terminals", new Toggle("Solver: Correct all the panes",
+                "Use the CleanSky solver for this terminal (off = vanilla).", false,
+                () -> cfg.terminalPanesEnabled, v -> cfg.terminalPanesEnabled = v));
+        register("Terminals", new Toggle("Solver: Change all to same color",
+                "Use the CleanSky solver for this terminal (off = vanilla).", false,
+                () -> cfg.terminalRubixEnabled, v -> cfg.terminalRubixEnabled = v));
+        register("Terminals", new Toggle("Solver: Click in order",
+                "Use the CleanSky solver for this terminal (off = vanilla).", false,
+                () -> cfg.terminalNumbersEnabled, v -> cfg.terminalNumbersEnabled = v));
+        register("Terminals", new Toggle("Solver: What starts with",
+                "Use the CleanSky solver for this terminal (off = vanilla).", false,
+                () -> cfg.terminalStartsWithEnabled, v -> cfg.terminalStartsWithEnabled = v));
+        register("Terminals", new Toggle("Solver: Select all the items",
+                "Use the CleanSky solver for this terminal (off = vanilla).", false,
+                () -> cfg.terminalSelectAllEnabled, v -> cfg.terminalSelectAllEnabled = v));
+        register("Terminals", new Toggle("Solver: Click the button on time",
+                "Use the CleanSky solver for this terminal (off = vanilla).", false,
+                () -> cfg.terminalMelodyEnabled, v -> cfg.terminalMelodyEnabled = v));
+        register("Terminals", new Toggle("Automatic Terminals",
+                "Automatically completes terminals for you! Requires Terminal Solvers to be enabled.", true,
+                () -> cfg.automaticTerminals, v -> cfg.automaticTerminals = v));
+        register("Terminals", new Text("General Color", "The solution color used outside of order terminals.", false,
+                () -> cfg.terminalGeneralColor, v -> cfg.terminalGeneralColor = v, 7, EspColor::valid));
+        register("Terminals", new Text("Order First Number", "The color of the next number in Click in Order terminals.", false,
+                () -> cfg.terminalOrderFirstColor, v -> cfg.terminalOrderFirstColor = v, 7, EspColor::valid));
+        register("Terminals", new Text("Order Second Number", "The color of the second upcoming number.", false,
+                () -> cfg.terminalOrderSecondColor, v -> cfg.terminalOrderSecondColor = v, 7, EspColor::valid));
+        register("Terminals", new Text("Order Third Number", "The color of the third upcoming number.", false,
+                () -> cfg.terminalOrderThirdColor, v -> cfg.terminalOrderThirdColor = v, 7, EspColor::valid));
+        register("Dungeons", new Toggle("Auto Sell",
+                "In Trades or Booster Cookie, press the Auto Sell button (or /cs autosell) to sell matching dungeon junk.", true,
+                () -> cfg.autoSellEnabled, v -> cfg.autoSellEnabled = v));
+        register("Dungeons", new Text("Auto Sell: extra items",
+                "Comma-separated item name prefixes to sell as well.", false,
+                () -> cfg.autoSellExtraItems, v -> cfg.autoSellExtraItems = v, 256, v -> true));
+        register("Dungeons", new Text("Auto Sell: disabled defaults",
+                "Comma-separated default entries not to sell, e.g. enchanted bone, carpet.", false,
+                () -> cfg.autoSellDisabledDefaults, v -> cfg.autoSellDisabledDefaults = v, 256, v -> true));
+        register("Dungeon Map", new Toggle("Enable Dungeon Map",
+                "Shows a map of the dungeon with room types, doors, checkmarks and players.", false,
+                () -> cfg.dungeonMapEnabled, v -> cfg.dungeonMapEnabled = v));
+        register("Dungeon Map", new IntValue("Map Scale", "Size of the map.", false,
+                () -> cfg.dungeonMapScale, v -> cfg.dungeonMapScale = v, 60, 400, 10, "%"));
+        register("Dungeon Map", new IntValue("Map X", "Distance from the left screen edge.", false,
+                () -> cfg.dungeonMapX, v -> cfg.dungeonMapX = v, 0, 1000, 4, "px"));
+        register("Dungeon Map", new IntValue("Map Y", "Distance from the top screen edge.", false,
+                () -> cfg.dungeonMapY, v -> cfg.dungeonMapY = v, 0, 1000, 4, "px"));
+        register("Dungeon Map", new Toggle("Render Checkmarks",
+                "Draws the room checkmarks (white, green, failed, unexplored).", false,
+                () -> cfg.dungeonMapRenderCheckmark, v -> cfg.dungeonMapRenderCheckmark = v));
+        register("Dungeon Map", new Toggle("Render Hidden Rooms",
+                "Also shows rooms that were scanned in the world but are not on the map yet (darkened).", false,
+                () -> cfg.dungeonMapRenderHiddenRooms, v -> cfg.dungeonMapRenderHiddenRooms = v));
+        register("Dungeon Map", new Text("Dungeon Map Border Color", "Hex colour, e.g. #00FF00.", false,
+                () -> cfg.dungeonMapBorderColor, v -> cfg.dungeonMapBorderColor = v, 7, EspColor::valid));
+        register("Fishing", new Toggle("Auto Fishing",
+                "Fishes for you: casts, reels on \"!!!\" and kills your sea creatures. Start/stop with the \"Start CleanSky Fisher\" key (Controls). Stay on your spot.", true,
+                () -> cfg.autoFishingEnabled, v -> cfg.autoFishingEnabled = v));
+        register("Fishing", new Toggle("Crouch While Fishing", "Holds sneak while fishing.", false,
+                () -> cfg.autoFishingCrouch, v -> cfg.autoFishingCrouch = v));
+        register("Fishing", new IntValue("Throw/Cast Delay", "Delay before each cast, in tenths of a second (5 = 0.5 s).", false,
+                () -> cfg.autoFishingDelayTenths, v -> cfg.autoFishingDelayTenths = v, 1, 50, 1, "/10 s"));
+        register("Fishing", new IntValue("Retry Cast Delay", "Recast when nothing bit for this long (0 = off).", false,
+                () -> cfg.autoFishingRetrySeconds, v -> cfg.autoFishingRetrySeconds = v, 0, 120, 1, "s"));
+        register("Fishing", new Toggle("Slug Trophy Fishing", "Only reels after the trophy fish minimum time.", false,
+                () -> cfg.autoFishingSlugTrophy, v -> cfg.autoFishingSlugTrophy = v));
+        register("Fishing", new Toggle("Slug Pet Equipped", "On: 10 s minimum (Slug pet). Off: 20 s.", false,
+                () -> cfg.autoFishingSlugPet, v -> cfg.autoFishingSlugPet = v));
+        register("Fishing", new Text("Kill Mode", "auto, off, hyperion, scepter, midas, whip, melee or other.", false,
+                () -> cfg.autoFishingKillMode, v -> cfg.autoFishingKillMode = v, 8,
+                v -> java.util.Set.of("auto", "off", "hyperion", "scepter", "midas", "whip", "melee", "other").contains(v.trim().toLowerCase(java.util.Locale.ROOT))));
+        register("Fishing", new IntValue("Weapon Slot", "Hotbar slot for Melee / Other Weapon.", false,
+                () -> cfg.autoFishingWeaponSlot, v -> cfg.autoFishingWeaponSlot = v, 1, 9, 1, ""));
+        register("Fishing", new IntValue("CPS", "Clicks per second for melee.", false,
+                () -> cfg.autoFishingMeleeCps, v -> cfg.autoFishingMeleeCps = v, 1, 20, 1, ""));
+        register("Fishing", new Toggle("Other Weapon: Look Down", "Other Weapon aims down instead of at the sea creature.", false,
+                () -> cfg.autoFishingAimLookDown, v -> cfg.autoFishingAimLookDown = v));
+        register("Fishing", new Toggle("Other Weapon: Left Click", "Other Weapon left-clicks instead of right-clicking.", false,
+                () -> cfg.autoFishingLeftClick, v -> cfg.autoFishingLeftClick = v));
+        register("Fishing", new IntValue("Reel to Kill Delay", "Wait after reeling before killing, in tenths of a second.", false,
+                () -> cfg.autoFishingReelKillDelayTenths, v -> cfg.autoFishingReelKillDelayTenths = v, 0, 20, 1, "/10 s"));
+        register("Fishing", new Toggle("Ignore Squids", "Doesn't kill Squids and Night Squids.", false,
+                () -> cfg.autoFishingIgnoreSquids, v -> cfg.autoFishingIgnoreSquids = v));
+        register("Fishing", new Toggle("Fishing HUD", "Shows the fisher's status panel.", false,
+                () -> cfg.autoFishingHud, v -> cfg.autoFishingHud = v));
+        register("Fishing", new Toggle("Stridersurfer Fishing Macro",
+                "Galatea: fishes on the Sawyer / South Reaches pad and kills Stridersurfers in batches. Start/stop with the \"Start CleanSky Strider Fisher\" key.", true,
+                () -> cfg.stridersurferMacroEnabled, v -> cfg.stridersurferMacroEnabled = v));
+        register("Fishing", new IntValue("Stridersurfer Count Threshold", "Kill once this many Stridersurfers are near you.", false,
+                () -> cfg.stridersurferThreshold, v -> cfg.stridersurferThreshold = v, 1, 50, 1, ""));
+        register("Fishing", new Toggle("Use Soul Whip/Flaming Flay instead", "Kills with the whip instead of the Figstone Splitter.", false,
+                () -> cfg.stridersurferUseWhip, v -> cfg.stridersurferUseWhip = v));
+        register("Fishing", new Toggle("Stridersurfer HUD", "Shows the macro's status panel.", false,
+                () -> cfg.stridersurferHud, v -> cfg.stridersurferHud = v));
+        register("Carnival", new Toggle("Automatically Accept Carnival Games",
+                "Automatically clicks each chat message taking you in either of the 3 Carnival mini-games.", true,
+                () -> cfg.autoAcceptCarnivalGames, v -> cfg.autoAcceptCarnivalGames = v));
+        register("Carnival", new Toggle("Automatic Zombie Shootout", "Automatically completes the Carnival Zombie Shootout Minigame.", true,
+                () -> cfg.autoCarnivalEnabled, v -> cfg.autoCarnivalEnabled = v));
+        register("Carnival", new IntValue("Zombie Shootout Ping", "How far to predict; adjust this based on your ping.", false,
+                () -> cfg.autoCarnivalPing, v -> cfg.autoCarnivalPing = v, 0, 500, 10, "ms"));
+        register("Carnival", new IntValue("Zombie Rotation Smoothing", "How smoothly the camera moves.", false,
+                () -> cfg.autoCarnivalZombieRotateSmoothing, v -> cfg.autoCarnivalZombieRotateSmoothing = v, 0, 10, 1, ""));
+        register("Carnival", new Toggle("Automatic Carnival Fishing", "Automatically completes the Carnival Fishing Minigame.", true,
+                () -> cfg.autoCarnivalFishingEnabled, v -> cfg.autoCarnivalFishingEnabled = v));
+        register("Carnival", new IntValue("Fish Prediction", "How far to predict the fish (percent of its last movement).", false,
+                () -> cfg.autoCarnivalFishingPrediction, v -> cfg.autoCarnivalFishingPrediction = v, 50, 300, 5, "%"));
+        register("Carnival", new IntValue("Fishing Rotation Smoothing", "How smoothly the camera moves.", false,
+                () -> cfg.autoCarnivalFishingRotateSmoothing, v -> cfg.autoCarnivalFishingRotateSmoothing = v, 0, 10, 1, ""));
+        register("Carnival", new Toggle("Safe Water Approach", "Moves to a safe position closer to the water before fishing.", false,
+                () -> cfg.autoCarnivalFishingSafeApproach, v -> cfg.autoCarnivalFishingSafeApproach = v));
+        register("Carnival", new Toggle("Automatic Fruit Digging", "Automatically completes the Carnival Fruit Digging Minigame.", true,
+                () -> cfg.autoCarnivalFruitDiggingEnabled, v -> cfg.autoCarnivalFruitDiggingEnabled = v));
+        register("Carnival", new Toggle("Carnival HUD", "Shows which Carnival automation is active (tap sneak to pause).", false,
+                () -> cfg.carnivalHudEnabled, v -> cfg.carnivalHudEnabled = v));
+        register("General", new Toggle("Enable Auto Jax",
+                "Automatically aims and fires at the unlit redstone lamps during Jax Practice Mode. Stand on Jax's pressure plate and hold a shortbow.", true,
+                () -> cfg.autoJaxEnabled, v -> cfg.autoJaxEnabled = v));
+        register("Events", new Toggle("Automatic Beach Baller",
+                "Year of the Seal: places Bouncy Beach Balls and keeps them bouncing on your head. Toggle with the \"Toggle Automatic Beach Baller\" key.", true,
+                () -> cfg.beachBallerEnabled, v -> cfg.beachBallerEnabled = v));
+        register("Events", new Toggle("Beach Baller: Hold Down Shift", "Hold Shift while bouncing beach balls.", false,
+                () -> cfg.beachBallerHoldShift, v -> cfg.beachBallerHoldShift = v));
         register("Jerry", new Toggle("Jerry alert",
                 "Shows \"JERRY!\" above the hotbar when a Jerry spawns.", false,
                 () -> cfg.jerryAlertEnabled, v -> cfg.jerryAlertEnabled = v));
@@ -192,9 +555,27 @@ public final class Settings {
                 "Shows the current Perkpocalypse mayor in the top-right. Open the Calendar once to read it.", false,
                 () -> cfg.mayorDisplayEnabled, v -> cfg.mayorDisplayEnabled = v));
 
+        register("Dojo", new Toggle("Fully automatic Control",
+                "Keeps your aim on the Wither Skeleton (with ping and jump lead), stays in the middle "
+                        + "of the platform and hits zombies that get too close. Full auto-play. "
+                        + "Sneak to pause/resume.", true,
+                () -> cfg.fullyAutomaticControl, v -> cfg.fullyAutomaticControl = v));
+        register("Dojo", new Toggle("Dojo clicker",
+                "While you hold left click in Force (or Discipline without full auto), clicks for you "
+                        + "at the CPS below. In Discipline it switches to the right sword first.", true,
+                () -> cfg.dojoClickerEnabled, v -> cfg.dojoClickerEnabled = v));
+        register("Dojo", new IntValue("Dojo clicker CPS",
+                "Clicks per second while the Dojo clicker is active.", true,
+                () -> cfg.dojoClickerCps, v -> cfg.dojoClickerCps = v,
+                6, 16, 1, "CPS"));
+
         register("Dojo", new Toggle("Fully automatic Force",
                 "Walks to and hits the highest-value zombies, never the negative ones, and won't step "
                         + "off the platform edge. Full auto-combat. Sneak to pause/resume.", true,
                 () -> cfg.fullyAutomaticForce, v -> cfg.fullyAutomaticForce = v));
+        register("Dojo", new Toggle("Fully Automatic Swiftness",
+                "Automatically routes to the latest Swiftness lime wool target, including 1-3 block gap jumps. "
+                        + "Simpler movement than the original - less precise. Sneak to pause/resume.", true,
+                () -> cfg.fullyAutomaticSwiftness, v -> cfg.fullyAutomaticSwiftness = v));
     }
 }

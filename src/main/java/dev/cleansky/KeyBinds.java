@@ -27,6 +27,46 @@ public final class KeyBinds {
             CATEGORY,
             140);
 
+    /** Toggles the Auto Cake Eater (Year 500 event). Unbound by default, like the reference mod. */
+    public static final KeyMapping AUTO_CAKE_EATER = new KeyMapping(
+            "key." + CleanSkyClient.MOD_ID + ".auto_cake_eater",
+            InputConstants.Type.KEYSYM,
+            InputConstants.UNKNOWN.getValue(),
+            CATEGORY,
+            150);
+
+    /** Toggles/restarts Auto Claim Raffles (Year 500 event). Unbound by default, like the reference mod. */
+    public static final KeyMapping AUTO_RAFFLE_CLAIMER = new KeyMapping(
+            "key." + CleanSkyClient.MOD_ID + ".auto_raffle_claimer",
+            InputConstants.Type.KEYSYM,
+            InputConstants.UNKNOWN.getValue(),
+            CATEGORY,
+            151);
+
+    /** Starts/stops Auto Fishing ("Start Jyn Fisher" in the reference mod). Unbound by default. */
+    public static final KeyMapping AUTO_FISHING = new KeyMapping(
+            "key." + CleanSkyClient.MOD_ID + ".auto_fishing",
+            InputConstants.Type.KEYSYM,
+            InputConstants.UNKNOWN.getValue(),
+            CATEGORY,
+            160);
+
+    /** Starts/stops the Stridersurfer Fishing Macro ("Start Jyn Strider Fisher"). Unbound by default. */
+    public static final KeyMapping STRIDERSURFER_MACRO = new KeyMapping(
+            "key." + CleanSkyClient.MOD_ID + ".stridersurfer_macro",
+            InputConstants.Type.KEYSYM,
+            InputConstants.UNKNOWN.getValue(),
+            CATEGORY,
+            161);
+
+    /** Toggles the Automatic Beach Baller ("Toggle Automatic Beach Baller"). Unbound by default. */
+    public static final KeyMapping BEACH_BALLER = new KeyMapping(
+            "key." + CleanSkyClient.MOD_ID + ".beach_baller",
+            InputConstants.Type.KEYSYM,
+            InputConstants.UNKNOWN.getValue(),
+            CATEGORY,
+            152);
+
     public static final KeyMapping[] WARDROBE = new KeyMapping[9];
 
     static {
@@ -45,6 +85,11 @@ public final class KeyBinds {
     public static void init() {
         KeyMappingHelper.registerKeyMapping(OPEN_GUI);
         KeyMappingHelper.registerKeyMapping(JERRY_BOX_OPENER);
+        KeyMappingHelper.registerKeyMapping(AUTO_CAKE_EATER);
+        KeyMappingHelper.registerKeyMapping(AUTO_RAFFLE_CLAIMER);
+        KeyMappingHelper.registerKeyMapping(AUTO_FISHING);
+        KeyMappingHelper.registerKeyMapping(STRIDERSURFER_MACRO);
+        KeyMappingHelper.registerKeyMapping(BEACH_BALLER);
         for (KeyMapping mapping : WARDROBE) {
             KeyMappingHelper.registerKeyMapping(mapping);
         }

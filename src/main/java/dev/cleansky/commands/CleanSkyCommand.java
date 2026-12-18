@@ -1,5 +1,8 @@
 package dev.cleansky.commands;
 
+import dev.cleansky.features.skyblockpack.SkyblockPack;
+
+import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -7,6 +10,8 @@ import dev.cleansky.Chat;
 import dev.cleansky.Config;
 import dev.cleansky.features.BazaarAutoSell;
 import dev.cleansky.features.BazaarQuickTrade;
+import dev.cleansky.features.RotateCommand;
+import dev.cleansky.features.jerry.JerryBoxOpener;
 import dev.cleansky.gui.GuiOpener;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
@@ -32,6 +37,8 @@ public final class CleanSkyCommand {
                 .then(ClientCommands.literal("help").executes(ctx -> run(CleanSkyCommand::help)))
                 .then(ClientCommands.literal("gui").executes(ctx -> run(GuiOpener::request)))
                 .then(ClientCommands.literal("ping").executes(ctx -> run(CleanSkyCommand::ping)))
+                .then(ClientCommands.literal("terminalsim").executes(ctx -> run(dev.cleansky.features.dungeons.terminals.TerminalSimulatorScreen::request)))
+                .then(ClientCommands.literal("autosell").executes(ctx -> run(dev.cleansky.features.dungeons.autosell.DungeonAutoSell::startFromCommand)))
                 .then(ClientCommands.literal("fullbright").executes(ctx -> run(() -> {
                     Config cfg = Config.get();
                     cfg.fullbright = !cfg.fullbright;
@@ -59,7 +66,37 @@ public final class CleanSkyCommand {
                                     Chat.info("\u00a77Wardrobe click delay: \u00a7a" + ticks + " ticks");
                                     return 1;
                                 })))
+                .then(ClientCommands.literal("jerryopener").executes(ctx -> run(() -> {
+                    if (!Config.get().jerryBoxOpenerEnabled) {
+                        Chat.info("\u00a7cJerry Box Opener is disabled in the settings!");
+                    } else {
+                        JerryBoxOpener.toggle();
+                    }
+                })))
+                .then(rotate())
+                .then(ClientCommands.literal("pack")
+                        .executes(ctx -> run(() -> Chat.info("\u00a77Usage: /cs pack vanilla|hypixel (sets the held item)")))
+                        .then(ClientCommands.literal("vanilla").executes(ctx -> SkyblockPack.held(true)))
+                        .then(ClientCommands.literal("hypixel").executes(ctx -> SkyblockPack.held(false))))
                 .then(bazaar());
+    }
+
+    /** Same argument ranges and defaults as the reference mod's RotateCommand. */
+    private static LiteralArgumentBuilder<FabricClientCommandSource> rotate() {
+        return ClientCommands.literal("rotate")
+                .then(ClientCommands.argument("yaw", FloatArgumentType.floatArg(-180.0F, 180.0F))
+                        .then(ClientCommands.argument("pitch", FloatArgumentType.floatArg(-90.0F, 90.0F))
+                                .executes(ctx -> RotateCommand.execute(FloatArgumentType.getFloat(ctx, "yaw"),
+                                        FloatArgumentType.getFloat(ctx, "pitch"), 5.0F, 0.15F))
+                                .then(ClientCommands.argument("maxStep", FloatArgumentType.floatArg(0.5F, 45.0F))
+                                        .executes(ctx -> RotateCommand.execute(FloatArgumentType.getFloat(ctx, "yaw"),
+                                                FloatArgumentType.getFloat(ctx, "pitch"),
+                                                FloatArgumentType.getFloat(ctx, "maxStep"), 0.15F))
+                                        .then(ClientCommands.argument("deadzone", FloatArgumentType.floatArg(0.01F, 5.0F))
+                                                .executes(ctx -> RotateCommand.execute(FloatArgumentType.getFloat(ctx, "yaw"),
+                                                        FloatArgumentType.getFloat(ctx, "pitch"),
+                                                        FloatArgumentType.getFloat(ctx, "maxStep"),
+                                                        FloatArgumentType.getFloat(ctx, "deadzone")))))));
     }
 
     private static LiteralArgumentBuilder<FabricClientCommandSource> bazaar() {
@@ -96,8 +133,9 @@ public final class CleanSkyCommand {
     }
 
     private static void help() {
-        Chat.info("\u00a77Commands: \u00a7a/cs gui\u00a77, \u00a7a/cs ping\u00a77, \u00a7a/cs fullbright\u00a77, \u00a7a/cs pets\u00a77, "
-                + "\u00a7a/cs wardrobe\u00a77, \u00a7a/cs delay <ticks>\u00a77, \u00a7a/cs bz ...");
+        Chat.info("\u00a77Commands: \u00a7a/cs gui\u00a77, \u00a7a/cs ping\u00a77, \u00a7a/cs autosell\u00a77, \u00a7a/cs terminalsim\u00a77, \u00a7a/cs fullbright\u00a77, \u00a7a/cs pets\u00a77, "
+                + "\u00a7a/cs wardrobe\u00a77, \u00a7a/cs delay <ticks>\u00a77, \u00a7a/cs bz ...\u00a77, "
+                + "\u00a7a/cs jerryopener\u00a77, \u00a7a/cs rotate <yaw> <pitch> [step] [deadzone]\u00a77, \u00a7a/cs pack vanilla|hypixel");
         Chat.info("\u00a77Wardrobe keys: Options > Controls > CleanSky");
     }
 

@@ -1,7 +1,14 @@
 package dev.cleansky.mixin;
 
+import dev.cleansky.features.Melody;
+import dev.cleansky.features.dungeons.puzzles.TeleportMazeSolver;
+import dev.cleansky.features.rift.DanceRoomSolver;
 import dev.cleansky.features.WitherShieldOverlay;
+import dev.cleansky.features.dungeons.secrets.SecretWaypoints;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.sounds.SoundEvents;
 import org.spongepowered.asm.mixin.Mixin;
@@ -14,6 +21,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * play, at what volume/pitch) to start a 5-second HUD countdown. Nothing here reads, stores or sends
  * anything about the player's account, session or files - same scope as the reference mod's
  * MixinClientPlayNetworkHandler#jooonOnPlaySound, copied as-is (sound/volume/pitch check included).
+ *
+ * <p>Second injection (Secret Waypoints, like the original's MixinSecretWaypointPackets#onSound): at
+ * TAIL, on the client thread, the same sound packet is handed to SecretWaypoints, which only compares
+ * the sound ID/volume and position with its bat secrets. Nothing is cancelled, stored or sent.
+ *
+ * <p>Auto Melody (like the original's MixinClientPlayNetworkHandler#jooonOnSlotUpdate / jooonOnSetTime):
+ * reads which item the server puts into a container slot and the world game time (for the TPS
+ * display). Read-only; nothing is cancelled or sent from here.
+ *
+ * <p>Dance Room Solver (original: DRSv2.onSoundPacket): the TAIL sound injection also hands the
+ * sound ID/volume/pitch to DanceRoomSolver to detect beats. Read-only.
+ *
+ * <p>Teleport Maze Solver (original: MixinSecretWaypointPackets / TeleportMazeSolver.onPositionPacket):
+ * at TAIL of handleMovePlayer, reads the teleport target position and view direction. Read-only.
  */
 @Mixin(ClientPacketListener.class)
 public abstract class ClientPacketListenerMixin {
@@ -25,5 +46,26 @@ public abstract class ClientPacketListenerMixin {
                 && Math.abs(packet.getPitch() - 0.6984127F) < 0.001F) {
             WitherShieldOverlay.trigger();
         }
+    }
+
+    @Inject(method = "handleSoundEvent", at = @At("TAIL"))
+    private void cleanSky$secretWaypointSound(ClientboundSoundPacket packet, CallbackInfo ci) {
+        SecretWaypoints.onSound(packet);
+        DanceRoomSolver.onSoundPacket(packet);
+    }
+
+    @Inject(method = "handleContainerSetSlot", at = @At("HEAD"))
+    private void cleanSky$melodySlot(ClientboundContainerSetSlotPacket packet, CallbackInfo ci) {
+        Melody.onSlotPacket(packet);
+    }
+
+    @Inject(method = "handleSetTime", at = @At("HEAD"))
+    private void cleanSky$melodyTime(ClientboundSetTimePacket packet, CallbackInfo ci) {
+        Melody.onSetTimePacket(packet);
+    }
+
+    @Inject(method = "handleMovePlayer", at = @At("TAIL"))
+    private void cleanSky$teleportMaze(ClientboundPlayerPositionPacket packet, CallbackInfo ci) {
+        TeleportMazeSolver.onPositionPacket(packet);
     }
 }
