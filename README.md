@@ -280,11 +280,29 @@ Vereinfachung gegenüber dem Original: Der Timer steht fest oben mittig, nicht p
   boss`-Spielers in der Nähe auftaucht, oder (eigener Schalter) ein Slayer-Miniboss in der Nähe spawnt.
   Eigenes Banner statt Vanilla-Titel. **Nicht im Original** – auf Wunsch des Nutzers ergänzt.
 
+## Eigener Wunsch: Bazaar-Kauf, Rescue-Hilfe, Item-Vorschau (nicht im Original)
+
+- **Bazaar quick trade** (UAYOR, `features/BazaarQuickTrade`): trägt jetzt die Menge aus deinem Befehl selbst ins
+  Schild ein (Zeichen für Zeichen wie getippt, dann Done) und bestätigt. Ein Item mit **exakt** dem gesuchten Namen
+  hat Vorrang; passen mehrere nur teilweise (z. B. „Red Sand“ / „Enchanted Red Sand“), wird nichts geklickt und die
+  Kandidaten erscheinen **klickbar im Chat**. Neue Formen: `/cs bz buy|sell <Item> <Menge>` und `/cs bz <Suche>`
+  (Liste mit **[Buy]**/**[Sell]**, die den Befehl in die Chatzeile schreiben – nur noch Menge tippen). Item-Namen per Tab.
+- **Rescue Missions:** Ist eine Rescue-Quest offen (oder „Always show rescue starts“ an), sind die Startpunkte aller
+  Wege beider Fraktionen markiert („Rescue A (Mage)“); am Start wird der Weg automatisch gewählt, gezeichnet ab deiner
+  Position mit nächstem Punkt („→ 5/41“) und der Geisel am Ende. `/cs rescue …` geht weiterhin von Hand.
+- **Item-Liste:** beim Hovern zusätzlich eine große Vorschau des Items links neben der Liste.
+
 ## Eigener Wunsch: Profile Viewer, NPCs, Crimson Isle, Kuudra (nicht im Original)
 
-- **Profile Viewer** (`/pv [Name]` oder `/cs pv`, `features/pv/`): SkyBlock-Level, Purse, Bank, Fairy Souls,
-  Skills (mit Durchschnitt), Catacombs + Klassen, Slayer – pro Profil umschaltbar. Braucht deinen eigenen
-  **Hypixel API key** (`/cs gui` → Settings; von developer.hypixel.net). Ohne Inventare und ohne Networth.
+- **Profile Viewer** (`/pv [Name]` oder `/cs pv`, `features/pv/`), pro Profil umschaltbar, mit Tabs:
+  **Overview** (SkyBlock-Level, Purse, Bank, Fairy Souls, Magical Power, Skills mit Durchschnitt, Catacombs + Klassen,
+  Slayer), **Inventory** (Inventar, Rüstung + Equipment, Ender Chest, alle Backpacks, Wardrobe, Accessory Bag,
+  Personal Vault, Quiver, Potion-/Fishing-Bag, Sacks – mit echtem Tooltip beim Hovern; nur wenn die Inventory-API des
+  Spielers an ist), **Pets** (alle Pets mit Level, XP bis zum nächsten Level, Held Item, aktives grün),
+  **Dungeons** (Klassen, Secrets, F0–F7 und M1–M7 mit Runs, Best Score, schnellstem S+/S), **Mining & Slayer** (HotM,
+  Powder, Slayer-Level/XP/Kills pro Tier). Hypixels Item-Daten (Base64 + gzip-NBT) werden nur gelesen
+  (`features/pv/ItemData`, das Audit erlaubt den Base64-*Decoder* nur dort). Pet-XP-Tabellen aus dem NEU-Repo. Braucht deinen eigenen
+  **Hypixel API key** (`/cs gui` → Settings; von developer.hypixel.net). Ohne Networth (bräuchte Live-Preise).
   **Einzige Netzwerk-Ausnahme der Mod** (vom Nutzer genehmigt): `net/HypixelApi.java` fragt nur
   `api.hypixel.net` (mit deinem Key) und `api.mojang.com` (Name → UUID) ab, nur bei `/pv`; nie Session, Token oder
   Account-Dateien. Das Audit (`tools/audit.sh`) erlaubt Netzwerkcode nur in dieser Datei und prüft die Hosts.

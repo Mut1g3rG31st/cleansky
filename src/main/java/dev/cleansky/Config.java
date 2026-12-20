@@ -238,6 +238,7 @@ public final class Config {
     public boolean npcLabels = false;
     public boolean crimsonQuestHud = true;
     public boolean crimsonQuestWaypoints = true;
+    public boolean crimsonRescueAlways = false;
     public boolean kuudraHelper = true;
     public boolean partyCommands = true;
     public String petLast = "";

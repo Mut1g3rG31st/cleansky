@@ -16,7 +16,9 @@ import java.util.Map;
  * Profile Viewer (user request, <b>not in the original</b>; like NEU/SkyHanni's /pv): {@code /pv [name]} loads a
  * player's SkyBlock profiles from the Hypixel API ({@link HypixelApi}, your own API key) and shows SkyBlock level,
  * purse, bank, fairy souls, skills, Catacombs and classes, slayers. Online players' UUIDs come from the tab
- * list, others from Mojang. No inventories (they'd need decoding of Hypixel's item data) and no networth.
+ * list, others from Mojang. Tabs: overview, inventories (inventory, armor/equipment, ender chest, backpacks,
+ * wardrobe, accessory bag, vault, bags – only if the player's inventory API is on), pets with levels, dungeon
+ * floors, mining/slayer details ({@link PvData}). No networth (would need live prices).
  */
 public final class ProfileViewer {
     static final String[] SKILLS = {"combat", "mining", "farming", "foraging", "fishing", "enchanting", "alchemy",
@@ -28,7 +30,7 @@ public final class ProfileViewer {
     /** One profile, already evaluated. */
     record Profile(String name, boolean selected, String gameMode, double sbLevel, double purse, double bank,
                    int fairySouls, Map<String, Double> skills, double catacombs, Map<String, Double> classes,
-                   String selectedClass, Map<String, double[]> slayers) {}
+                   String selectedClass, Map<String, double[]> slayers, PvData data) {}
 
     private static boolean loading;
 
@@ -176,7 +178,7 @@ public final class ProfileViewer {
                     num(obj(m, "currencies"), "coin_purse"),
                     num(obj(p, "banking"), "balance"),
                     (int) num(obj(m, "fairy_soul"), "total_collected"),
-                    skills, cata, classes, selClass, slayers));
+                    skills, cata, classes, selClass, slayers, new PvData(m)));
         }
         out.sort((a, b) -> Boolean.compare(b.selected(), a.selected()));
         return out;

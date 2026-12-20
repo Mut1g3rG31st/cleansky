@@ -286,9 +286,8 @@ public final class Settings {
                 0, 40, 1, "ticks"));
 
         register("Bazaar", new Toggle("Bazaar quick trade",
-                "/cs bz <item> buy|sell <amount>: opens the item's page and tries to pick that amount "
-                        + "for you. Falls back to leaving the menu open for you to finish by hand "
-                        + "if it can't find a matching preset.", true,
+                "/cs bz buy|sell <amount> <item> (or <item> <amount>): opens the item, types the amount into the sign and confirms. "
+                        + "Several matching items: pick one in chat. /cs bz <search> lists items with Buy/Sell buttons.", true,
                 () -> cfg.bazaarQuickTrade, v -> cfg.bazaarQuickTrade = v));
         register("Bazaar", new Toggle("Bazaar auto-sell",
                 "/cs bz sell (or /cs bz sell sacks): opens the Bazaar, clicks \"Sell Inventory/Sacks "
@@ -799,6 +798,9 @@ public final class Settings {
         register("Crimson Isle", new Toggle("Quest waypoints",
                 "Boxes and names at the places of open quests (minibosses, Dojo, Kuudra keys, ...). Not in the original.", false,
                 () -> cfg.crimsonQuestWaypoints, v -> cfg.crimsonQuestWaypoints = v));
+        register("Crimson Isle", new Toggle("Always show rescue starts",
+                "Marks the rescue mission path starts even without an open Rescue Mission quest. Not in the original.", false,
+                () -> cfg.crimsonRescueAlways, v -> cfg.crimsonRescueAlways = v));
         register("Crimson Isle", new Toggle("Kuudra helper",
                 "Kuudra HP, supply crate ESP + tracer, supply piles, phase splits. Not in the original.", false,
                 () -> cfg.kuudraHelper, v -> cfg.kuudraHelper = v));

@@ -43,7 +43,8 @@ XOR-kodierte Integer-Arrays, `getSessionId` per Reflection, Port 6969.
   und README offen benennen.
 - Nach jeder Änderung Sicherheits-Audit laufen lassen (muss 0 ergeben): `./tools/audit.sh`
   (das alte grep über ganz `src`, nur `net/HypixelApi.java` ausgenommen; diese Datei wird extra auf
-  Session/Token/Reflection/Prozess-Code und auf andere Hosts als api.hypixel.net/api.mojang.com geprüft).
+  Session/Token/Reflection/Prozess-Code und auf andere Hosts als api.hypixel.net/api.mojang.com geprüft;
+  `Base64` nur als Decoder in `features/pv/ItemData.java` für die Item-Daten des PV, nie ein Encoder).
 - Daten aus fremden Repos nur mit passender Lizenz bündeln (NEU, SkyHanni: MIT → Hinweis in
   `assets/cleansky/THIRD_PARTY_DATA.md`). Skytils-Daten sind AGPL → nicht übernehmen.
 

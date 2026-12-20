@@ -148,6 +148,11 @@ public final class ItemList {
         return all;
     }
 
+    /** Names of all SkyBlock items (no NPCs), for suggestions and the bazaar search. */
+    public static List<String> itemNames() {
+        return all().stream().filter(e -> e.npc() == null).map(Entry::name).distinct().toList();
+    }
+
     private static List<Entry> filtered() {
         String q = ContainerOverlays.search.trim().toLowerCase(Locale.ROOT);
         if (!q.equals(filteredFor)) {
@@ -187,6 +192,16 @@ public final class ItemList {
             case "ULTIMATE", "ADMIN" -> 0xAA0000;
             default -> 0xFFFFFF;
         };
+    }
+
+    /** Icon of a SkyBlock item by ID (a copy), or null if unknown. Used by the Profile Viewer. */
+    public static ItemStack stackFor(String id) {
+        for (Entry e : all()) {
+            if (e.npc() == null && e.id().equals(id)) {
+                return stack(e).copy();
+            }
+        }
+        return null;
     }
 
     private static ItemStack stack(Entry e) {
@@ -244,6 +259,17 @@ public final class ItemList {
             g.item(stack(e), x + 1, y + 1);
         }
         if (hovered != null) {
+            // big preview of the item left of the list (user request: "see the item when hovering")
+            int size = 64;
+            int bx = p[0] - size - 10;
+            int by = Math.max(4, Math.min(s.height - size - 4, my - size / 2));
+            g.fill(bx - 2, by - 2, bx + size + 2, by + size + 2, 0xFF5A5F6A);
+            g.fill(bx, by, bx + size, by + size, 0xF0181A20);
+            g.pose().pushMatrix();
+            g.pose().translate(bx + 4, by + 4);
+            g.pose().scale(3.5f, 3.5f);
+            g.item(stack(hovered), 0, 0);
+            g.pose().popMatrix();
             g.setComponentTooltipForNextFrame(mc.font, tooltip(hovered), mx, my);
         }
     }

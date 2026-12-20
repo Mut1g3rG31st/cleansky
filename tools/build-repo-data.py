@@ -33,8 +33,23 @@ for p in sorted(glob.glob(os.path.join(neu, 'items/*.json'))):
 json.dump(items, open(items_path, 'w'), separators=(',', ':'), ensure_ascii=False)
 json.dump(sorted(npcs, key=lambda n: n['n'].lower()), open(os.path.join(out, 'npcs.json'), 'w'), separators=(',', ':'), ensure_ascii=False)
 lv = json.load(open(os.path.join(neu, 'constants/leveling.json')))
-keep = {k: lv[k] for k in ('leveling_xp', 'leveling_caps', 'runecrafting_xp', 'slayer_xp', 'catacombs', 'social')}
+keep = {k: lv[k] for k in ('leveling_xp', 'leveling_caps', 'runecrafting_xp', 'slayer_xp', 'catacombs', 'social', 'HOTM')}
 json.dump(keep, open(os.path.join(out, 'leveling.json'), 'w'), separators=(',', ':'))
+pets = json.load(open(os.path.join(neu, 'constants/pets.json')))
+pet_skins = {}
+for p in glob.glob(os.path.join(neu, 'items/*;*.json')):
+    base = os.path.basename(p)[:-5].split(';')[0]
+    if base in pet_skins:
+        continue
+    try:
+        m = skin_re.search(json.load(open(p)).get('nbttag', ''))
+    except Exception:
+        m = None
+    if m:
+        pet_skins[base] = m.group(1)
+json.dump({'pet_rarity_offset': pets['pet_rarity_offset'], 'pet_levels': pets['pet_levels'],
+           'custom_pet_leveling': pets.get('custom_pet_leveling', {}), 'names': pets.get('id_to_display_name', {}),
+           'skins': pet_skins}, open(os.path.join(out, 'pets.json'), 'w'), separators=(',', ':'))
 for f in ('CrimsonIsleReputation', 'RescueMissionWaypoints'):
     json.dump(json.load(open(os.path.join(sh, f + '.json'))), open(os.path.join(out, 'crimson', f + '.json'), 'w'), separators=(',', ':'))
 print(len(npcs), 'npcs;', sum(1 for e in items if e.get('neu')), 'items with NEU lore')

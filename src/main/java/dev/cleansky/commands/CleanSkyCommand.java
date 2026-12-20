@@ -257,25 +257,56 @@ public final class CleanSkyCommand {
     private static LiteralArgumentBuilder<FabricClientCommandSource> bazaar() {
         return ClientCommands.literal("bz")
                 .executes(ctx -> run(() -> Chat.info("\u00a77/cs bz sellall [sacks] \u00a78| "
-                        + "\u00a77/cs bz buy|sell <amount> <item>")))
+                        + "\u00a77/cs bz buy|sell <amount> <item> \u00a78| \u00a77/cs bz <search>")))
                 .then(ClientCommands.literal("sellall")
                         .executes(ctx -> run(() -> BazaarAutoSell.start(false)))
                         .then(ClientCommands.literal("sacks")
                                 .executes(ctx -> run(() -> BazaarAutoSell.start(true)))))
-                .then(ClientCommands.literal("buy").then(tradeArgs(false)))
-                .then(ClientCommands.literal("sell").then(tradeArgs(true)));
+                .then(ClientCommands.literal("buy").then(tradeArgs(false)).then(tradeNameFirst(false)))
+                .then(ClientCommands.literal("sell").then(tradeArgs(true)).then(tradeNameFirst(true)))
+                .then(ClientCommands.argument("search", StringArgumentType.greedyString()).suggests(CleanSkyCommand::itemSuggestions)
+                        .executes(ctx -> run(() -> dev.cleansky.features.BazaarQuickTrade.listMatches(
+                                StringArgumentType.getString(ctx, "search")))));
     }
 
     private static com.mojang.brigadier.builder.RequiredArgumentBuilder<FabricClientCommandSource, Integer> tradeArgs(
             boolean sell) {
         return ClientCommands.argument("amount", IntegerArgumentType.integer(1))
-                .then(ClientCommands.argument("item", StringArgumentType.greedyString())
+                .then(ClientCommands.argument("item", StringArgumentType.greedyString()).suggests(CleanSkyCommand::itemSuggestions)
                         .executes(ctx -> {
                             int amount = IntegerArgumentType.getInteger(ctx, "amount");
                             String item = StringArgumentType.getString(ctx, "item");
                             BazaarQuickTrade.start(sell, amount, item);
                             return 1;
                         }));
+    }
+
+    /** /cs bz buy|sell <item> <amount> (amount last, as the chat [Buy]/[Sell] buttons prefill it). */
+    private static com.mojang.brigadier.builder.RequiredArgumentBuilder<FabricClientCommandSource, String> tradeNameFirst(boolean sell) {
+        return ClientCommands.argument("itemAndAmount", StringArgumentType.greedyString()).suggests(CleanSkyCommand::itemSuggestions)
+                .executes(ctx -> {
+                    String text = StringArgumentType.getString(ctx, "itemAndAmount").trim();
+                    java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(.+?)\\s+(\\d+)$").matcher(text);
+                    if (!m.matches()) {
+                        Chat.info("\u00a7cAdd the amount: \u00a7f/cs bz " + (sell ? "sell " : "buy ") + text + " <amount>");
+                        return 1;
+                    }
+                    dev.cleansky.features.BazaarQuickTrade.start(sell, Integer.parseInt(m.group(2)), m.group(1));
+                    return 1;
+                });
+    }
+
+    private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> itemSuggestions(
+            com.mojang.brigadier.context.CommandContext<FabricClientCommandSource> ctx,
+            com.mojang.brigadier.suggestion.SuggestionsBuilder b) {
+        String rem = b.getRemainingLowerCase();
+        int n = 0;
+        for (String name : dev.cleansky.features.inventory.ItemList.itemNames()) {
+            if (name.toLowerCase().startsWith(rem) && n++ < 50) {
+                b.suggest(name);
+            }
+        }
+        return b.buildFuture();
     }
 
     private static int run(Runnable action) {

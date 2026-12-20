@@ -14,6 +14,10 @@ final class Leveling {
 
     private Leveling() {}
 
+    static JsonObject table() {
+        return data();
+    }
+
     private static JsonObject data() {
         if (data == null) {
             try (InputStream in = Leveling.class.getResourceAsStream("/assets/cleansky/leveling.json")) {
