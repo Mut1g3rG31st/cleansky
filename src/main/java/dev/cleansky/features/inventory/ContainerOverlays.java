@@ -28,8 +28,10 @@ import java.util.Locale;
  *   <li>Item numbers: book enchant level, pet level, minion tier, "Tier N" in the slot corner.</li>
  *   <li>Item search: a field at the top of every container screen; non-matching slots are dimmed, matching
  *       ones outlined (name and lore are searched).</li>
- *   <li>Slot lock: locked hotbar slots ({@code /cs lock <1-9>} or the "Lock hotbar slot" key for the held slot)
- *       can't be dropped with Q or moved in menus; shown with a red frame.</li>
+ *   <li>Slot lock: locked hotbar slots ({@code /cs lock <1-9>} or the "Lock slot" key for the held slot)
+ *       can't be dropped with Q or moved in menus; shown with a red frame. In an inventory the key locks the
+ *       slot under the mouse instead, any slot of your own inventory: armor (e.g. the head slot), offhand and
+ *       the main inventory too.</li>
  * </ul>
  * Only changes what you see and blocks your own clicks on locked slots; nothing is sent.
  */
@@ -133,7 +135,47 @@ public final class ContainerOverlays {
     }
 
     private static boolean isLocked(Slot slot) {
-        return slot.container instanceof Inventory && slot.getContainerSlot() < 9 && locked(slot.getContainerSlot() + 1);
+        if (!(slot.container instanceof Inventory)) {
+            return false;
+        }
+        int i = slot.getContainerSlot();
+        return i < 9 ? locked(i + 1) : Config.get().lockedInvSlots != null && Config.get().lockedInvSlots.contains(i);
+    }
+
+    /** "Lock slot" key over a slot of your own inventory: hotbar slots use the hotbar lock, others (armor too) their own list. */
+    public static boolean toggleHovered(Slot slot) {
+        if (slot == null || !(slot.container instanceof Inventory)) {
+            return false;
+        }
+        int i = slot.getContainerSlot();
+        if (i < 9) {
+            toggleLock(i + 1);
+            return true;
+        }
+        Config cfg = Config.get();
+        if (cfg.lockedInvSlots == null) {
+            cfg.lockedInvSlots = new java.util.ArrayList<>();
+        }
+        String name = slotName(i);
+        if (cfg.lockedInvSlots.remove((Integer) i)) {
+            Chat.info("\u00a77" + name + " unlocked.");
+        } else {
+            cfg.lockedInvSlots.add(i);
+            Chat.info("\u00a7a" + name + " locked \u00a77(can't be moved; key again to unlock).");
+        }
+        Config.save();
+        return true;
+    }
+
+    private static String slotName(int i) {
+        return switch (i) {
+            case 39 -> "Head slot";
+            case 38 -> "Chest slot";
+            case 37 -> "Legs slot";
+            case 36 -> "Feet slot";
+            case 40 -> "Offhand slot";
+            default -> "Inventory slot " + i;
+        };
     }
 
     private static boolean locked(int hotbarSlot) {
@@ -144,7 +186,7 @@ public final class ContainerOverlays {
         long now = System.currentTimeMillis();
         if (now - lastLockMessage > 1500) {
             lastLockMessage = now;
-            Chat.info("\u00a7cThis hotbar slot is locked. \u00a77/cs lock <1-9> to unlock.");
+            Chat.info("\u00a7cThis slot is locked. \u00a77\"Lock slot\" key over it (or /cs lock <1-9>) to unlock.");
         }
     }
 
@@ -165,5 +207,9 @@ public final class ContainerOverlays {
     public static void listLocks() {
         var l = Config.get().lockedSlots;
         Chat.info(l == null || l.isEmpty() ? "\u00a77No locked hotbar slots." : "\u00a77Locked hotbar slots: \u00a7f" + l);
+        var inv = Config.get().lockedInvSlots;
+        if (inv != null && !inv.isEmpty()) {
+            Chat.info("\u00a77Other locked slots: \u00a7f" + inv.stream().map(ContainerOverlays::slotName).toList());
+        }
     }
 }

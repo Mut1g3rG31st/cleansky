@@ -155,6 +155,21 @@ public final class Settings {
     public static void init() {
         Config cfg = Config.get();
 
+        register("General", new Toggle("No Fog",
+                "Removes the fog (air, rain, water, lava, blindness). The fade at your render distance stays. Purely visual. Not in the original.", false,
+                () -> cfg.noFog, v -> cfg.noFog = v));
+        register("General", new Toggle("No Fire",
+                "Hides the fire overlay in front of your eyes while burning. Purely visual. Not in the original.", false,
+                () -> cfg.noFire, v -> cfg.noFire = v));
+        register("General", new IntValue("Zoom factor",
+                "How far the Zoom key (hold, C by default; Options > Controls > CleanSky) zooms in. Not in the original.", false,
+                () -> cfg.zoomFactor, v -> cfg.zoomFactor = v, 2, 10, 1, "x"));
+        register("General", new Toggle("Ability cooldown HUD",
+                "Countdown for item abilities after use (from the action bar and the item's \"Cooldown:\" lore). Movable in /cs huds. Not in the original.", false,
+                () -> cfg.abilityCooldownHud, v -> cfg.abilityCooldownHud = v));
+        register("General", new Toggle("No Weather",
+                "Rain and snow are not drawn. Purely visual. Not in the original.", false,
+                () -> cfg.noWeather, v -> cfg.noWeather = v));
         register("General", new Toggle("Fullbright",
                 "Permanent night vision without particles or HUD icon.", false,
                 () -> cfg.fullbright, v -> cfg.fullbright = v));
@@ -199,6 +214,25 @@ public final class Settings {
                         + "crosshair instead (adds up quick casts). Not in the original.", false,
                 () -> cfg.implosionDisplay, v -> cfg.implosionDisplay = v));
 
+        register("Player Model", new Toggle("Hide own armor",
+                "Your own armor (and head helmets) isn't drawn on your model; others still see it. Purely visual. Not in the original.", false,
+                () -> cfg.hideOwnArmor, v -> cfg.hideOwnArmor = v));
+        register("Held Item", new Toggle("Custom held item position",
+                "Moves and scales the item in your first-person hand. Purely visual. Not in the original.", false,
+                () -> cfg.heldItemCustom, v -> cfg.heldItemCustom = v));
+        register("Held Item", new IntValue("X (left/right)", "Sideways offset in 1/100 block (mirrored for the left hand).", false,
+                () -> cfg.heldItemX, v -> cfg.heldItemX = v, -150, 150, 5, ""));
+        register("Held Item", new IntValue("Y (down/up)", "Height offset in 1/100 block.", false,
+                () -> cfg.heldItemY, v -> cfg.heldItemY = v, -150, 150, 5, ""));
+        register("Held Item", new IntValue("Z (forward/back)", "Depth offset in 1/100 block (negative = further away).", false,
+                () -> cfg.heldItemZ, v -> cfg.heldItemZ = v, -150, 150, 5, ""));
+        register("Held Item", new IntValue("Size", "Size of hand and item in percent.", false,
+                () -> cfg.heldItemScale, v -> cfg.heldItemScale = v, 20, 200, 5, "%"));
+        register("Held Item", new IntValue("Swing speed",
+                "Speed of your own arm-swing animation in percent (100 = normal). Only the animation; attacks, packets and cooldowns are unchanged. Not in the original.", false,
+                () -> cfg.swingSpeed, v -> cfg.swingSpeed = v, 25, 300, 5, "%"));
+        register("Held Item", new Action("Reset held item", "Sets X, Y, Z back to 0, size and swing speed to 100 %.", false,
+                () -> { cfg.heldItemX = 0; cfg.heldItemY = 0; cfg.heldItemZ = 0; cfg.heldItemScale = 100; cfg.swingSpeed = 100; }));
         register("Player Model", new Toggle("Custom player model size",
                 "Changes the size of your own player model, only on your screen (F5, inventory). Hitbox and what "
                         + "others see stay the same. Not in the original.", false,
@@ -234,6 +268,18 @@ public final class Settings {
         register("Players", new Text("Always show", "Player names that stay visible, comma separated.", false,
                 () -> cfg.hidePlayersWhitelist, v -> cfg.hidePlayersWhitelist = v, 256, v -> true));
 
+        register("Chat", new Toggle("Infinite chat",
+                "Keeps every chat message of the session instead of only the last 100, so you can scroll back. Not in the original.", false,
+                () -> cfg.infiniteChat, v -> cfg.infiniteChat = v));
+        register("Chat", new Toggle("Chat timestamps",
+                "Shows [HH:mm] in dark grey before every chat message. Not in the original.", false,
+                () -> cfg.chatTimestamps, v -> cfg.chatTimestamps = v));
+        register("Chat", new Toggle("Compact chat",
+                "The same message right after itself becomes one line with (x2), (x3) ... Not in the original.", false,
+                () -> cfg.compactChat, v -> cfg.compactChat = v));
+        register("Chat", new Toggle("Copy chat (right-click)",
+                "Right-click a message in the open chat to copy its text. Not in the original.", false,
+                () -> cfg.copyChat, v -> cfg.copyChat = v));
         register("Chat Filter", new Toggle("Kill Combo messages", "Hides \"+5 Kill Combo ...\" and \"Your Kill Combo has expired\". Not in the original.", false,
                 () -> cfg.chatFilterKillCombo, v -> cfg.chatFilterKillCombo = v));
         register("Chat Filter", new Toggle("Not enough mana", "Hides \"You don't have enough mana\". Not in the original.", false,
@@ -250,6 +296,8 @@ public final class Settings {
                 () -> cfg.chatFilterWatchdog, v -> cfg.chatFilterWatchdog = v));
         register("Chat Filter", new Toggle("Friend/Guild join & leave", "Hides \"Friend > X joined.\" / \"Guild > X left.\". Not in the original.", false,
                 () -> cfg.chatFilterFriendGuild, v -> cfg.chatFilterFriendGuild = v));
+        register("Chat Filter", new Toggle("Stash reminder", "Hides \"You have X materials/items stashed away!\" with its two follow-up lines. Not in the original.", false,
+                () -> cfg.chatFilterStash, v -> cfg.chatFilterStash = v));
         register("Chat Filter", new Text("Own words", "Hide server messages containing one of these words (comma separated).", false,
                 () -> cfg.chatFilterCustom, v -> cfg.chatFilterCustom = v, 256, v -> true));
 
@@ -473,6 +521,9 @@ public final class Settings {
         register("Slayer", new Toggle("Enable Auto Soulcry",
                 "Automatically activates the Soulcry ability on Katanas while attacking.", true,
                 () -> cfg.autoSoulcryEnabled, v -> cfg.autoSoulcryEnabled = v));
+        register("Dungeons", new Toggle("Party Finder list",
+                "Shows all parties of the Party Finder menu as a list left of it: floor, leader, classes with level, missing classes, requirements, note. Click a row = click that party. Not in the original.", false,
+                () -> cfg.partyFinderList, v -> cfg.partyFinderList = v));
         register("Dungeons", new Toggle("Blood Camp Helper",
                 "Highlights predicted Blood mob spawn positions with a countdown.", false,
                 () -> cfg.bloodCampHelperEnabled, v -> cfg.bloodCampHelperEnabled = v));
@@ -734,6 +785,9 @@ public final class Settings {
         register("Terminals", new Toggle("Device: Sharp Shooter solver",
                 "Boxes the emerald block to shoot in the 3x3 target. Not in the original.", false,
                 () -> cfg.sharpShooterSolver, v -> cfg.sharpShooterSolver = v));
+        register("Terminals", new Toggle("Device: Lights (lever) solver",
+                "F7 S2 lights device: boxes every one of the six levers that is still off. Not in the original.", false,
+                () -> cfg.lightsDeviceSolver, v -> cfg.lightsDeviceSolver = v));
         register("Terminals", new Toggle("Automatic Terminals",
                 "Automatically completes terminals for you! Requires Terminal Solvers to be enabled.", true,
                 () -> cfg.automaticTerminals, v -> cfg.automaticTerminals = v));
@@ -801,6 +855,9 @@ public final class Settings {
         register("Crimson Isle", new Toggle("Always show rescue starts",
                 "Marks the rescue mission path starts even without an open Rescue Mission quest. Not in the original.", false,
                 () -> cfg.crimsonRescueAlways, v -> cfg.crimsonRescueAlways = v));
+        register("Crimson Isle", new IntValue("Barbarian S path",
+                "Which of the two Barbarian S-tier rescue paths is drawn (like SkyHanni's path variant). Not in the original.", false,
+                () -> cfg.crimsonRescueVariant, v -> cfg.crimsonRescueVariant = v, 1, 2, 1, ""));
         register("Crimson Isle", new Toggle("Kuudra helper",
                 "Kuudra HP, supply crate ESP + tracer, supply piles, phase splits. Not in the original.", false,
                 () -> cfg.kuudraHelper, v -> cfg.kuudraHelper = v));

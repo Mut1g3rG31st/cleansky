@@ -55,6 +55,11 @@ public abstract class AbstractContainerScreenMixin {
             cir.setReturnValue(true);
             return;
         }
+        if (dev.cleansky.KeyBinds.LOCK_SLOT.matches(event)
+                && dev.cleansky.features.inventory.ContainerOverlays.toggleHovered(hoveredSlot)) {
+            cir.setReturnValue(true);
+            return;
+        }
         if (dev.cleansky.KeyBinds.SLOT_BIND.matches(event)
                 && (Object) this instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen) {
             dev.cleansky.features.inventory.SlotBinds.onKey((Screen) (Object) this, hoveredSlot);

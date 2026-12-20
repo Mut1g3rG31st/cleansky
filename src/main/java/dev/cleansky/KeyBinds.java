@@ -27,6 +27,14 @@ public final class KeyBinds {
             CATEGORY,
             150);
 
+    /** Zoom while held (C by default, like OptiFine). */
+    public static final KeyMapping ZOOM = new KeyMapping(
+            "key." + CleanSkyClient.MOD_ID + ".zoom",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_C,
+            CATEGORY,
+            152);
+
     /** Slot binds: press over an inventory slot, then a hotbar slot (only in the inventory). Unbound by default. */
     public static final KeyMapping SLOT_BIND = new KeyMapping(
             "key." + CleanSkyClient.MOD_ID + ".slot_bind",
@@ -108,6 +116,7 @@ public final class KeyBinds {
         KeyMappingHelper.registerKeyMapping(BEACH_BALLER);
         KeyMappingHelper.registerKeyMapping(LOCK_SLOT);
         KeyMappingHelper.registerKeyMapping(SLOT_BIND);
+        KeyMappingHelper.registerKeyMapping(ZOOM);
         for (KeyMapping mapping : WARDROBE) {
             KeyMappingHelper.registerKeyMapping(mapping);
         }

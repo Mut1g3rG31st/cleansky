@@ -11,7 +11,10 @@ import dev.cleansky.render.WorldRender;
 import dev.cleansky.render.WorldText;
 import dev.cleansky.util.Island;
 import dev.cleansky.util.TabList;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -23,6 +26,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Crimson Isle quest helper (user request, <b>not in the original</b>; like SkyHanni's reputation helper):
@@ -34,6 +39,11 @@ import java.util.Map;
  *       of every rescue path of both factions is marked ("Rescue A (Mage)"); standing at a start picks that path
  *       automatically. The path is drawn from where you are, the next point is labelled, the hostage at the end.
  *       {@code /cs rescue <barb|mage> <S1|S2|A|B|C|D>} picks a path by hand, {@code /cs rescue off} hides it.</li>
+ *   <li>Right path detected like SkyHanni's Rescue Mission Waypoints: your faction from the tab list
+ *       ("Mage Reputation:" / "Barbarian Reputation:"), the tier from the "Rescue" menu (slot 22,
+ *       "Ⓐ Rescue Mission"). When the Undercover Agent says "Here's what you need to do." that path starts by
+ *       itself; captured / too slow / left the area / "too dangerous" hide it again. Barbarian S has two
+ *       variants (setting "Barbarian S path"), Mage has no S path in the data.</li>
  * </ul>
  * Quest names, places and rescue paths are bundled from the SkyHanni repo (MIT). Reads the tab list only.
  */
@@ -48,6 +58,17 @@ public final class CrimsonQuests {
     private static String pathName = "";
     private static long readAt;
     private static int progress;
+    /** Rescue tier from the "Rescue" menu (S, A, B, C, D), null until seen; faction "barb"/"mage" from the tab list. */
+    private static String tier;
+    private static String faction;
+
+    private static final Pattern FACTION = Pattern.compile("^(Barbarian|Mage) Reputation:");
+    private static final Pattern TIER = Pattern.compile("^(?<tier>[\u24c8\u24b6\u24b7\u24b8\u24b9]) Rescue Mission");
+    private static final String AGENT_START = "[NPC] Undercover Agent: Here's what you need to do.";
+    private static final Pattern RESCUE_END = Pattern.compile("^The guards captured you and threw you out\\.?"
+            + "|^You took too long and the agents found someone else\\.?"
+            + "|^You left the area and failed your rescue mission\\.?"
+            + "|^\\[NPC] Undercover Agent: It's too dangerous for you\\?.*");
 
     private CrimsonQuests() {}
 
@@ -108,6 +129,12 @@ public final class CrimsonQuests {
         readAt = now;
         List<String> lines = TabList.lines();
         List<Shown> out = new ArrayList<>();
+        for (String l : lines) {
+            Matcher fm = FACTION.matcher(l.trim());
+            if (fm.find()) {
+                faction = fm.group(1).equals("Barbarian") ? "barb" : "mage";
+            }
+        }
         for (int i = 0; i < lines.size(); i++) {
             if (!lines.get(i).startsWith("Faction Quests")) {
                 continue;
@@ -146,6 +173,82 @@ public final class CrimsonQuests {
         return false;
     }
 
+    /** Reads the tier from the "Rescue" menu (like SkyHanni: slot 22, "Ⓐ Rescue Mission"). */
+    private static void readTierMenu(Minecraft mc) {
+        if (!(mc.gui.screen() instanceof AbstractContainerScreen<?> screen)
+                || !screen.getTitle().getString().replaceAll("\u00a7.", "").trim().equals("Rescue")) {
+            return;
+        }
+        List<Slot> slots = screen.getMenu().slots;
+        if (slots.size() <= 22) {
+            return;
+        }
+        String name = slots.get(22).getItem().getHoverName().getString().replaceAll("\u00a7.", "").trim();
+        Matcher m = TIER.matcher(name);
+        if (!m.find()) {
+            return;
+        }
+        String t = toLetter(m.group("tier"));
+        if (!t.equals(tier)) {
+            tier = t;
+            Chat.info("\u00a7aRescue tier: \u00a7f" + t + (faction == null ? "" : " \u00a77(" + factionName(faction) + ")")
+                    + " \u00a77\u2013 path starts when the Undercover Agent briefs you.");
+        }
+    }
+
+    private static String toLetter(String circled) {
+        return switch (circled) {
+            case "\u24c8" -> "S";
+            case "\u24b6" -> "A";
+            case "\u24b7" -> "B";
+            case "\u24b8" -> "C";
+            default -> "D";
+        };
+    }
+
+    private static String factionName(String f) {
+        return f.equals("barb") ? "Barbarian" : "Mage";
+    }
+
+    /** The path for your faction and tier (Barbarian S: chosen variant), or null. */
+    private static String tierKey() {
+        if (tier == null) {
+            return null;
+        }
+        if (tier.equals("S")) {
+            return "barb".equals(faction) ? "S" + (Config.get().crimsonRescueVariant == 2 ? 2 : 1) : null;
+        }
+        return tier;
+    }
+
+    /** Once faction and tier are known only their start is marked, otherwise all of them. */
+    private static boolean startShown(String f, String t) {
+        String key = tierKey();
+        return faction == null || key == null || (f.equals(faction) && t.equals(key));
+    }
+
+    private static void onChat(String raw) {
+        if (!onIsle()) {
+            return;
+        }
+        String text = raw.replaceAll("\u00a7.", "").trim();
+        if (text.equals(AGENT_START)) {
+            if (faction == null || tier == null) {
+                Chat.info("\u00a7cRescue tier not known yet! \u00a77Open the Rescue menu at the Rescue Recruiter / quest board first, or use /cs rescue <barb|mage> <tier>.");
+                return;
+            }
+            String key = tierKey();
+            if (key == null || !rescue().getOrDefault(faction, Map.of()).containsKey(key)) {
+                Chat.info("\u00a7cNo rescue path for " + factionName(faction) + " " + tier + " in the data.");
+                return;
+            }
+            rescue(faction, key);
+        } else if (path != null && RESCUE_END.matcher(text).matches()) {
+            path = null;
+            Chat.info("\u00a77Rescue mission ended, path hidden.");
+        }
+    }
+
     /** Auto-pick a path when you stand at its start; track how far along you are. */
     private static void tickRescue() {
         Minecraft mc = Minecraft.getInstance();
@@ -156,7 +259,7 @@ public final class CrimsonQuests {
         if (path == null && rescueOpen()) {
             for (var f : rescue().entrySet()) {
                 for (var t : f.getValue().entrySet()) {
-                    if (t.getValue().get(0).distanceTo(me) < 3.5) {
+                    if (startShown(f.getKey(), t.getKey()) && t.getValue().get(0).distanceTo(me) < 3.5) {
                         path = t.getValue();
                         pathName = (f.getKey().equals("barb") ? "Barb " : "Mage ") + t.getKey();
                         progress = 0;
@@ -192,6 +295,14 @@ public final class CrimsonQuests {
                     read();
                 }
                 tickRescue();
+            }
+            if (mc.level != null && onIsle()) {
+                readTierMenu(mc);
+            }
+        });
+        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            if (!overlay) {
+                onChat(message.getString());
             }
         });
         MovableHud.register("crimson_quests", "Crimson Isle Quests", (gw, gh) -> new int[] {4, 120, 170, 64}, (ctx, delta) -> {
@@ -230,6 +341,9 @@ public final class CrimsonQuests {
             if (pts == null && rescueOpen()) {
                 for (var f : rescue().entrySet()) {
                     for (var t : f.getValue().entrySet()) {
+                        if (!startShown(f.getKey(), t.getKey())) {
+                            continue;
+                        }
                         Vec3 a = t.getValue().get(0);
                         Esp.box(frame, new AABB(a.x - 0.5, a.y, a.z - 0.5, a.x + 0.5, a.y + 2, a.z + 0.5), 1F, 1F, 0.3F, 0.2F, 1F, true, 0.03F, true);
                     }
@@ -259,6 +373,9 @@ public final class CrimsonQuests {
                 for (var f : rescue().entrySet()) {
                     String fac = f.getKey().equals("barb") ? "Barb" : "Mage";
                     for (var t : f.getValue().entrySet()) {
+                        if (!startShown(f.getKey(), t.getKey())) {
+                            continue;
+                        }
                         Vec3 a = t.getValue().get(0);
                         out.add(WorldText.timer("\u00a7eRescue " + t.getKey() + " \u00a77(" + fac + ")", a.x, a.y + 2.4, a.z, 1.1f, 0xFFFFFF55));
                     }

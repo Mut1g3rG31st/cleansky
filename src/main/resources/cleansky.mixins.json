@@ -19,7 +19,17 @@
     "ParticleEngineMixin",
     "EffectsInInventoryMixin",
     "AbstractContainerScreenMixin",
-    "LocalPlayerDropMixin"
+    "LocalPlayerDropMixin",
+    "FogRendererMixin",
+    "WeatherEffectRendererMixin",
+    "ItemInHandRendererMixin",
+    "LivingEntitySwingMixin",
+    "ScreenEffectRendererMixin",
+    "ChatComponentMixin",
+    "ChatComponentAccessor",
+    "GameRendererZoomMixin",
+    "HideArmorMixin",
+    "HideHeadItemMixin"
   ],
   "injectors": {
     "defaultRequire": 1

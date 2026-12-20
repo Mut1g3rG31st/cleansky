@@ -249,7 +249,8 @@ Vereinfachung gegenüber dem Original: Der Timer steht fest oben mittig, nicht p
 - **Chat Filter** (`features/ChatFilter`, Kategorie „Chat Filter“): blendet Hypixel-Spam im eigenen Chat aus,
   jede Gruppe einzeln schaltbar: Kill Combo, „not enough mana“, „ability is on cooldown“, Schadenszeilen anderer
   Fähigkeiten (Implosion hat ihre eigene Anzeige), „There are blocks in the way!“, Bankzinsen, der
-  [WATCHDOG ANNOUNCEMENT]-Block, Friend/Guild joined/left, dazu eigene Wörter (kommagetrennt). Standardmäßig an:
+  [WATCHDOG ANNOUNCEMENT]-Block, Friend/Guild joined/left, die Stash-Erinnerung („You have X materials/items stashed away!“
+  samt „(This totals …)“ und „>>> CLICK HERE to pick them up! <<<“), dazu eigene Wörter (kommagetrennt). Standardmäßig an:
   Kill Combo, Mana, Cooldown, Blocks in the way, Watchdog. Nur Server-/Systemnachrichten (`ALLOW_GAME`), nie
   Nachrichten von Spielern. **Nicht im Original** – auf Wunsch des Nutzers ergänzt.
 
@@ -290,8 +291,15 @@ Vereinfachung gegenüber dem Original: Der Timer steht fest oben mittig, nicht p
 - **Rescue Missions:** Ist eine Rescue-Quest offen (oder „Always show rescue starts“ an), sind die Startpunkte aller
   Wege beider Fraktionen markiert („Rescue A (Mage)“); am Start wird der Weg automatisch gewählt, gezeichnet ab deiner
   Position mit nächstem Punkt („→ 5/41“) und der Geisel am Ende. `/cs rescue …` geht weiterhin von Hand.
+  **Richtigen Weg erkennen** (wie SkyHanni): Fraktion aus der Tab-Liste („Mage/Barbarian Reputation:“), Tier aus dem
+  „Rescue“-Menü (Slot 22, „Ⓐ Rescue Mission“). Sagt der Undercover Agent „Here's what you need to do.“, startet der
+  passende Weg von selbst; bei „captured“, „took too long“, „left the area“ oder „too dangerous“ verschwindet er.
+  Sind beide bekannt, wird nur noch dieser eine Start markiert. Barbarian S hat zwei Varianten (Einstellung
+  „Barbarian S path“), für Mage S gibt es keine Daten.
 - **Item-Liste und PV:** beim Hovern der **echte Item-Tooltip** des Spiels (Rahmen und Stil wie im Inventar) mit
-  vollständigem Namen und Lore inkl. Fähigkeiten (`util/ItemTooltips`).
+  vollständigem Namen und Lore inkl. Grundwerten und Fähigkeiten (`util/ItemTooltips`). In der Item-Liste neben
+  dem Inventar dazu eine **große Vorschau** des Items links vom Tooltip. Der Tooltip wird dort direkt gezeichnet
+  (`ItemTooltips.drawNow`), weil Fabrics `afterExtract` erst nach den gemerkten Tooltips des Spiels läuft.
 
 ## Eigener Wunsch: Profile Viewer, NPCs, Crimson Isle, Kuudra (nicht im Original)
 
@@ -375,11 +383,16 @@ Vereinfachung gegenüber dem Original: Der Timer steht fest oben mittig, nicht p
 - **Terminal locations** (*nicht im Original*): F7 P3 – Box und Beschriftung mit Entfernung auf „Inactive Terminal“,
   inaktiven Devices und „Not Activated“-Hebeln, durch Wände. Gefunden über die Rüstungsständer-Namen, keine festen Koordinaten.
 - **Device-Solver** (*nicht im Original*, `features/dungeons/F7Devices`):
-  - **Arrow Align:** Weg vom grünen zum roten Wollblock über die Rahmen (BFS); jeder Rahmen zeigt die noch nötigen
-    Rechtsklicks, eigene Klicks werden vorausgezählt. „Block wrong clicks“ ignoriert Klicks auf fertige Rahmen (Schleichen = trotzdem).
+  - **Arrow Align:** erkennt an den Rahmen mit Pfeil, welches der neun bekannten Layouts aktiv ist, und nimmt dessen
+    Ziel-Drehungen aus Odins Lösungstabelle (BSD-3-Clause, Hinweis in `THIRD_PARTY_DATA.md`). Jeder Rahmen zeigt die
+    noch nötigen Rechtsklicks, eigene Klicks werden vorausgezählt. „Block wrong clicks“ ignoriert Klicks auf fertige
+    Rahmen (Schleichen = trotzdem). (Vorher: Wollblöcke hinter den Rahmen gesucht – die Wolle steckt aber selbst in
+    Rahmen, deshalb kam nie eine Hilfe.)
+  - **Lights / Hebel-Device (S2):** von den sechs Hebeln (x 58/60/62, y 133–136, z 142) wird jeder noch nicht
+    umgelegte rot umrandet (Positionen wie in Skyblockers LightsOn, kein Code übernommen).
   - **Sharp Shooter:** der zu treffende Smaragdblock wird grün umrandet.
-  - Simon Says hat schon einen eigenen Solver. Koordinaten und Pfeil-Richtungen stammen aus Community-Wissen; der
-    letzte Rahmen am Ziel wird nicht geprüft.
+  - Device-Solver brauchen nur „in einem Dungeon“ (F7/M7 oder Floor unbekannt), nicht mehr die Boss-Erkennung.
+  - Simon Says hat schon einen eigenen Solver.
 - **Slot binds** (*nicht im Original*, `features/inventory/SlotBinds`): im Inventar Taste „Slot bind“ über einem
   Inventar-Slot, dann über einem Hotbar-Slot; Shift-Klick auf einen der beiden tauscht sie (ein Klick = ein Tausch,
   wie Hover + Zahlentaste). Wird bei „UI Features Only“ gesperrt.
@@ -397,8 +410,9 @@ Alles in diesem Abschnitt ist **nicht im Original** und auf Wunsch des Nutzers e
   - **Item numbers:** Verzauberungsstufe auf Büchern, Pet-Level, Minion-Tier, „Tier N“ in der Slot-Ecke.
   - **Item search:** Suchfeld oben über jedem Inventar/jeder Truhe; Name und Lore werden durchsucht, andere
     Slots abgedunkelt, Treffer grün umrandet. Solange das Feld aktiv ist, gehen Tasten nur ins Feld.
-  - **Slot lock:** `/cs lock <1-9>` oder Taste „Lock hotbar slot“ (gehaltener Slot). Gesperrte Hotbar-Slots
-    lassen sich nicht mit Q droppen und in Menüs nicht verschieben (roter Rahmen).
+  - **Slot lock:** `/cs lock <1-9>` oder Taste „Lock slot“ (gehaltener Slot). Gesperrte Hotbar-Slots
+    lassen sich nicht mit Q droppen und in Menüs nicht verschieben (roter Rahmen). **Im Inventar** sperrt die Taste
+    den Slot unter der Maus – jeder Slot des eigenen Inventars, auch Rüstung (z. B. Kopf), Offhand und Hauptinventar.
   - **Neue Mixins (jetzt sechzehn):** `AbstractContainerScreenMixin` – zeichnet vor/nach jedem Slot und bricht
     nur eigene Klicks auf gesperrte Slots ab; `LocalPlayerDropMixin` – bricht Q-Drop für gesperrte Slots ab.
     Beide lesen nur Items, senden nichts.
@@ -914,3 +928,58 @@ dann erscheint es automatisch im GUI. Pro Kategorie passen aktuell ca. 6 Zeilen 
 ## Hinweis
 Das Klicken von Menüs per Tastendruck ist Automatisierung. Ob Hypixel das in deinem Fall duldet, hängt von deren
 aktuellen Regeln ab – das Risiko trägst du.
+
+## Eigener Wunsch: Party-Finder-Liste (nicht im Original)
+
+- **Party Finder list** (`features/dungeons/PartyFinderList`, Kategorie „Dungeons“, standardmäßig an): Solange Hypixels
+  Menü „Party Finder“ offen ist, stehen alle Partys der aktuellen Seite als Liste links davon: Floor („F7“/„M7“, „E“),
+  Leader, Mitgliederzahl, Mitglieder als farbige Klassen-Buchstaben mit Level, fehlende Klassen, Anforderungen
+  („Cata 24“, „Class 30“) und die Note. Grüner Balken = beitretbar, roter = nicht („Requires …“). Hovern zeigt den
+  echten Tooltip der Party, ein Klick auf eine Zeile klickt genau diesen Slot im Menü (normaler einzelner Klick).
+  Seiten, Filter und Aktualisieren bleiben im Hypixel-Menü. Liest nur die Item-Lore; Lore-Formate wie in SkyHanni.
+
+## Eigener Wunsch: No Fog, No Weather, Held Item, Swing speed (nicht im Original)
+
+- **No Fog** (General): schiebt den Umgebungsnebel (Luft, Regen, Wasser, Lava, Schnee, Blindness/Darkness) weit weg,
+  nachdem das Spiel ihn berechnet hat; der weiche Rand an der Sichtweite bleibt. Neuer Mixin `FogRendererMixin`
+  (rein optisch, ändert nur die zurückgegebenen Nebelwerte).
+- **No Weather** (General): Regen und Schnee werden nicht gezeichnet. Neuer Mixin `WeatherEffectRendererMixin`
+  (rein optisch, bricht nur das Zeichnen ab).
+- **No Fire** (General): das Feuer-Overlay vor den Augen beim Brennen wird nicht gezeichnet (Schaden bleibt).
+  Neuer Mixin `ScreenEffectRendererMixin` (rein optisch, bricht nur das Zeichnen ab).
+- **Held Item** (eigene Kategorie): X/Y/Z-Verschiebung (in 1/100 Block, links gespiegelt) und Größe von Hand + Item in
+  der Ich-Perspektive. Neuer Mixin `ItemInHandRendererMixin` (rein optisch, nur der lokale Pose-Stack).
+- **Swing speed** (Held Item): Geschwindigkeit der eigenen Schwung-Animation in Prozent. Nur die Animation; das
+  Swing-Paket schickt `LocalPlayer.swing` unverändert, Angriffe und Cooldowns bleiben gleich. Neuer Mixin
+  `LivingEntitySwingMixin` (gilt nur für den eigenen Spieler).
+- **Dungeon-Karte geht nicht mehr aus:** `ScoreboardUtil.inDungeon()`/`dungeonFloor()` merken sich die Dungeon-Welt
+  und den Floor bis zum Weltwechsel; ein kurz flackerndes Scoreboard blendet die Karte nicht mehr aus.
+
+## Eigener Wunsch: Infinite chat und neues Menü (nicht im Original)
+
+- **Infinite chat** (Chat, standardmäßig an): Vanilla behält nur die letzten 100 Chatnachrichten; jetzt bleibt der
+  ganze Verlauf der Sitzung zum Hochscrollen. Neuer Mixin `ChatComponentMixin` (rein optisch, hebt nur das Limit
+  der lokalen Chat-Liste auf).
+- **Menü-Umbau** (`gui/CleanSkyScreen`): Startseite mit Kacheln pro Gruppe (General, Chat, Visuals, Inventory,
+  Dungeons, Combat, Islands; unbekannte Kategorien unter „Other“). Ein Klick öffnet die Gruppe: links ihre
+  Unterpunkte (z. B. Dungeons → Dungeons, Dungeon Map, Terminals, Puzzles) mit „« Back“, rechts die Settings.
+  Die Suche oben rechts durchsucht weiter alles. Titelzeile „CleanSky » Gruppe » Unterpunkt“.
+
+## Eigener Wunsch: Chat-Extras, Zoom, Hide Armor, Cooldowns (nicht im Original)
+
+- **Chat timestamps** (Chat, aus): „[21:42]“ dunkelgrau vor jeder Nachricht.
+- **Compact chat** (Chat, an): dieselbe Nachricht direkt nacheinander wird eine Zeile mit „(x2)“, „(x3)“ …
+  (Leerzeilen nie).
+- **Copy chat** (Chat, an): Rechtsklick auf eine Nachricht im offenen Chat kopiert ihren Text (ohne Uhrzeit/Zähler).
+  Die Zeile unter der Maus wird wie bei Minecrafts klickbaren Chat-Links gefunden (`captureClickableText`).
+  `features/chat/ChatExtras`; Mixins: `ChatComponentMixin` (Limit, Uhrzeit, Zusammenfassen – nur die lokale
+  Chat-Liste) und `ChatComponentAccessor` (liest nur die sichtbaren Chatzeilen).
+- **Zoom** (General → „Zoom factor“ 2–10x): Taste „Zoom (hold)“, Standard C wie OptiFine. Neuer Mixin
+  `GameRendererZoomMixin` (rein optisch, teilt nur das Sichtfeld).
+- **Hide own armor** (Player Model, aus): eigene Rüstung und Kopf-Helme werden auf deinem Modell nicht gezeichnet;
+  andere sehen sie weiter. Neue Mixins `HideArmorMixin` und `HideHeadItemMixin` (rein optisch, nur dein Spieler).
+- **Ability cooldown HUD** (General, an; verschiebbar in `/cs huds`): nach „-50 Mana (Fähigkeit)“ in der
+  Action-Bar wird „Cooldown: Ns“ dieser Fähigkeit aus der Lore des gehaltenen Items gelesen und heruntergezählt;
+  „This ability is on cooldown for Ns.“ korrigiert die Restzeit. Vereinfacht: Fähigkeiten ohne Manakosten und
+  Cooldown-Reduktionen werden nicht erkannt (`features/AbilityCooldowns`).
+

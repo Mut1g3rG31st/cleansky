@@ -24,6 +24,10 @@ public final class ChatFilter {
     private static final Pattern WATCHDOG = Pattern.compile(
             "^\\[WATCHDOG ANNOUNCEMENT]$|^Watchdog has banned .*|^Staff have banned an additional .*"
                     + "|^Blacklisted modifications are a bannable offense!?$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern STASH = Pattern.compile(
+            "^You have [\\d,]+ (?:materials?|items?) stashed away!?$"
+                    + "|^\\(This totals [\\d,]+ types? of (?:materials?|items?) stashed!?\\)$"
+                    + "|^>>> CLICK HERE to pick (?:them|it) up! <<<$", Pattern.CASE_INSENSITIVE);
     private static final Pattern FRIEND_GUILD = Pattern.compile("^(?:Friend|Guild) > \\S+ (?:joined|left)\\.$");
 
     /** The blank line after a filtered Watchdog block is dropped too. */
@@ -52,6 +56,7 @@ public final class ChatFilter {
                 || (cfg.chatFilterBlocks && BLOCKS.matcher(text).matches())
                 || (cfg.chatFilterBank && BANK.matcher(text).matches())
                 || (cfg.chatFilterFriendGuild && FRIEND_GUILD.matcher(text).matches())
+                || (cfg.chatFilterStash && STASH.matcher(text).matches())
                 || custom(cfg.chatFilterCustom, text);
     }
 

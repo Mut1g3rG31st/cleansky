@@ -11,7 +11,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Settings screen: category list on the left, that category's settings on the right. Flat, themed look.
+ * Settings screen in two levels: the home page shows one tile per group (General, Chat, Visuals, Inventory,
+ * Dungeons, Combat, Islands); a group opens with its categories on the left ("« Back" returns home) and the selected
+ * category's settings on the right. Flat, themed look.
  * The panel grows with the window (clamped to a min/max size and always inside the window) and the
  * settings list and the category sidebar scroll row by row with the mouse wheel; only visible rows get widgets.
  * The search field (top right, like SkyHanni's config search) lists matching settings from every category
@@ -34,8 +36,25 @@ public final class CleanSkyScreen extends Screen {
     private boolean needsRebuild;
     private EditBox searchBox;
 
+    /** Group name -> its categories (in this order). Categories not listed land in "Other". */
+    private static final java.util.LinkedHashMap<String, List<String>> GROUPS = new java.util.LinkedHashMap<>();
+
+    static {
+        GROUPS.put("General", List.of("General", "Settings", "Skyblock Pack"));
+        GROUPS.put("Chat", List.of("Chat", "Chat Filter"));
+        GROUPS.put("Visuals", List.of("Particles", "Held Item", "Player Model", "Players", "Block Highlight", "Custom Mob ESP"));
+        GROUPS.put("Inventory", List.of("Inventory", "Menus", "Bazaar"));
+        GROUPS.put("Dungeons", List.of("Dungeons", "Dungeon Map", "Terminals", "Puzzles"));
+        GROUPS.put("Combat", List.of("Slayer", "Healing"));
+        GROUPS.put("Islands", List.of("Crimson Isle", "Rift", "Jerry", "Dojo", "Carnival", "Events", "Fishing"));
+    }
+
+    private record Tile(int x, int y, int w, int h, String group, String sub) {}
+
     private final List<String> categoryNames;
+    /** Selected category, or -1 for the home page with the group tiles. */
     private final int categoryIndex;
+    private final List<Tile> tiles = new ArrayList<>();
     private final List<HoverArea> hoverAreas = new ArrayList<>();
     private int scroll;
     /** Sidebar scroll position; static so it survives switching categories (each switch is a new screen). */
@@ -44,7 +63,71 @@ public final class CleanSkyScreen extends Screen {
     public CleanSkyScreen(int categoryIndex) {
         super(Component.literal("CleanSky"));
         this.categoryNames = new ArrayList<>(Settings.categories().keySet());
-        this.categoryIndex = Math.max(0, Math.min(categoryIndex, Math.max(0, categoryNames.size() - 1)));
+        this.categoryIndex = categoryIndex < 0 ? -1 : Math.max(0, Math.min(categoryIndex, Math.max(0, categoryNames.size() - 1)));
+    }
+
+    /** The home page with one tile per group. */
+    public static CleanSkyScreen home() {
+        return new CleanSkyScreen(-1);
+    }
+
+    private boolean isHome() {
+        return categoryIndex < 0 || categoryNames.isEmpty();
+    }
+
+    /** Groups with the categories that really exist (in registration order); leftovers go to "Other". */
+    private List<java.util.Map.Entry<String, List<String>>> groups() {
+        List<java.util.Map.Entry<String, List<String>>> out = new ArrayList<>();
+        java.util.Set<String> used = new java.util.HashSet<>();
+        for (var g : GROUPS.entrySet()) {
+            List<String> cats = new ArrayList<>();
+            for (String c : g.getValue()) {
+                if (categoryNames.contains(c)) {
+                    cats.add(c);
+                    used.add(c);
+                }
+            }
+            if (!cats.isEmpty()) {
+                out.add(java.util.Map.entry(g.getKey(), cats));
+            }
+        }
+        List<String> rest = new ArrayList<>();
+        for (String c : categoryNames) {
+            if (!used.contains(c)) {
+                rest.add(c);
+            }
+        }
+        if (!rest.isEmpty()) {
+            out.add(java.util.Map.entry("Other", rest));
+        }
+        return out;
+    }
+
+    private String groupOf(String category) {
+        for (var g : groups()) {
+            if (g.getValue().contains(category)) {
+                return g.getKey();
+            }
+        }
+        return "Other";
+    }
+
+    /** The categories in the sidebar: those of the selected category's group. */
+    private List<String> sidebarCategories() {
+        if (isHome()) {
+            return List.of();
+        }
+        String group = groupOf(categoryNames.get(categoryIndex));
+        for (var g : groups()) {
+            if (g.getKey().equals(group)) {
+                return g.getValue();
+            }
+        }
+        return List.of();
+    }
+
+    private int sidebarW() {
+        return isHome() ? 0 : SIDEBAR_W;
     }
 
     private int panelW() {
@@ -78,6 +161,9 @@ public final class CleanSkyScreen extends Screen {
             return out;
         }
         if (!searching()) {
+            if (isHome()) {
+                return out;
+            }
             String cat = categoryNames.get(categoryIndex);
             for (Settings.Setting s : Settings.categories().get(cat)) {
                 out.add(new Row(cat, s));
@@ -98,7 +184,7 @@ public final class CleanSkyScreen extends Screen {
     }
 
     private int maxSidebarScroll() {
-        return Math.max(0, categoryNames.size() - visibleRows());
+        return Math.max(0, sidebarCategories().size() + 1 - visibleRows());
     }
 
     private int maxScroll() {
@@ -113,36 +199,75 @@ public final class CleanSkyScreen extends Screen {
     protected void init() {
         super.init();
         hoverAreas.clear();
-        if (categoryNames.isEmpty()) {
-            return;
-        }
+        tiles.clear();
 
         int left = panelLeft();
         int top = panelTop();
         int panelW = panelW();
         scroll = Math.max(0, Math.min(scroll, maxScroll()));
 
-        // Sidebar: one themed button per visible category (scrolls like the content), selected one highlighted.
+        // Sidebar (inside a group): "« Back" to the home page, then the group's categories; selected one highlighted.
+        List<String> side = sidebarCategories();
         sidebarScroll = Math.max(0, Math.min(sidebarScroll, maxSidebarScroll()));
-        int sidebarEnd = Math.min(categoryNames.size(), sidebarScroll + visibleRows());
+        int sidebarEnd = Math.min(side.size() + 1, sidebarScroll + visibleRows());
         for (int i = sidebarScroll; i < sidebarEnd; i++) {
-            final int target = i;
-            ThemedButton button = ThemedButton.of(left + 10, top + CONTENT_TOP + (i - sidebarScroll) * ROW_H, SIDEBAR_W - 20, 22,
-                    categoryNames.get(i), btn -> {
+            int by = top + CONTENT_TOP + (i - sidebarScroll) * ROW_H;
+            if (i == 0) {
+                this.addRenderableWidget(ThemedButton.of(left + 10, by, SIDEBAR_W - 20, 22, "\u00ab Back", btn -> {
+                    if (this.minecraft != null) {
+                        query = "";
+                        sidebarScroll = 0;
+                        this.minecraft.gui.setScreen(home());
+                    }
+                }));
+                continue;
+            }
+            final int target = categoryNames.indexOf(side.get(i - 1));
+            ThemedButton button = ThemedButton.of(left + 10, by, SIDEBAR_W - 20, 22,
+                    side.get(i - 1), btn -> {
                         if ((target != categoryIndex || searching()) && this.minecraft != null) {
                             query = "";
                             this.minecraft.gui.setScreen(new CleanSkyScreen(target));
                         }
                     });
-            if (i == categoryIndex && !searching()) {
+            if (target == categoryIndex && !searching()) {
                 button.asToggle(true);
             }
             this.addRenderableWidget(button);
         }
 
+        // Home page: one tile per group (title + its categories), click opens the group's first category.
+        if (isHome() && !searching()) {
+            var groups = groups();
+            int cols = panelW >= 480 ? 3 : 2;
+            int gap = 8;
+            int tileW = (panelW - 24 - (cols - 1) * gap) / cols;
+            int tileH = 40;
+            int availH = panelH() - CONTENT_TOP - FOOTER_H;
+            int rowsFit = Math.max(1, (availH + gap) / (tileH + gap));
+            if ((groups.size() + cols - 1) / cols > rowsFit) {
+                tileH = Math.max(26, (availH + gap) / ((groups.size() + cols - 1) / cols) - gap);
+            }
+            for (int i = 0; i < groups.size(); i++) {
+                var g = groups.get(i);
+                int tx = left + 12 + (i % cols) * (tileW + gap);
+                int ty = top + CONTENT_TOP + (i / cols) * (tileH + gap);
+                final int target = categoryNames.indexOf(g.getValue().get(0));
+                this.addRenderableWidget(ThemedButton.of(tx, ty, tileW, tileH, "", btn -> {
+                    if (this.minecraft != null) {
+                        sidebarScroll = 0;
+                        this.minecraft.gui.setScreen(new CleanSkyScreen(target));
+                    }
+                }));
+                String sub = String.join(", ", g.getValue());
+                tiles.add(new Tile(tx, ty, tileW, tileH, g.getKey(), sub));
+                hoverAreas.add(new HoverArea(tx, ty, tileW, tileH, g.getKey() + ": " + sub));
+            }
+        }
+
         // Content: the visible window of the selected category's settings (scrolled by whole rows).
-        int cx = left + SIDEBAR_W + 12;
-        int cw = panelW - SIDEBAR_W - 30;           // leaves room for the scrollbar on the right
+        int cx = left + sidebarW() + 12;
+        int cw = panelW - sidebarW() - 30;           // leaves room for the scrollbar on the right
         int y = top + CONTENT_TOP;
         List<Row> settings = rows();
         int end = Math.min(settings.size(), scroll + visibleRows());
@@ -260,7 +385,7 @@ public final class CleanSkyScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (scrollY != 0 && mouseX < panelLeft() + SIDEBAR_W) {
+        if (scrollY != 0 && !isHome() && mouseX < panelLeft() + SIDEBAR_W) {
             int next = Math.max(0, Math.min(maxSidebarScroll(), sidebarScroll - (int) Math.signum(scrollY)));
             if (next != sidebarScroll) {
                 sidebarScroll = next;
@@ -268,7 +393,7 @@ public final class CleanSkyScreen extends Screen {
             }
             return true;
         }
-        if (scrollY != 0 && maxScroll() > 0 && mouseX >= panelLeft() + SIDEBAR_W) {
+        if (scrollY != 0 && maxScroll() > 0 && mouseX >= panelLeft() + sidebarW()) {
             int next = Math.max(0, Math.min(maxScroll(), scroll - (int) Math.signum(scrollY)));
             if (next != scroll) {
                 scroll = next;
@@ -338,7 +463,9 @@ public final class CleanSkyScreen extends Screen {
         // Sidebar / content divider.
         int divider = left + SIDEBAR_W;
         int contentBottom = top + CONTENT_TOP + visibleRows() * ROW_H - 4;
-        context.fill(divider, top + 28, divider + 1, contentBottom, Theme.SIDEBAR_BG);
+        if (!isHome()) {
+            context.fill(divider, top + 28, divider + 1, contentBottom, Theme.SIDEBAR_BG);
+        }
 
         // Scrollbar (only when the category has more rows than fit).
         int total = rows().size();
@@ -352,7 +479,10 @@ public final class CleanSkyScreen extends Screen {
             context.fill(trackX, thumbY, trackX + 4, thumbY + thumbH, Theme.ACCENT);
         }
 
-        String title = searching() ? "\u00a7a\u00a7lCleanSky \u00a77\u00bb \u00a7fSearch" : "\u00a7a\u00a7lCleanSky";
+        String title = searching() ? "\u00a7a\u00a7lCleanSky \u00a77\u00bb \u00a7fSearch"
+                : isHome() ? "\u00a7a\u00a7lCleanSky"
+                : "\u00a7a\u00a7lCleanSky \u00a77\u00bb \u00a7f" + groupOf(categoryNames.get(categoryIndex))
+                        + " \u00a77\u00bb \u00a7f" + categoryNames.get(categoryIndex);
         context.text(this.font, title, left + 12, top + 10, Theme.TEXT);
 
         String description = "\u00a78Keys: Options > Controls > CleanSky";
@@ -371,6 +501,21 @@ public final class CleanSkyScreen extends Screen {
         }
 
         super.extractRenderState(context, mouseX, mouseY, delta);
+
+        // Tile texts on top of the tile buttons: group name, its categories below (cut to the tile width).
+        for (Tile t : tiles) {
+            boolean twoLines = t.h() >= 34;
+            int ty = twoLines ? t.y() + t.h() / 2 - this.font.lineHeight - 1 : t.y() + (t.h() - this.font.lineHeight) / 2;
+            String name = "\u00a7a\u00a7l" + t.group();
+            context.text(this.font, name, t.x() + t.w() / 2 - this.font.width(name) / 2, ty, Theme.TEXT);
+            if (twoLines) {
+                String sub = this.font.plainSubstrByWidth(t.sub(), t.w() - 10);
+                if (sub.length() < t.sub().length()) {
+                    sub = this.font.plainSubstrByWidth(t.sub(), t.w() - 10 - this.font.width("...")) + "...";
+                }
+                context.text(this.font, sub, t.x() + t.w() / 2 - this.font.width(sub) / 2, ty + this.font.lineHeight + 3, Theme.TEXT_MUTED);
+            }
+        }
     }
 
     @Override

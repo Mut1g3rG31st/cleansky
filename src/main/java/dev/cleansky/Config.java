@@ -55,6 +55,7 @@ public final class Config {
     public boolean chatFilterBank = false;
     public boolean chatFilterWatchdog = true;
     public boolean chatFilterFriendGuild = false;
+    public boolean chatFilterStash = false;
     public String chatFilterCustom = "";
     public int playerModelHeightPct = 100;
     public int playerModelWidthPct = 100;
@@ -234,11 +235,29 @@ public final class Config {
     public boolean itemNumbers = true;
     public boolean inventorySearch = true;
     public boolean itemList = true;
+    public boolean noFog = false;
+    public boolean noWeather = false;
+    public boolean noFire = false;
+    public boolean infiniteChat = true;
+    public boolean chatTimestamps = false;
+    public boolean compactChat = true;
+    public boolean copyChat = true;
+    public int zoomFactor = 4;
+    public boolean hideOwnArmor = false;
+    public boolean abilityCooldownHud = true;
+    public boolean heldItemCustom = false;
+    public int heldItemX = 0;
+    public int heldItemY = 0;
+    public int heldItemZ = 0;
+    public int heldItemScale = 100;
+    public int swingSpeed = 100;
+    public boolean partyFinderList = true;
     public String hypixelApiKey = "";
     public boolean npcLabels = false;
     public boolean crimsonQuestHud = true;
     public boolean crimsonQuestWaypoints = true;
     public boolean crimsonRescueAlways = false;
+    public int crimsonRescueVariant = 1;
     public boolean kuudraHelper = true;
     public boolean partyCommands = true;
     public String petLast = "";
@@ -257,8 +276,11 @@ public final class Config {
     public boolean arrowAlignSolver = true;
     public boolean arrowAlignBlockWrong = true;
     public boolean sharpShooterSolver = true;
+    public boolean lightsDeviceSolver = true;
     public boolean dungeonMapPlayerHeads = true;
     public java.util.List<Integer> lockedSlots = new java.util.ArrayList<>();
+    /** Locked slots of your own inventory outside the hotbar (Inventory container slot, 39 = head). */
+    public java.util.List<Integer> lockedInvSlots = new java.util.ArrayList<>();
     public boolean petHud = true;
     public boolean pingTpsHud = false;
     public java.util.Map<String, String> commandAliases = new java.util.LinkedHashMap<>();
@@ -355,6 +377,9 @@ public final class Config {
         }
         if (instance.slotBinds == null) {
             instance.slotBinds = new java.util.HashMap<>();
+        }
+        if (instance.lockedInvSlots == null) {
+            instance.lockedInvSlots = new java.util.ArrayList<>();
         }
         if (instance.lockedSlots == null) {
             instance.lockedSlots = new java.util.ArrayList<>();

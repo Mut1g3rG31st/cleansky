@@ -10,7 +10,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -20,7 +19,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -31,15 +29,18 @@ import java.util.Map;
  * <ul>
  *   <li><b>Terminal locations:</b> boxes and labels on every "Inactive Terminal", inactive device and
  *       "Not Activated" lever, found by their armor-stand names (no fixed coordinates), through walls.</li>
- *   <li><b>Arrow Align solver:</b> the 5x5 item-frame device (frames at x = -2, y 120–124, z 75–79). The path
- *       from the green/lime wool to the red wool behind the frames is found over the frames; each frame shows
- *       how many right-clicks it still needs. "Block wrong clicks" ignores clicks on frames that are already
- *       right (sneak overrides). Your own clicks are counted ahead so fast clicking doesn't overshoot.</li>
+ *   <li><b>Arrow Align solver:</b> the 5x5 item-frame device (frames at x = -2, y 120–124, z 75–79, index i =
+ *       y 120 + i % 5, z 75 + i / 5). Which of the nine known layouts is active is recognised from which frames
+ *       hold an arrow; its target rotations come from Odin's solution table (BSD-3-Clause, see
+ *       THIRD_PARTY_DATA.md). Each frame shows how many right-clicks it still needs. "Block wrong clicks"
+ *       ignores clicks on frames that are already right (sneak overrides). Your own clicks are counted ahead so
+ *       fast clicking doesn't overshoot.</li>
+ *   <li><b>Lights / lever device (S2):</b> of the six levers at x 58/60/62, y 133–136, z 142 every lever that
+ *       is still off is boxed red (positions as in Skyblocker's LightsOn; no code taken).</li>
  *   <li><b>Sharp Shooter solver:</b> the emerald block to shoot in the 3x3 target (around x 64–68,
  *       y 126–130, z 50) is boxed green.</li>
  * </ul>
- * Simon Says is its own solver ({@code simonsays/}). Device coordinates and the arrow direction mapping are
- * community knowledge, not from the original; the end frame of the path isn't checked.
+ * Simon Says is its own solver ({@code simonsays/}). Not from the original.
  */
 public final class F7Devices {
     private record Marker(Vec3 pos, String label, int rgb) {}
@@ -51,12 +52,34 @@ public final class F7Devices {
     /** frame id -> {rotation when clicked, clicks sent since} */
     private static final Map<Integer, int[]> pending = new HashMap<>();
     private static final List<BlockPos> emeralds = new ArrayList<>();
+    private static final List<BlockPos> offLevers = new ArrayList<>();
+    private static final BlockPos[] LIGHTS_LEVERS = {
+            new BlockPos(62, 136, 142), new BlockPos(58, 136, 142), new BlockPos(60, 135, 142),
+            new BlockPos(60, 134, 142), new BlockPos(62, 133, 142), new BlockPos(58, 133, 142)};
+    /** Odin's Arrow Align solutions (BSD-3-Clause): target rotation per frame index, -1 = no arrow there. */
+    private static final int[][] SOLUTIONS = {
+            {7, 7, -1, -1, -1, 1, -1, -1, -1, -1, 1, 3, 3, 3, 3, -1, -1, -1, -1, 1, -1, -1, -1, 7, 1},
+            {-1, -1, 7, 7, 5, -1, 7, 1, -1, 5, -1, -1, -1, -1, -1, -1, 7, 5, -1, 1, -1, -1, 7, 7, 1},
+            {7, 7, -1, -1, -1, 1, -1, -1, -1, -1, 1, 3, -1, 7, 5, -1, -1, -1, -1, 5, -1, -1, -1, 3, 3},
+            {5, 3, 3, 3, -1, 5, -1, -1, -1, -1, 7, 7, -1, -1, -1, 1, -1, -1, -1, -1, 1, 3, 3, 3, -1},
+            {5, 3, 3, 3, 3, 5, -1, -1, -1, 1, 7, 7, -1, -1, 1, -1, -1, -1, -1, 1, -1, 7, 7, 7, 1},
+            {7, 7, 7, 7, -1, 1, -1, -1, -1, -1, 1, 3, 3, 3, 3, -1, -1, -1, -1, 1, -1, 7, 7, 7, 1},
+            {-1, -1, -1, -1, -1, 1, -1, 1, -1, 1, 1, -1, 1, -1, 1, 1, -1, 1, -1, 1, -1, -1, -1, -1, -1},
+            {-1, -1, -1, -1, -1, 1, 3, 3, 3, 3, -1, -1, -1, -1, 1, 7, 7, 7, 7, 1, -1, -1, -1, -1, -1},
+            {-1, -1, -1, -1, -1, -1, 1, -1, 1, -1, 7, 1, 7, 1, 3, 1, -1, 1, -1, 1, -1, -1, -1, -1, -1},
+    };
     private static int tick;
 
     private F7Devices() {}
 
+    /** F7/M7 boss. Device solvers only need "in a dungeon": their coordinates only exist in the F7 boss room. */
     private static boolean active() {
         return ScoreboardUtil.inDungeon() && ScoreboardUtil.dungeonFloor() == 7 && DungeonState.inBoss();
+    }
+
+    private static boolean devicesActive() {
+        int floor = ScoreboardUtil.dungeonFloor();
+        return ScoreboardUtil.inDungeon() && (floor == 7 || floor == -1);
     }
 
     public static void init() {
@@ -68,13 +91,22 @@ public final class F7Devices {
             frames.clear();
             targets.clear();
             emeralds.clear();
-            if (!active()) {
+            offLevers.clear();
+            Config c = Config.get();
+            if (c.terminalWaypoints && active()) {
+                scanStands(mc);
+            }
+            if (!devicesActive()) {
                 pending.clear();
                 return;
             }
-            Config c = Config.get();
-            if (c.terminalWaypoints) {
-                scanStands(mc);
+            if (c.lightsDeviceSolver) {
+                for (BlockPos p : LIGHTS_LEVERS) {
+                    var st = mc.level.getBlockState(p);
+                    if (st.is(Blocks.LEVER) && !st.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWERED)) {
+                        offLevers.add(p);
+                    }
+                }
             }
             if (c.arrowAlignSolver) {
                 scanArrows(mc);
@@ -115,6 +147,9 @@ public final class F7Devices {
                 float b = (m.rgb & 255) / 255f;
                 Esp.box(frame, new AABB(m.pos.x - 0.5, m.pos.y, m.pos.z - 0.5, m.pos.x + 0.5, m.pos.y + 2, m.pos.z + 0.5),
                         r, g, b, 0.2F, 1.0F, true, 0.02F, true);
+            }
+            for (BlockPos p : offLevers) {
+                Esp.box(frame, new AABB(p), 1F, 0.25F, 0.25F, 0.4F, 1.0F, true, 0.03F, true);
             }
             for (BlockPos p : emeralds) {
                 Esp.box(frame, new AABB(p), 0.2F, 1F, 0.2F, 0.35F, 1.0F, true, 0.03F, true);
@@ -175,71 +210,36 @@ public final class F7Devices {
     }
 
     private static void scanArrows(Minecraft mc) {
-        ItemFrame[][] grid = new ItemFrame[5][5]; // [y-120][z-75]
+        ItemFrame[] grid = new ItemFrame[25];
+        int[] current = new int[25];
+        java.util.Arrays.fill(current, -1);
         for (Entity e : mc.level.entitiesForRendering()) {
-            if (e instanceof ItemFrame f && f.getItem().is(Items.ARROW)) {
+            if (e instanceof ItemFrame f) {
                 BlockPos p = f.blockPosition();
                 if (p.getX() == -2 && p.getY() >= 120 && p.getY() <= 124 && p.getZ() >= 75 && p.getZ() <= 79) {
-                    grid[p.getY() - 120][p.getZ() - 75] = f;
+                    int idx = (p.getZ() - 75) * 5 + (p.getY() - 120);
+                    if (f.getItem().is(Items.ARROW)) {
+                        grid[idx] = f;
+                        current[idx] = f.getRotation();
+                    }
                 }
             }
         }
-        int[] start = null;
-        int[] end = null;
-        for (int y = 0; y < 5; y++) {
-            for (int z = 0; z < 5; z++) {
-                if (grid[y][z] == null) {
-                    continue;
-                }
-                String behind = BuiltInRegistries.BLOCK.getKey(
-                        mc.level.getBlockState(new BlockPos(-3, y + 120, z + 75)).getBlock()).getPath();
-                if (behind.equals("lime_wool") || behind.equals("green_wool")) {
-                    start = new int[] {y, z};
-                } else if (behind.equals("red_wool")) {
-                    end = new int[] {y, z};
+        for (int[] sol : SOLUTIONS) {
+            boolean match = true;
+            for (int i = 0; i < 25 && match; i++) {
+                match = (sol[i] == -1) == (current[i] == -1);
+            }
+            if (!match) {
+                continue;
+            }
+            for (int i = 0; i < 25; i++) {
+                if (sol[i] != -1 && grid[i] != null) {
+                    targets.put(grid[i].getId(), sol[i]);
+                    frames.put(grid[i].getId(), grid[i]);
                 }
             }
-        }
-        if (start == null || end == null) {
             return;
-        }
-        // BFS over cells that hold a frame
-        int[][] prev = new int[25][];
-        boolean[] seen = new boolean[25];
-        ArrayDeque<int[]> queue = new ArrayDeque<>();
-        queue.add(start);
-        seen[start[0] * 5 + start[1]] = true;
-        int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-        while (!queue.isEmpty()) {
-            int[] c = queue.poll();
-            if (c[0] == end[0] && c[1] == end[1]) {
-                break;
-            }
-            for (int[] d : dirs) {
-                int ny = c[0] + d[0];
-                int nz = c[1] + d[1];
-                if (ny < 0 || ny > 4 || nz < 0 || nz > 4 || grid[ny][nz] == null || seen[ny * 5 + nz]) {
-                    continue;
-                }
-                seen[ny * 5 + nz] = true;
-                prev[ny * 5 + nz] = c;
-                queue.add(new int[] {ny, nz});
-            }
-        }
-        if (!seen[end[0] * 5 + end[1]]) {
-            return;
-        }
-        int[] cur = end;
-        while (prev[cur[0] * 5 + cur[1]] != null) {
-            int[] from = prev[cur[0] * 5 + cur[1]];
-            ItemFrame f = grid[from[0]][from[1]];
-            int dy = cur[0] - from[0];
-            int dz = cur[1] - from[1];
-            // seen from the platform (looking west): screen-right is -z; rotation 1 right, 3 down, 5 left, 7 up
-            int rot = dz == -1 ? 1 : dy == -1 ? 3 : dz == 1 ? 5 : 7;
-            targets.put(f.getId(), rot);
-            frames.put(f.getId(), f);
-            cur = from;
         }
     }
 }

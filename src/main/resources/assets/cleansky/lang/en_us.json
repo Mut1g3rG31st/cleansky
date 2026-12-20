@@ -16,6 +16,7 @@
   "key.cleansky.jerry_box_opener": "Toggle Jerry Box Opener",
   "key.cleansky.auto_cake_eater": "Toggle Auto Cake Eater",
   "key.cleansky.auto_raffle_claimer": "Toggle Auto Claim Raffles",
-  "key.cleansky.lock_slot": "Lock hotbar slot",
+  "key.cleansky.lock_slot": "Lock slot",
+  "key.cleansky.zoom": "Zoom (hold)",
   "key.cleansky.slot_bind": "Slot bind"
 }

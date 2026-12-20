@@ -260,8 +260,23 @@ public final class ItemList {
         }
         if (hovered != null) {
             List<Component> tip = tooltip(hovered);
-            g.setComponentTooltipForNextFrame(mc.font,
-                    dev.cleansky.util.ItemTooltips.lines(tip.get(0), tip.subList(1, tip.size())), mx, my);
+            List<Component> lines = dev.cleansky.util.ItemTooltips.lines(tip.get(0), tip.subList(1, tip.size()));
+            // big preview of the item, left of the tooltip box (user request: "see the item when hovering")
+            int size = 64;
+            int bx = dev.cleansky.util.ItemTooltips.boxLeft(mc.font, lines, mx, s.width) - size - 10;
+            if (bx < 4) {
+                bx = 4;
+            }
+            int by = Math.max(4, Math.min(s.height - size - 4, my - size / 2));
+            g.nextStratum();
+            g.fill(bx - 2, by - 2, bx + size + 2, by + size + 2, 0xFF5A5F6A);
+            g.fill(bx, by, bx + size, by + size, 0xF0181A20);
+            g.pose().pushMatrix();
+            g.pose().translate(bx + 4, by + 4);
+            g.pose().scale(3.5f, 3.5f);
+            g.item(stack(hovered), 0, 0);
+            g.pose().popMatrix();
+            dev.cleansky.util.ItemTooltips.drawNow(g, mc.font, lines, mx, my);
         }
     }
 
