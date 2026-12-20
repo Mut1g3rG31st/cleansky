@@ -72,7 +72,7 @@ public final class DanceRoomSolver {
         ClientPlayConnectionEvents.JOIN.register((h, s, mc) -> unloadInterrupted());
         ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> unloadInterrupted());
         ClientTickEvents.END_CLIENT_TICK.register(DanceRoomSolver::onTick);
-        HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("cleansky", "dance_room_solver"), (ctx, delta) -> {
+        dev.cleansky.gui.MovableHud.register("dance_room_solver", "Dance Room", (gw, gh) -> new int[] {gw / 2 - 60, gh / 2 + 24, 120, 10}, (ctx, delta) -> {
             if (!isActive) {
                 return;
             }

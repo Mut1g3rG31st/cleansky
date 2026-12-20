@@ -89,11 +89,15 @@ public final class AutoExperiments {
         int x = width / 2 + 95;
         int y = height / 2 - 80;
         ThemedButton toggle = ThemedButton.of(x, y, 150, 20, "Auto Experiments", btn -> {
+            if (dev.cleansky.Settings.uiOnly()) {
+                return;
+            }
             Config.get().autoExperiments = !Config.get().autoExperiments;
             Config.save();
             btn.setToggled(Config.get().autoExperiments);
         });
         toggle.asToggle(Config.get().autoExperiments).risky();
+        toggle.active = !dev.cleansky.Settings.uiOnly();
         ThemedButton delay = ThemedButton.of(x, y + 25, 150, 20, delayLabel(), btn -> {
             Config cfg = Config.get();
             cfg.autoExperimentsTickDelay = cfg.autoExperimentsTickDelay >= 10 ? 1 : cfg.autoExperimentsTickDelay + 1;

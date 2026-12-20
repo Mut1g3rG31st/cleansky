@@ -96,7 +96,7 @@ public final class AutomaticIceFill {
         ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> resetSession());
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> handleFailureMessage(message.getString()));
         ClientReceiveMessageEvents.CHAT.register((message, signed, sender, params, ts) -> handleFailureMessage(message.getString()));
-        HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("cleansky", "automatic_ice_fill"), (ctx, delta) -> {
+        dev.cleansky.gui.MovableHud.register("automatic_ice_fill", "Ice Fill", (gw, gh) -> new int[] {gw / 2 - 90, gh - 72, 180, 10}, (ctx, delta) -> {
             Minecraft mc = Minecraft.getInstance();
             if (!Config.get().automaticIceFill || !inRoom() || mc.gui.screen() != null || puzzleCompleted) {
                 return;

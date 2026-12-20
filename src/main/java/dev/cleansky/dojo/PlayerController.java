@@ -37,7 +37,7 @@ public final class PlayerController {
     static void resolveOwnership() {
         Feature best = null;
         for (Feature f : features) {
-            if (f.captured && f.enabled.getAsBoolean() && (best == null || f.priority > best.priority)) {
+            if (f.captured && f.isEnabled() && (best == null || f.priority > best.priority)) {
                 best = f;
             }
         }
@@ -89,7 +89,12 @@ public final class PlayerController {
         }
 
         public boolean getActive() {
-            return captured && enabled.getAsBoolean();
+            return captured && isEnabled();
+        }
+
+        /** Never enabled while "UI Features Only" is on (catch-all, e.g. for /cs rotate). */
+        private boolean isEnabled() {
+            return !dev.cleansky.Settings.uiOnly() && enabled.getAsBoolean();
         }
 
         /** True only for the one feature currently allowed to actually move the mouse/press keys. */

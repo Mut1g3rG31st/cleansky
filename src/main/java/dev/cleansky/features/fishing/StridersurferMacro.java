@@ -93,7 +93,7 @@ public final class StridersurferMacro {
 
     public static void init() {
         ClientTickEvents.END_CLIENT_TICK.register(StridersurferMacro::onTick);
-        HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("cleansky", "stridersurfer_macro"), (ctx, delta) -> render(ctx));
+        dev.cleansky.gui.MovableHud.register("stridersurfer_macro", "Stridersurfer HUD", (gw, gh) -> new int[] {6, 130, 140, 50}, (ctx, delta) -> render(ctx));
     }
 
     private static void msg(String text) {

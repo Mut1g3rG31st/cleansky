@@ -139,7 +139,7 @@ public final class WaterBoardSolver {
             return InteractionResult.PASS;
         });
         WorldText.register(WaterBoardSolver::worldTexts);
-        HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("cleansky", "water_board"), (ctx, delta) -> {
+        dev.cleansky.gui.MovableHud.register("water_board", "Water Board", (gw, gh) -> new int[] {gw / 2 - 80, gh / 2 + 40, 160, 10}, (ctx, delta) -> {
             if (!visible()) {
                 return;
             }

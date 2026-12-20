@@ -37,7 +37,7 @@ public final class AutomationPauseHud {
         this.visible = visible;
         ClientPlayConnectionEvents.JOIN.register((h, s, mc) -> reset());
         ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> reset());
-        HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("cleansky", id), (ctx, delta) -> render(ctx));
+        dev.cleansky.gui.MovableHud.register(id, displayName, (gw, gh) -> new int[] {x, y, 150, 51}, (ctx, delta) -> render(ctx));
     }
 
     /** Call every tick while the automation runs; returns true while it is paused. */

@@ -33,26 +33,42 @@ public final class SlayerHPDisplay {
     private static final String DEMO = "(02:59) Atoned Horror 9.8M\u00a7c\u2764";
     private static int tickCounter;
     private static SlayerBossLabels.Lines current;
+    /** Body of your own boss from the last scan (also used by SlayerFocus), or null. */
+    private static LivingEntity ownBoss;
+    /** Every body with slayer boss labels from the last scan (anyone's boss). */
+    private static java.util.Set<LivingEntity> bossBodies = java.util.Set.of();
+    private static Map<LivingEntity, List<String>> bossLabels = Map.of();
+    /** Lower-case owner name -> boss body, from the owner name tags of the last scan. */
+    private static Map<String, LivingEntity> bossByOwner = Map.of();
     private static ClientLevel trackedWorld;
 
     private SlayerHPDisplay() {}
 
     public static void init() {
         ClientTickEvents.END_CLIENT_TICK.register(SlayerHPDisplay::tick);
-        HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("cleansky", "slayer_hp"), SlayerHPDisplay::render);
+        dev.cleansky.gui.MovableHud.register("slayer_hp", "Slayer HP", (gw, gh) -> new int[] {gw / 2 - 70, gh / 2 - 69, 140, 10}, SlayerHPDisplay::render);
     }
 
     private static void tick(Minecraft mc) {
         ClientLevel world = mc.level;
         LocalPlayer player = mc.player;
-        if (!Config.get().slayerHPDisplayEnabled || world == null || player == null) {
+        if (!(Config.get().slayerHPDisplayEnabled || Config.get().slayerHideOtherMobs
+                || Config.get().slayerOnlyBossHittable || SlayerCounter.active() || SlayerFocus.shownPlayer() != null
+                || !SlayerCarries.customers().isEmpty() || SlayerAlerts.wanted())
+                || world == null || player == null) {
             current = null;
+            ownBoss = null;
+            bossBodies = java.util.Set.of();
+            bossByOwner = Map.of();
             trackedWorld = null;
             tickCounter = 0;
             return;
         }
         if (trackedWorld != world) {
             current = null;
+            ownBoss = null;
+            bossBodies = java.util.Set.of();
+            bossByOwner = Map.of();
             trackedWorld = world;
             tickCounter = 0;
         }
@@ -111,11 +127,60 @@ public final class SlayerHPDisplay {
             }
         }
         String me = player.getName().getString();
-        current = labels.entrySet().stream()
+        java.util.Set<LivingEntity> bosses = new java.util.HashSet<>();
+        for (Map.Entry<LivingEntity, List<String>> e : labels.entrySet()) {
+            for (String line : e.getValue()) {
+                if (SlayerBossLabels.isBossLine(line) || SlayerBossLabels.ownerName(line) != null) {
+                    bosses.add(e.getKey());
+                    break;
+                }
+            }
+        }
+        bossBodies = bosses;
+        Map<LivingEntity, List<String>> bl = new java.util.HashMap<>();
+        for (LivingEntity b : bosses) {
+            bl.put(b, labels.get(b));
+        }
+        bossLabels = bl;
+        Map<String, LivingEntity> byOwner = new java.util.HashMap<>();
+        for (Map.Entry<LivingEntity, List<String>> e : labels.entrySet()) {
+            for (String line : e.getValue()) {
+                String owner = SlayerBossLabels.ownerName(line);
+                if (owner != null) {
+                    byOwner.put(owner.toLowerCase(java.util.Locale.ROOT), e.getKey());
+                }
+            }
+        }
+        bossByOwner = byOwner;
+        Map.Entry<LivingEntity, SlayerBossLabels.Lines> own = labels.entrySet().stream()
                 .sorted(Comparator.comparingDouble(e -> e.getKey().distanceToSqr(player.getX(), player.getY(), player.getZ())))
-                .map(e -> SlayerBossLabels.select(me, e.getValue()))
+                .map(e -> {
+                    SlayerBossLabels.Lines l = SlayerBossLabels.select(me, e.getValue());
+                    return l == null ? null : Map.entry(e.getKey(), l);
+                })
                 .filter(java.util.Objects::nonNull)
                 .findFirst().orElse(null);
+        current = own == null ? null : own.getValue();
+        ownBoss = own == null ? null : own.getKey();
+    }
+
+    /** The boss spawned by {@code player} (case-insensitive) within 32 blocks, or null. */
+    public static LivingEntity bossOf(String player) {
+        return player == null ? null : bossByOwner.get(player.toLowerCase(java.util.Locale.ROOT));
+    }
+
+    public static LivingEntity ownBoss() {
+        return ownBoss;
+    }
+
+    /** Name-tag lines of a boss body from the last scan (empty if unknown). */
+    public static List<String> labelsOf(net.minecraft.world.entity.Entity entity) {
+        List<String> l = entity instanceof LivingEntity b ? bossLabels.get(b) : null;
+        return l == null ? List.of() : l;
+    }
+
+    public static boolean isBossBody(net.minecraft.world.entity.Entity entity) {
+        return entity instanceof LivingEntity l && bossBodies.contains(l);
     }
 
     private static void render(GuiGraphicsExtractor ctx, DeltaTracker delta) {

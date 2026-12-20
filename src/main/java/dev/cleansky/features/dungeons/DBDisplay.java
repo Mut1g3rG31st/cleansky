@@ -46,7 +46,7 @@ public final class DBDisplay {
             holding = true;
             currentCharges = charges(stack);
         });
-        HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("cleansky", "db_display"), (ctx, delta) -> {
+        dev.cleansky.gui.MovableHud.register("db_display", "DungeonBreaker charges", (gw, gh) -> new int[] {gw / 2 - 25, gh / 2 - 26, 50, 12}, (ctx, delta) -> {
             if (!Config.get().dbDisplayEnabled || !holding) {
                 return;
             }

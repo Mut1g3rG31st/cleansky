@@ -112,17 +112,29 @@ public final class CleanSkyScreen extends Screen {
         int end = Math.min(settings.size(), scroll + visibleRows());
         for (Settings.Setting setting : settings.subList(scroll, end)) {
             if (setting instanceof Settings.Toggle toggle) {
+                String category = categoryNames.get(categoryIndex);
+                boolean locked = Settings.locked(category, toggle);
                 ThemedButton button = ThemedButton.of(cx, y, cw, 22, toggle.name(), btn -> {
+                    if (Settings.locked(category, toggle)) {
+                        return;
+                    }
+                    boolean wasUiOnly = Settings.uiOnly();
                     toggle.set().accept(!toggle.get().getAsBoolean());
                     Config.save();
                     btn.setToggled(toggle.get().getAsBoolean());
+                    if (wasUiOnly != Settings.uiOnly() && this.minecraft != null) {
+                        // Rebuild so every other toggle shows its new locked/unlocked state.
+                        this.minecraft.gui.setScreen(new CleanSkyScreen(categoryIndex));
+                    }
                 });
                 button.asToggle(toggle.get().getAsBoolean());
+                button.active = !locked;
                 if (toggle.risky()) {
                     button.risky();
                 }
                 this.addRenderableWidget(button);
-                hoverAreas.add(new HoverArea(cx, y, cw, 22, hoverText(toggle)));
+                hoverAreas.add(new HoverArea(cx, y, cw, 22,
+                        (locked ? "\u00a7cLocked: \"UI Features Only\" is on (Settings). \u00a7r" : "") + hoverText(toggle)));
             } else if (setting instanceof Settings.IntValue value) {
                 ThemedButton label = ThemedButton.of(cx + 26, y, cw - 52, 22, intLabel(value), btn -> {});
                 label.active = false;

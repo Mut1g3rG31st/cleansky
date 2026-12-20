@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
  */
 public final class GuiOpener {
     private static boolean pending;
+    private static boolean pendingHuds;
 
     private GuiOpener() {}
 
@@ -16,11 +17,22 @@ public final class GuiOpener {
         pending = true;
     }
 
+    /** Opens the HUD editor next tick (for /cs huds). */
+    public static void requestHudEditor() {
+        pendingHuds = true;
+    }
+
     public static void init() {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (KeyBinds.OPEN_GUI.consumeClick()) {
                 if (mc.gui.screen() == null) {
                     pending = true;
+                }
+            }
+            if (pendingHuds) {
+                pendingHuds = false;
+                if (mc.player != null && mc.isWindowActive()) {
+                    mc.gui.setScreen(new HudEditorScreen(null));
                 }
             }
             if (pending) {

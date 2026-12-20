@@ -127,7 +127,7 @@ public final class AutoFishing {
                 }
             }
         });
-        HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("cleansky", "auto_fishing"), (ctx, delta) -> render(ctx));
+        dev.cleansky.gui.MovableHud.register("auto_fishing", "Fishing HUD", (gw, gh) -> new int[] {6, 60, 140, 60}, (ctx, delta) -> render(ctx));
     }
 
     private static void msg(String text) {

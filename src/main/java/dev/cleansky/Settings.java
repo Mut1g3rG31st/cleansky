@@ -3,6 +3,7 @@ package dev.cleansky;
 import dev.cleansky.render.EspColor;
 import dev.cleansky.features.skyblockpack.SkyblockPack;
 import dev.cleansky.features.custommobesp.CustomMobEspEditorScreen;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 
 import java.util.Collections;
@@ -48,6 +49,22 @@ public final class Settings {
 
     private static final Map<String, List<Setting>> CATEGORIES = new LinkedHashMap<>();
 
+    /**
+     * Toggles without the UAYOR badge that still act for the player (click slots, close menus, swap
+     * items, send commands). Together with every risky toggle they are locked by "UI Features Only".
+     */
+    private static final java.util.Set<String> NON_UI_TOGGLES = java.util.Set.of(
+            "Pet keybinds",
+            "Loadout keybinds",
+            "Close loadout menu after equip",
+            "Auto-close secret chests",
+            "Discipline sword assist",
+            "Only boss hittable during boss",
+            "Enable Fast Join: Catacombs (/f)",
+            "Enable Fast Join: Master Mode (/m)",
+            "Enable Fast Join: Kuudra (/t)");
+    private static final String SETTINGS_CATEGORY = "Settings";
+
     private Settings() {}
 
     public static void register(String category, Setting setting) {
@@ -58,12 +75,164 @@ public final class Settings {
         return Collections.unmodifiableMap(CATEGORIES);
     }
 
+    /** True while the "UI Features Only" switch is on. */
+    public static boolean uiOnly() {
+        return Config.get().uiOnlyMode;
+    }
+
+    /** A toggle that does something for the player instead of only showing something. */
+    public static boolean isAutomation(String category, Setting setting) {
+        return setting instanceof Toggle && !SETTINGS_CATEGORY.equals(category)
+                && (setting.risky() || NON_UI_TOGGLES.contains(setting.name()));
+    }
+
+    /** Locked = greyed out in the GUI and forced off, because "UI Features Only" is on. */
+    public static boolean locked(String category, Setting setting) {
+        return uiOnly() && isAutomation(category, setting);
+    }
+
+    /**
+     * Switches "UI Features Only". On: remembers every non-UI toggle that is on and turns it off.
+     * Off: turns the remembered toggles back on.
+     */
+    public static void setUiOnly(boolean on) {
+        Config cfg = Config.get();
+        if (on == cfg.uiOnlyMode) {
+            return;
+        }
+        if (on) {
+            cfg.uiOnlyRestore.clear();
+            forEachAutomation((key, toggle) -> {
+                if (toggle.get().getAsBoolean()) {
+                    cfg.uiOnlyRestore.add(key);
+                    toggle.set().accept(false);
+                }
+            });
+            cfg.uiOnlyMode = true;
+        } else {
+            cfg.uiOnlyMode = false;
+            forEachAutomation((key, toggle) -> {
+                if (cfg.uiOnlyRestore.contains(key)) {
+                    toggle.set().accept(true);
+                }
+            });
+            cfg.uiOnlyRestore.clear();
+        }
+        Config.save();
+    }
+
+    /**
+     * Every tick: while "UI Features Only" is on, anything that switched a non-UI toggle back on
+     * (keybind, command, in-menu button, edited config file) is switched off again.
+     */
+    private static void enforceUiOnly() {
+        if (!uiOnly()) {
+            return;
+        }
+        boolean[] changed = {false};
+        forEachAutomation((key, toggle) -> {
+            if (toggle.get().getAsBoolean()) {
+                toggle.set().accept(false);
+                changed[0] = true;
+            }
+        });
+        if (changed[0]) {
+            Config.save();
+        }
+    }
+
+    private static void forEachAutomation(java.util.function.BiConsumer<String, Toggle> action) {
+        for (Map.Entry<String, List<Setting>> entry : CATEGORIES.entrySet()) {
+            for (Setting setting : entry.getValue()) {
+                if (setting instanceof Toggle toggle && isAutomation(entry.getKey(), setting)) {
+                    action.accept(entry.getKey() + "/" + toggle.name(), toggle);
+                }
+            }
+        }
+    }
+
     public static void init() {
         Config cfg = Config.get();
 
         register("General", new Toggle("Fullbright",
                 "Permanent night vision without particles or HUD icon.", false,
                 () -> cfg.fullbright, v -> cfg.fullbright = v));
+        register("General", new Toggle("Hyperion third person",
+                "Switches to third person while a Hyperion is in your hand and back to first person when you "
+                        + "put it away. F5 still works while holding it. Not in the original.", false,
+                () -> cfg.hyperionThirdPerson, v -> cfg.hyperionThirdPerson = v));
+        register("General", new Toggle("Implosion damage display",
+                "Hides \"Your Implosion hit X enemies for Y damage.\" from chat and shows the damage under the "
+                        + "crosshair instead (adds up quick casts). Not in the original.", false,
+                () -> cfg.implosionDisplay, v -> cfg.implosionDisplay = v));
+
+        register("Player Model", new Toggle("Custom player model size",
+                "Changes the size of your own player model, only on your screen (F5, inventory). Hitbox and what "
+                        + "others see stay the same. Not in the original.", false,
+                () -> cfg.playerModelEnabled, v -> cfg.playerModelEnabled = v));
+        register("Player Model", new IntValue("Height", "Model height in percent (100 = normal).", false,
+                () -> cfg.playerModelHeightPct, v -> cfg.playerModelHeightPct = v, 10, 300, 5, "%"));
+        register("Player Model", new IntValue("Width", "Model width (shoulder to shoulder) in percent.", false,
+                () -> cfg.playerModelWidthPct, v -> cfg.playerModelWidthPct = v, 10, 300, 5, "%"));
+        register("Player Model", new IntValue("Length", "Model depth (front to back) in percent.", false,
+                () -> cfg.playerModelLengthPct, v -> cfg.playerModelLengthPct = v, 10, 300, 5, "%"));
+        register("Player Model", new Toggle("Custom size for other players",
+                "Uses the sizes set with /cs model <player> <height> <width> <length> (list: /cs model list, "
+                        + "remove: /cs model <player> reset). Only on your screen. Not in the original.", false,
+                () -> cfg.playerModelOthersEnabled, v -> cfg.playerModelOthersEnabled = v));
+        register("Player Model", new Action("Reset size", "Sets height, width and length back to 100 %.", false,
+                () -> {
+                    cfg.playerModelHeightPct = 100;
+                    cfg.playerModelWidthPct = 100;
+                    cfg.playerModelLengthPct = 100;
+                    Config.save();
+                    if (Minecraft.getInstance().gui.screen() instanceof dev.cleansky.gui.CleanSkyScreen s) {
+                        Minecraft.getInstance().gui.setScreen(new dev.cleansky.gui.CleanSkyScreen(
+                                new java.util.ArrayList<>(categories().keySet()).indexOf("Player Model")));
+                    }
+                }));
+
+        register("Players", new Toggle("Hide other players",
+                "Other players are not drawn (NPCs stay). Always shown: your list below, /cs show boss and carry "
+                        + "customers. Only on your screen, hitboxes stay. Not in the original.", false,
+                () -> cfg.hidePlayersEnabled, v -> cfg.hidePlayersEnabled = v));
+        register("Players", new IntValue("Hide range", "Only hide players closer than this (0 = everyone).", false,
+                () -> cfg.hidePlayersRange, v -> cfg.hidePlayersRange = v, 0, 64, 1, "blocks"));
+        register("Players", new Text("Always show", "Player names that stay visible, comma separated.", false,
+                () -> cfg.hidePlayersWhitelist, v -> cfg.hidePlayersWhitelist = v, 256, v -> true));
+
+        register("Chat Filter", new Toggle("Kill Combo messages", "Hides \"+5 Kill Combo ...\" and \"Your Kill Combo has expired\". Not in the original.", false,
+                () -> cfg.chatFilterKillCombo, v -> cfg.chatFilterKillCombo = v));
+        register("Chat Filter", new Toggle("Not enough mana", "Hides \"You don't have enough mana\". Not in the original.", false,
+                () -> cfg.chatFilterMana, v -> cfg.chatFilterMana = v));
+        register("Chat Filter", new Toggle("Ability cooldown", "Hides \"This ability is on cooldown ...\". Not in the original.", false,
+                () -> cfg.chatFilterCooldown, v -> cfg.chatFilterCooldown = v));
+        register("Chat Filter", new Toggle("Other ability damage", "Hides \"Your <ability> hit X enemies for Y damage.\" (Implosion has its own display). Not in the original.", false,
+                () -> cfg.chatFilterAbilityDamage, v -> cfg.chatFilterAbilityDamage = v));
+        register("Chat Filter", new Toggle("Blocks in the way", "Hides \"There are blocks in the way!\". Not in the original.", false,
+                () -> cfg.chatFilterBlocks, v -> cfg.chatFilterBlocks = v));
+        register("Chat Filter", new Toggle("Bank interest", "Hides the bank interest message. Not in the original.", false,
+                () -> cfg.chatFilterBank, v -> cfg.chatFilterBank = v));
+        register("Chat Filter", new Toggle("Watchdog announcements", "Hides the [WATCHDOG ANNOUNCEMENT] block. Not in the original.", false,
+                () -> cfg.chatFilterWatchdog, v -> cfg.chatFilterWatchdog = v));
+        register("Chat Filter", new Toggle("Friend/Guild join & leave", "Hides \"Friend > X joined.\" / \"Guild > X left.\". Not in the original.", false,
+                () -> cfg.chatFilterFriendGuild, v -> cfg.chatFilterFriendGuild = v));
+        register("Chat Filter", new Text("Own words", "Hide server messages containing one of these words (comma separated).", false,
+                () -> cfg.chatFilterCustom, v -> cfg.chatFilterCustom = v, 256, v -> true));
+
+        register("Block Highlight", new Toggle("Block Highlight",
+                "Shows the blocks marked with /cs highlight (look at a block; again = remove), "
+                        + "/cs highlight <x> <y> <z>, /cs highlight list|clear. Only shown on the island they were made on. Not in the original.", false,
+                () -> cfg.blockHighlightEnabled, v -> cfg.blockHighlightEnabled = v));
+        register("Block Highlight", new Text("Block Highlight Color", "Hex colour, e.g. #00FFFF.", false,
+                () -> cfg.blockHighlightColor, v -> cfg.blockHighlightColor = v, 7,
+                v -> v.trim().matches("#?[0-9A-Fa-f]{6}")));
+        register("Block Highlight", new Toggle("Block Highlight Through Walls",
+                "Show highlighted blocks through other blocks.", false,
+                () -> cfg.blockHighlightThroughWalls, v -> cfg.blockHighlightThroughWalls = v));
+        register("Block Highlight", new Action("Clear all highlights",
+                "Removes every highlighted block (same as /cs highlight clear).", false,
+                dev.cleansky.features.BlockHighlight::clear));
 
         register("Menus", new Toggle("Auto Melody",
                 "Automatically completes the Harp for you! Shows the server TPS above the Harp.", true,
@@ -213,6 +382,56 @@ public final class Settings {
         register("Slayer", new Toggle("Enable Slayer HP Display",
                 "Show boss HP timer (e.g. (02:09) Sven Packmaster 1.1M\u2764) while doing Slayer.", false,
                 () -> cfg.slayerHPDisplayEnabled, v -> cfg.slayerHPDisplayEnabled = v));
+        register("Slayer", new Toggle("Slayer Spawn Overlay",
+                "Shows your Slayer quest progress from the sidebar and roughly when the boss spawns "
+                        + "(estimated from your XP rate), then that the boss is up. Not in the original.", false,
+                () -> cfg.slayerSpawnOverlayEnabled, v -> cfg.slayerSpawnOverlayEnabled = v));
+        register("Slayer", new Toggle("Miniboss ESP",
+                "Boxes slayer minibosses (e.g. Revenant Champion, Mutant Tarantula, Sven Alpha, Voidcrazed Maniac, "
+                        + "Burningsoul Demon) through walls. Not in the original.", false,
+                () -> cfg.slayerMinibossESPEnabled, v -> cfg.slayerMinibossESPEnabled = v));
+        register("Slayer", new Toggle("Miniboss Tracer",
+                "Draws a line from your crosshair to every slayer miniboss. Not in the original.", false,
+                () -> cfg.slayerMinibossTracer, v -> cfg.slayerMinibossTracer = v));
+        register("Slayer", new Text("Miniboss Color", "Hex colour, e.g. #FF55FF.", false,
+                () -> cfg.slayerMinibossColor, v -> cfg.slayerMinibossColor = v, 7,
+                v -> v.trim().matches("#?[0-9A-Fa-f]{6}")));
+        register("Slayer", new Toggle("Hide other mobs during boss",
+                "When your slayer boss spawns, or you hit another player's boss, every other mob is hidden "
+                        + "until that boss is dead. Players stay visible. Only visual. Not in the original.", false,
+                () -> cfg.slayerHideOtherMobs, v -> cfg.slayerHideOtherMobs = v));
+        register("Slayer", new Toggle("Only boss hittable during boss",
+                "While your boss is up (or a boss you hit), your crosshair passes through every other mob, "
+                        + "minibosses included, so you only hit the boss. Not in the original.", false,
+                () -> cfg.slayerOnlyBossHittable, v -> cfg.slayerOnlyBossHittable = v));
+        register("Slayer", new Toggle("Boss Alert",
+                "Banner + ping when your boss spawns, or the boss of a carry customer / of /cs show boss appears. "
+                        + "Not in the original.", false,
+                () -> cfg.slayerBossAlert, v -> cfg.slayerBossAlert = v));
+        register("Slayer", new Toggle("Miniboss Alert", "Banner + ping when a slayer miniboss spawns near you. Not in the original.", false,
+                () -> cfg.slayerMinibossAlert, v -> cfg.slayerMinibossAlert = v));
+        register("Slayer", new Toggle("Slayer Session HUD",
+                "Bosses and XP per hour, kill times (last/avg/best), minibosses. /cs slayer session [reset]. "
+                        + "Not in the original.", false,
+                () -> cfg.slayerStatsHud, v -> cfg.slayerStatsHud = v));
+        register("Slayer", new Toggle("Carries HUD",
+                "Shows /cs carry customers and how many bosses each has left. Not in the original.", false,
+                () -> cfg.slayerCarryHud, v -> cfg.slayerCarryHud = v));
+        register("Slayer", new Toggle("Slayer Counter HUD",
+                "Shows the carry counter: /cs slayer bosses <n> | xpgained <n> | xpontop <target> <current> | reset. "
+                        + "Only finished bosses count. Not in the original.", false,
+                () -> cfg.slayerCounterHud, v -> cfg.slayerCounterHud = v));
+        register("Slayer", new IntValue("Carry tier (XP)",
+                "Tier used for the XP of carried bosses (their tier isn't on the name tag; Atoned Horror = T5).", false,
+                () -> cfg.slayerCarryTier, v -> cfg.slayerCarryTier = v, 1, 5, 1, "T"));
+        register("Slayer", new IntValue("Counter X", "Distance from the left screen edge.", false,
+                () -> cfg.slayerCounterX, v -> cfg.slayerCounterX = v, 0, 2000, 4, "px"));
+        register("Slayer", new IntValue("Counter Y", "Distance from the top screen edge.", false,
+                () -> cfg.slayerCounterY, v -> cfg.slayerCounterY = v, 0, 2000, 4, "px"));
+        register("Slayer", new IntValue("Spawn Overlay X", "Distance from the left screen edge.", false,
+                () -> cfg.slayerSpawnOverlayX, v -> cfg.slayerSpawnOverlayX = v, 0, 2000, 4, "px"));
+        register("Slayer", new IntValue("Spawn Overlay Y", "Distance from the top screen edge.", false,
+                () -> cfg.slayerSpawnOverlayY, v -> cfg.slayerSpawnOverlayY = v, 0, 2000, 4, "px"));
         register("Slayer", new Toggle("Enable Auto Soulcry",
                 "Automatically activates the Soulcry ability on Katanas while attacking.", true,
                 () -> cfg.autoSoulcryEnabled, v -> cfg.autoSoulcryEnabled = v));
@@ -580,5 +799,17 @@ public final class Settings {
                 "Automatically routes to the latest Swiftness lime wool target, including 1-3 block gap jumps. "
                         + "Simpler movement than the original - less precise. Sneak to pause/resume.", true,
                 () -> cfg.fullyAutomaticSwiftness, v -> cfg.fullyAutomaticSwiftness = v));
+
+        register(SETTINGS_CATEGORY, new Action("Edit HUD positions",
+                "Drag every CleanSky HUD to where you want it (also /cs huds). Right-click resets one.", false,
+                () -> Minecraft.getInstance().gui.setScreen(new dev.cleansky.gui.HudEditorScreen(Minecraft.getInstance().gui.screen()))));
+        // Not in the original: user request (20.12.2026).
+        register(SETTINGS_CATEGORY, new Toggle("UI Features Only",
+                "Only visual features (ESP, HUDs, solvers, overlays) stay usable. Everything that clicks, "
+                        + "aims, moves, closes menus or sends commands for you is turned off and locked. "
+                        + "Switching it off restores what was on before. Not in the original.", false,
+                () -> cfg.uiOnlyMode, Settings::setUiOnly));
+        enforceUiOnly();
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> enforceUiOnly());
     }
 }

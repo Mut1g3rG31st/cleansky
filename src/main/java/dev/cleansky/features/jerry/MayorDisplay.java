@@ -63,7 +63,7 @@ public final class MayorDisplay {
                 ScreenEvents.afterTick(screen).register(s -> readCalendar(container));
             }
         });
-        HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("cleansky", "mayor_display"), MayorDisplay::render);
+        dev.cleansky.gui.MovableHud.register("mayor_display", "Perkpocalypse Mayor", (gw, gh) -> new int[] {gw - 204, 3, 200, 11}, MayorDisplay::render);
     }
 
     private static String plain(String text) {

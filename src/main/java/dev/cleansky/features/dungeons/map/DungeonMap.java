@@ -81,7 +81,7 @@ public final class DungeonMap {
 
     public static void init() {
         ClientTickEvents.END_CLIENT_TICK.register(DungeonMap::onTick);
-        HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("cleansky", "dungeon_map"), (ctx, delta) -> render(ctx));
+        dev.cleansky.gui.MovableHud.register("dungeon_map", "Dungeon Map", (gw, gh) -> { int s = Math.max(6, (int) Math.round(10 * Config.get().dungeonMapScale / 100.0)) * 6 + 6; return new int[] {Config.get().dungeonMapX - 2, Config.get().dungeonMapY - 2, s, s}; }, (dx, dy) -> { Config.get().dungeonMapX = Math.max(0, Config.get().dungeonMapX + dx); Config.get().dungeonMapY = Math.max(0, Config.get().dungeonMapY + dy); }, (ctx, delta) -> render(ctx));
     }
 
     private static int key(int cx, int cz) {

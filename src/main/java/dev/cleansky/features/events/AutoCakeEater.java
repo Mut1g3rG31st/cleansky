@@ -60,10 +60,14 @@ public final class AutoCakeEater {
         ClientTickEvents.END_CLIENT_TICK.register(AutoCakeEater::tick);
         ClientReceiveMessageEvents.CHAT.register((message, signed, sender, params, time) -> parseTickets(message));
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> parseTickets(message));
-        HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("cleansky", "auto_cake_eater"), AutoCakeEater::renderHud);
+        dev.cleansky.gui.MovableHud.register("auto_cake_eater", "Auto Cake Eater", (gw, gh) -> new int[] {10, 88, 160, 70}, AutoCakeEater::renderHud);
     }
 
     private static void setEnabled(boolean on) {
+        if (on && dev.cleansky.Settings.uiOnly()) {
+            Chat.info("\u00a7c\"UI Features Only\" is on (/cs gui > Settings).");
+            return;
+        }
         Config.get().autoCakeEaterEnabled = on;
         Config.save();
     }

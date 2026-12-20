@@ -26,7 +26,7 @@ XOR-kodierte Integer-Arrays, `getSessionId` per Reflection, Port 6969.
   „Unzulässige Vorwärtsreferenz“. Solche Felder vor dem Lambda deklarieren.
 - **Mixins sind erlaubt** (auch dort, wo das Original sie nutzt, um originalgetreuer zu sein), aber
   **nie schädlich**: kein Senden von Daten, kein Zugriff auf Session/Token/Account-Dateien, nichts, was
-  das Sicherheits-Audit verletzt. Aktuell neun: `mixin/WaterBoardClockMixin` (liest nur die Ping-ID für Water-Board-Timer), `mixin/ClientPacketListenerMixin` (nur lesend: Sound → Wither Shield/Secret Waypoints/Dance Room; Slot- und Zeit-Pakete → Melody; Teleport-Paket → Teleport Maze),
+  das Sicherheits-Audit verletzt. Aktuell zwölf: `mixin/AvatarRendererScaleMixin` (rein optisch: skaliert nur das eigene Spielermodell), `mixin/LocalPlayerPickMixin` (engt nur den Filter des eigenen Fadenkreuz-Picks ein, Slayer Focus), `mixin/EntityRendererMixin` (rein optisch: blendet Mobs für Slayer Focus aus), `mixin/WaterBoardClockMixin` (liest nur die Ping-ID für Water-Board-Timer), `mixin/ClientPacketListenerMixin` (nur lesend: Sound → Wither Shield/Secret Waypoints/Dance Room; Slot- und Zeit-Pakete → Melody; Teleport-Paket → Teleport Maze),
   `mixin/SoundManagerMixin` (lesen nur Sound-ID/Lautstärke/Tonhöhe) und sechs rein optische `Skyblock*Mixin`
   für den Skyblock Pack Disabler (der Paket-Mixin liest nur URL/ID, bricht nichts ab, antwortet nicht).
   Neue Mixins im README benennen.
@@ -58,7 +58,7 @@ XOR-kodierte Integer-Arrays, `getSessionId` per Reflection, Port 6969.
   `RenderPipelines`/`RenderType.create` sind über die transitiven Access Wideners der Fabric API öffentlich.
 - `gui/CleanSkyScreen` kennt `Settings.Toggle/IntValue/Action/Text`. `PlayerController.useItem()` = ein Rechtsklick.
 - `util/ScoreboardUtil.inSkyblock()` / `getSidebarTitle()`, `util/ClickCadence` (Klicktakt wie Original).
-- HUDs mit fester Position (das Original hat verschiebbare Overlays; noch nicht nachgebaut).
+- HUDs verschiebbar über `gui/MovableHud` + `gui/HudEditorScreen` (`/cs huds`, GUI → Settings). Neue HUDs mit `MovableHud.register(id, name, rect, element)` statt direkt `HudElementRegistry` anmelden (eigene, einfachere Version des Original-`MovableOverlayScreen`).
 - SkyblockPack (18.12.2026, Nutzer: „reinmachen“): ohne den HTTP-Download-Cache des Originals umgesetzt, Audit bleibt 0.
 - `util/DungeonState` – `inBoss()` und Mitspieler aus der Tab-Liste (leichter Ersatz für die Dungeon-Karte des Originals).
 - `util/AutomationPauseHud` – Pause per echter Schleichtaste + Panel (Rift, später Fishing). Physische Taste: `InputConstants.getKey(key.saveString())` + GLFW, keine Reflection.

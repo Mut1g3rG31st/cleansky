@@ -67,7 +67,7 @@ public final class AutoDojo {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> reset());
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> onChatMessage(message.getString()));
         ClientTickEvents.END_CLIENT_TICK.register(AutoDojo::tick);
-        HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("cleansky", "dojo_hud"), AutoDojo::render);
+        dev.cleansky.gui.MovableHud.register("dojo_hud", "Dojo HUD", (gw, gh) -> new int[] {6, 6, 140, 60}, AutoDojo::render);
     }
 
     public static boolean isDojoActive() {

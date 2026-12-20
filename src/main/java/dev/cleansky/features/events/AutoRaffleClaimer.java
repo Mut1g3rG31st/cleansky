@@ -65,10 +65,14 @@ public final class AutoRaffleClaimer {
         ClientTickEvents.END_CLIENT_TICK.register(AutoRaffleClaimer::onTick);
         ClientReceiveMessageEvents.CHAT.register((message, signed, sender, params, time) -> parseRaffleWin(message));
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> parseRaffleWin(message));
-        HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("cleansky", "auto_raffle_claimer"), AutoRaffleClaimer::renderHud);
+        dev.cleansky.gui.MovableHud.register("auto_raffle_claimer", "Auto Claim Raffles", (gw, gh) -> new int[] {Math.max(gw - 230, 10), 10, 220, 80}, AutoRaffleClaimer::renderHud);
     }
 
     private static void setEnabled(boolean on) {
+        if (on && dev.cleansky.Settings.uiOnly()) {
+            Chat.info("\u00a7c\"UI Features Only\" is on (/cs gui > Settings).");
+            return;
+        }
         Config.get().autoClaimRafflesEnabled = on;
         Config.save();
     }

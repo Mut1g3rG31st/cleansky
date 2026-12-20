@@ -182,6 +182,156 @@ das einen 5-Sekunden-Timer startet. Kein Dateizugriff, kein Netzwerk, kein Lesen
 Sitzungsdaten, das bestätigt auch das automatische Sicherheits-Audit in diesem Projekt.
 Vereinfachung gegenüber dem Original: Der Timer steht fest oben mittig, nicht per Maus verschiebbar.
 
+## Eigener Wunsch: Slayer Spawn Overlay (nicht im Original)
+
+- **Slayer Spawn Overlay** (`features/slayers/SlayerSpawnOverlay`, Kategorie „Slayer“, Position per X/Y):
+  liest während einer Slayer-Quest die Sidebar („Slayer Quest“, Boss z. B. „Revenant Horror IV“,
+  „(1,234/2,400) Combat XP“ bzw. „Kills“) und zeigt Boss, Fortschrittsbalken mit Prozent und
+  „Spawns in ~1m 20s“. Die Zeit ist eine **Schätzung**: restliche XP geteilt durch deine XP-Rate der letzten
+  2 Minuten (erscheint erst nach den ersten Kills). Steht „Slay the Boss!“ in der Sidebar, zeigt es
+  „BOSS SPAWNED!“, wie lange der Boss schon steht und nach welcher Zeit er gespawnt ist; danach „Boss slain!“.
+  Rein lesend und optisch. **Nicht im Original** – auf Wunsch des Nutzers ergänzt.
+- **Miniboss ESP / Miniboss Tracer** (`features/slayers/SlayerMinibossESP`, Kategorie „Slayer“, beide
+  standardmäßig an, Farbe #FF55FF): Box **immer durch Wände** und Tracer-Linie vom Fadenkreuz zu allen
+  Slayer-Minibossen bis 64 Blöcke: Revenant Sycophant/Champion, Deformed Revenant, Atoned Champion/Revenant,
+  Tarantula Vermin/Beast, Mutant Tarantula, Pack Enforcer, Sven Follower/Alpha, Voidling Devotee/Radical,
+  Voidcrazed Maniac, Flare/Kindleheart/Burningsoul Demon. Erkennung wie bei der Slayer ESP (Namensschild →
+  nächster Mob in 3 Blöcken). Die originalgetreue Slayer ESP bleibt unverändert daneben bestehen.
+  **Nicht im Original** – auf Wunsch des Nutzers ergänzt.
+- **Hide other mobs during boss** (`features/slayers/SlayerFocus`, Kategorie „Slayer“, standardmäßig aus):
+  Sobald dein eigener Slayer-Boss gespawnt ist (gleicher Namensschild-Scan wie das Slayer HP Display,
+  „<Name>'s SLAYER BOSS“ / „Spawned by: <Name>“, 32 Blöcke) oder du den Boss eines anderen schlägst
+  (`AttackEntityCallback`), werden alle anderen Mobs nicht mehr gezeichnet, bis dieser Boss tot oder weg
+  ist; der eigene Boss hat Vorrang. Sichtbar bleiben Spieler, der Boss samt Namensschildern, Slayer-Minibosse
+  samt Namensschildern, unbenannte Armorstands (Boss-Teile wie Voidgloom-Köpfe/Beacons) und alles, was kein
+  Lebewesen ist. Nur optisch; Hitboxen bleiben (dafür gibt es den folgenden Schalter).
+- **`/cs show boss <Spieler>`** (für Carrier, `SlayerFocus`): zeigt nur noch den Boss dieses Spielers (Besitzer aus
+  dem Namensschild „Spawned by: …“ / „…'s SLAYER BOSS“, 32 Blöcke); alle anderen Mobs werden wie oben
+  ausgeblendet, auch wenn „Hide other mobs during boss“ aus ist. Hat Vorrang vor dem eigenen und einem
+  geschlagenen Boss und wirkt auch für „Only boss hittable during boss“. Spielernamen werden aus der Tab-Liste
+  vorgeschlagen. `/cs show off` (oder `/cs show boss` ohne Namen) beendet es; nicht gespeichert. Stirbt dieser
+  Boss, zählt der Slayer Counter ihn als abgeschlossen (auch ohne eigenen Schlag, jeder Boss nur einmal).
+  **Nicht im Original** – auf Wunsch des Nutzers ergänzt.
+- **Only boss hittable during boss** (`SlayerFocus.passThrough`, Kategorie „Slayer“, standardmäßig aus):
+  Solange ein Boss fokussiert ist (wie oben), geht dein Fadenkreuz durch alle anderen Mobs hindurch,
+  Minibosse eingeschlossen; Spieler und Armorstands bleiben unverändert. Wird von „UI Features Only“ gesperrt
+  (`NON_UI_TOGGLES`), weil es beeinflusst, was dein Klick trifft. Klickt selbst nichts und sendet nichts.
+  **Neuer Mixin (jetzt elf):** `LocalPlayerPickMixin` – engt per `@ModifyArg` nur den Filter der eigenen
+  Fadenkreuz-Abfrage ein (`LocalPlayer.pick` → `ProjectileUtil.getEntityHitResult` und
+  `LocalPlayer.raycastHitResult` → `AttackRange.getClosesetHit`); liest und sendet nichts.
+  **Nicht im Original** – auf Wunsch des Nutzers ergänzt.
+- **Slayer Counter** (`features/slayers/SlayerCounter`, Kategorie „Slayer“, HUD per X/Y) für Carrys:
+  `/cs slayer bosses <n>` (noch n Bosse), `/cs slayer xpgained <n>` (bis n Slayer-XP dazugekommen sind),
+  `/cs slayer xpontop <ziel> <aktuell>` (von aktuellen auf Ziel-Gesamt-XP), `/cs slayer` (Stand),
+  `/cs slayer reset`. Steht in der Config und überlebt Neustarts; bei Erreichen des Ziels Chat-Meldung, dann aus.
+  **Gezählt werden nur abgeschlossene Bosse:** eigene Quest bei „SLAYER QUEST COMPLETE!“ im Chat, fremder Boss,
+  wenn einer stirbt, den du geschlagen hast (Despawn/außer Reichweite zählt nicht). XP pro Boss = Basis-XP der
+  Stufe (T1–T5 5/25/100/500/1500, Riftstalker 10/25/60/120/150), ohne Buffs wie Aatrox. Stufe der eigenen
+  Quest aus der Sidebar; bei getragenen Bossen steht sie nicht im Namensschild, daher „Atoned Horror“ = T5,
+  sonst die Einstellung „Carry tier (XP)“ (Standard T4). **Nicht im Original** – auf Wunsch des Nutzers ergänzt.
+  **Neuer Mixin (jetzt zehn):** `EntityRendererMixin` – derselbe Hook wie im Original
+  (`EntityRenderer.shouldRender`, HEAD) und gibt nur `false` zurück, um ein Mob nicht zu zeichnen; liest und
+  sendet nichts. **Nicht im Original** – auf Wunsch des Nutzers ergänzt.
+
+## Verschiebbare HUDs
+
+- **HUD-Editor** (`gui/MovableHud`, `gui/HudEditorScreen`; `/cs huds` oder GUI → Settings → „Edit HUD positions“):
+  zeigt alle CleanSky-HUDs als Rahmen mit Namen, auch wenn sie gerade nicht aktiv sind. Ziehen mit der linken
+  Maustaste verschiebt, Rechtsklick setzt ein HUD zurück, „Reset all“ alle. HUDs ohne eigene Position werden
+  beim Zeichnen um den gespeicherten Versatz verschoben (`hudOffsets` in der Config); HUDs mit X/Y-Einstellungen
+  (Dungeon Map, Slayer Spawn Overlay, Slayer Counter) bekommen beim Ziehen diese Einstellungen geändert.
+  Das Original hat einen eigenen Positionier-Bildschirm (`MovableOverlayScreen`); unserer ist **vereinfacht**:
+  nur Verschieben, kein Skalieren, und die Rahmen zeigen eine ungefähre Größe statt einer Live-Vorschau.
+  Damit sind die Hinweise „feste Position“ weiter unten überholt.
+
+## Eigener Wunsch: Chat Filter (nicht im Original)
+
+- **Chat Filter** (`features/ChatFilter`, Kategorie „Chat Filter“): blendet Hypixel-Spam im eigenen Chat aus,
+  jede Gruppe einzeln schaltbar: Kill Combo, „not enough mana“, „ability is on cooldown“, Schadenszeilen anderer
+  Fähigkeiten (Implosion hat ihre eigene Anzeige), „There are blocks in the way!“, Bankzinsen, der
+  [WATCHDOG ANNOUNCEMENT]-Block, Friend/Guild joined/left, dazu eigene Wörter (kommagetrennt). Standardmäßig an:
+  Kill Combo, Mana, Cooldown, Blocks in the way, Watchdog. Nur Server-/Systemnachrichten (`ALLOW_GAME`), nie
+  Nachrichten von Spielern. **Nicht im Original** – auf Wunsch des Nutzers ergänzt.
+
+## Eigener Wunsch: Spieler-Optik (nicht im Original)
+
+- **Hide other players** (`features/PlayerHider`, Kategorie „Players“, standardmäßig aus): andere echte Spieler
+  werden nicht gezeichnet (über `EntityRendererMixin`); Hypixel-NPCs bleiben (erkannt an UUID-Version 2 statt
+  4). Immer sichtbar: Namen aus „Always show“, der Spieler von `/cs show boss` und Carry-Kunden. Optional nur
+  Spieler näher als N Blöcke. Nur optisch, Hitboxen bleiben.
+- **Custom size for other players** (`features/PlayerModelScale`, Kategorie „Player Model“): `/cs model <Spieler>
+  <Höhe> <Breite> <Länge>` (Prozent), `/cs model <Spieler> reset`, `/cs model list`. Nur bei dir sichtbar.
+- **Block Highlight erweitert:** `/cs highlight color <#RRGGBB>` und `/cs highlight label <Text>` für die
+  angeschaute Markierung (legt sie bei Bedarf an), Bereiche per `/cs highlight pos1` + `pos2` (angeschaute Ecken)
+  oder `/cs highlight area <x1 y1 z1 x2 y2 z2>`. Beschriftungen schweben über dem Block (`WorldText`); ein
+  Highlight auf einem Block innerhalb eines Bereichs entfernt den ganzen Bereich. Alte Einträge bleiben gültig.
+
+## Eigener Wunsch: Slayer-Sitzung, Carrys und Alarme (nicht im Original)
+
+- **Carry-Kundenliste** (`features/slayers/SlayerCarries`): `/cs carry add <Spieler> <Bosse>`, `remove <Spieler>`,
+  `list`, `clear`; HUD „Carries“. Stirbt ein Boss, dessen Namensschild einen Kunden als Besitzer nennt, hat der
+  Kunde einen weniger (auch ohne eigenen Schlag); bei 0 Banner „Carry done!“. In der Config gespeichert.
+- **Slayer Session** (`features/slayers/SlayerStats`, HUD „Slayer Session“, `/cs slayer session [reset]`):
+  Bosse und XP (pro Stunde), Kill-Zeit zuletzt/Durchschnitt/Bestzeit, Minibosse in der Nähe. Gezählt wird wie
+  beim Slayer Counter (nur abgeschlossene Bosse). Kill-Zeit des eigenen Bosses von „Slay the Boss!“ bis „SLAYER
+  QUEST COMPLETE!“, bei getragenen Bossen vom ersten Sehen bis zum Tod. Nur im Speicher.
+- **Boss Alert / Miniboss Alert** (`features/slayers/SlayerAlerts`, Banner `util/AlertBanner`, im HUD-Editor
+  „Alerts“): großes Banner + Ping, wenn dein Boss spawnt, der Boss eines Carry-Kunden bzw. des `/cs show
+  boss`-Spielers in der Nähe auftaucht, oder (eigener Schalter) ein Slayer-Miniboss in der Nähe spawnt.
+  Eigenes Banner statt Vanilla-Titel. **Nicht im Original** – auf Wunsch des Nutzers ergänzt.
+
+## Eigener Wunsch: Implosion damage display (nicht im Original)
+
+- **Implosion damage display** (`features/ImplosionDisplay`, Kategorie „General“, standardmäßig an): blendet
+  Hypixels Chatzeile „Your Implosion hit 3 enemies for 1,234,567.8 damage.“ aus (Fabric-Event `ALLOW_GAME`,
+  nur im eigenen Chat) und zeigt stattdessen unter dem Fadenkreuz „Implosion 1.23M (3)“, 2 s sichtbar, dann
+  ausgeblendet. Mehrere Casts innerhalb dieser Zeit werden darunter aufaddiert („x4 4.92M“). Ist der Schalter
+  aus, bleibt die Chatzeile. **Nicht im Original** – auf Wunsch des Nutzers ergänzt.
+
+## Eigener Wunsch: Player Model (nicht im Original)
+
+- **Custom player model size** (`features/PlayerModelScale`, Kategorie „Player Model“, standardmäßig aus):
+  Höhe, Breite (Schulter zu Schulter) und Länge (vorne nach hinten) des **eigenen** Spielermodells in Prozent
+  (10–300 %, Schritt 5), dazu ein Button „Reset size“. Nur auf deinem Bildschirm (F5, Inventar-Vorschau);
+  Hitbox, Kamerahöhe, die Hand in First Person und was andere sehen bleiben unverändert.
+  **Neuer Mixin (jetzt zwölf):** `AvatarRendererScaleMixin` – hängt sich ans Ende von
+  `AvatarRenderer.scale(AvatarRenderState, PoseStack)` und skaliert nur, wenn `state.id` deine eigene
+  Entity-ID ist; rein optisch, liest und sendet nichts. **Nicht im Original** – auf Wunsch des Nutzers ergänzt.
+
+## Eigener Wunsch: Block Highlight (nicht im Original)
+
+- **Block Highlight** (`features/BlockHighlight`, Kategorie „Block Highlight“): `/cs highlight` markiert den
+  Block unter dem Fadenkreuz mit einer farbigen Box (nochmal = entfernen), `/cs highlight <x> <y> <z>` dasselbe
+  per Koordinaten, `/cs highlight list` zeigt alle, `/cs highlight clear` (oder der GUI-Button) löscht alle.
+  Farbe und „durch Wände“ sind einstellbar. Jede Markierung gehört zu der Insel, auf der sie gesetzt wurde,
+  und erscheint nur dort: Die Insel kommt aus der Tab-Liste („Area: Hub“, „Area: Private Island“, im Dungeon
+  „Dungeon: Catacombs“); ohne solche Zeile (z. B. Singleplayer) zählt „Other“. Gespeichert als
+  `Insel|x,y,z` in der Config. Hinweis: „Private Island“ ist ein Name für alle Privatinseln, Markierungen
+  von deiner Insel erscheinen also auch beim Besuch fremder Privatinseln. Rein optisch, daher von „UI Features Only“ nicht gesperrt.
+  **Nicht im Original** – auf Wunsch des Nutzers ergänzt.
+
+## Eigener Wunsch: Hyperion third person (nicht im Original)
+
+- **Hyperion third person** (`features/HyperionThirdPerson`, Kategorie „General“, standardmäßig aus): Sobald
+  eine Hyperion in der Hand ist (SkyBlock-ID `HYPERION`, sonst Itemname), schaltet die Kamera auf Third
+  Person (hinten); legst du sie weg, zurück auf First Person. Reagiert nur auf das Heraus-/Weglegen: F5
+  funktioniert weiter, und zurückgeschaltet wird nur, wenn das Feature selbst umgeschaltet hat und die
+  Kamera noch hinten ist. Rein optisch (nur Client-Kamera), daher von „UI Features Only“ nicht gesperrt.
+  **Nicht im Original** – auf Wunsch des Nutzers ergänzt.
+
+## Eigener Wunsch: UI Features Only (nicht im Original)
+
+- **UI Features Only** (GUI → Kategorie „Settings“, standardmäßig aus): Hauptschalter, mit dem nur noch
+  optische Features (ESP, HUDs, Solver, Overlays, Skyblock Pack) nutzbar sind. Gesperrt werden alle
+  Toggles mit UAYOR-Badge plus die Toggles, die ohne Badge trotzdem etwas für den Spieler tun (Pet-/Loadout-
+  Keybinds, Loadout-Menü schließen, Auto-close secret chests, Discipline sword assist, Fast Join /f /m /t;
+  Liste `NON_UI_TOGGLES` in `Settings`). Beim Einschalten werden sie ausgeschaltet und im GUI ausgegraut;
+  beim Ausschalten wird wiederhergestellt, was vorher an war (`uiOnlyRestore` in der Config). Solange der
+  Schalter an ist, setzt ein Tick-Check jeden dieser Toggles sofort wieder auf aus (auch wenn ihn eine
+  Taste, ein Befehl, ein Menü-Button oder die Config-Datei einschaltet), und der `PlayerController` gibt
+  keinem Feature mehr Eingaben (sperrt damit auch `/cs rotate`). Zahlen- und Farbwerte bleiben einstellbar.
+  **Nicht im Original** – auf Wunsch des Nutzers ergänzt.
+
 ## Eigener Wunsch: Auto Gift Opener (nicht im Original)
 
 - **Auto Gift Opener** (`features/events/AutoGiftOpener`, Kategorie „Events“, ⚠ UAYOR, standardmäßig aus):

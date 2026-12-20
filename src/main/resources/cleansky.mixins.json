@@ -12,7 +12,10 @@
     "SkyblockTooltipMixin",
     "SkyblockTooltipSpritesMixin",
     "SkyblockPackPacketsMixin",
-    "WaterBoardClockMixin"
+    "WaterBoardClockMixin",
+    "EntityRendererMixin",
+    "LocalPlayerPickMixin",
+    "AvatarRendererScaleMixin"
   ],
   "injectors": {
     "defaultRequire": 1

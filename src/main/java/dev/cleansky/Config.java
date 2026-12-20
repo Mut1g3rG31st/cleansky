@@ -15,6 +15,66 @@ public final class Config {
     private static Config instance = new Config();
 
     public boolean fullbright = false;
+    /** Third person while holding a Hyperion (user request, not in the original). */
+    public boolean hyperionThirdPerson = false;
+    /** Own player model size, only on your screen (user request, not in the original). */
+    public boolean playerModelEnabled = false;
+    /** Other players' model sizes by name (lower case) -> "h,w,l" (user request, not in the original). */
+    public boolean playerModelOthersEnabled = true;
+    public java.util.Map<String, String> playerModelOthers = new java.util.HashMap<>();
+    /** Hide other players (user request, not in the original). */
+    public boolean hidePlayersEnabled = false;
+    public int hidePlayersRange = 0;
+    public String hidePlayersWhitelist = "";
+    /** Chat Filter (user request, not in the original). */
+    public boolean chatFilterKillCombo = true;
+    public boolean chatFilterMana = true;
+    public boolean chatFilterCooldown = true;
+    public boolean chatFilterAbilityDamage = false;
+    public boolean chatFilterBlocks = true;
+    public boolean chatFilterBank = false;
+    public boolean chatFilterWatchdog = true;
+    public boolean chatFilterFriendGuild = false;
+    public String chatFilterCustom = "";
+    public int playerModelHeightPct = 100;
+    public int playerModelWidthPct = 100;
+    public int playerModelLengthPct = 100;
+    /** Implosion damage under the crosshair instead of chat (user request, not in the original). */
+    public boolean implosionDisplay = true;
+    /** Slayer Spawn Overlay (user request, not in the original). */
+    public boolean slayerSpawnOverlayEnabled = true;
+    /** Hide other mobs while your/hit slayer boss is up (user request, not in the original). */
+    public boolean slayerHideOtherMobs = false;
+    /** Crosshair passes through everything but the focused boss (user request, not in the original). */
+    public boolean slayerOnlyBossHittable = false;
+    /** Slayer Counter for carries (user request, not in the original). Mode: off, bosses or xp. */
+    public String slayerCounterMode = "off";
+    public long slayerCounterGoal = 0;
+    public long slayerCounterProgress = 0;
+    public long slayerCounterBaseXp = 0;
+    public int slayerCounterBosses = 0;
+    public int slayerCounterLastXp = 0;
+    public int slayerCarryTier = 4;
+    /** Carry customers: name -> bosses left; HUDs and alerts (user request, not in the original). */
+    public java.util.Map<String, Integer> slayerCarries = new java.util.LinkedHashMap<>();
+    public boolean slayerCarryHud = true;
+    public boolean slayerStatsHud = true;
+    public boolean slayerBossAlert = true;
+    public boolean slayerMinibossAlert = true;
+    public boolean slayerCounterHud = true;
+    public int slayerCounterX = 4;
+    public int slayerCounterY = 170;
+    /** Slayer Miniboss ESP + tracer, always through walls (user request, not in the original). */
+    public boolean slayerMinibossESPEnabled = true;
+    public boolean slayerMinibossTracer = true;
+    public String slayerMinibossColor = "#FF55FF";
+    public int slayerSpawnOverlayX = 4;
+    public int slayerSpawnOverlayY = 120;
+    /** Block Highlight (/cs highlight; user request, not in the original). Positions as "x,y,z". */
+    public boolean blockHighlightEnabled = true;
+    public String blockHighlightColor = "#00FFFF";
+    public boolean blockHighlightThroughWalls = true;
+    public java.util.List<String> blockHighlightPositions = new java.util.ArrayList<>();
     public boolean petKeybinds = true;
     public boolean wardrobeKeybinds = true;
     /** Ticks to wait after the wardrobe menu has loaded before clicking (20 ticks = 1 s). */
@@ -193,6 +253,14 @@ public final class Config {
     public boolean mayorDisplayEnabled = false;
     public String perkpocalypseMayor = "";
     public long perkpocalypseExpiresAt = 0L;
+    /**
+     * "UI Features Only" master switch (not in the original): while on, every toggle that acts for the
+     * player is forced off. {@link #uiOnlyRestore} remembers what was on so switching it off restores it.
+     */
+    public boolean uiOnlyMode = false;
+    /** HUD offsets from the HUD editor: id -> "dx,dy". */
+    public java.util.Map<String, String> hudOffsets = new java.util.HashMap<>();
+    public java.util.List<String> uiOnlyRestore = new java.util.ArrayList<>();
 
     private Config() {}
 
@@ -215,6 +283,24 @@ public final class Config {
         instance.autoFusionDelayMs = Math.max(50, Math.min(500, instance.autoFusionDelayMs));
         instance.autoRuneCombineExtraDelayMs = Math.max(0, Math.min(200, instance.autoRuneCombineExtraDelayMs));
         instance.autoBookCombineDelayMs = Math.max(0, Math.min(200, instance.autoBookCombineDelayMs));
+        if (instance.blockHighlightPositions == null) {
+            instance.blockHighlightPositions = new java.util.ArrayList<>();
+        }
+        if (instance.slayerCounterMode == null) {
+            instance.slayerCounterMode = "off";
+        }
+        if (instance.hidePlayersWhitelist == null) {
+            instance.hidePlayersWhitelist = "";
+        }
+        if (instance.chatFilterCustom == null) {
+            instance.chatFilterCustom = "";
+        }
+        if (instance.hudOffsets == null) {
+            instance.hudOffsets = new java.util.HashMap<>();
+        }
+        if (instance.uiOnlyRestore == null) {
+            instance.uiOnlyRestore = new java.util.ArrayList<>();
+        }
         save();
     }
 

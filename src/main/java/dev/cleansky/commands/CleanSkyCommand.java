@@ -4,11 +4,15 @@ import dev.cleansky.features.skyblockpack.SkyblockPack;
 
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import dev.cleansky.Chat;
 import dev.cleansky.Config;
 import dev.cleansky.features.BazaarAutoSell;
+import dev.cleansky.features.BlockHighlight;
+import dev.cleansky.features.slayers.SlayerCounter;
+import dev.cleansky.features.slayers.SlayerFocus;
 import dev.cleansky.features.BazaarQuickTrade;
 import dev.cleansky.features.RotateCommand;
 import dev.cleansky.features.jerry.JerryBoxOpener;
@@ -36,6 +40,7 @@ public final class CleanSkyCommand {
                 .executes(ctx -> run(CleanSkyCommand::help))
                 .then(ClientCommands.literal("help").executes(ctx -> run(CleanSkyCommand::help)))
                 .then(ClientCommands.literal("gui").executes(ctx -> run(GuiOpener::request)))
+                .then(ClientCommands.literal("huds").executes(ctx -> run(GuiOpener::requestHudEditor)))
                 .then(ClientCommands.literal("ping").executes(ctx -> run(CleanSkyCommand::ping)))
                 .then(ClientCommands.literal("terminalsim").executes(ctx -> run(dev.cleansky.features.dungeons.terminals.TerminalSimulatorScreen::request)))
                 .then(ClientCommands.literal("autosell").executes(ctx -> run(dev.cleansky.features.dungeons.autosell.DungeonAutoSell::startFromCommand)))
@@ -47,12 +52,20 @@ public final class CleanSkyCommand {
                 })))
                 .then(ClientCommands.literal("pets").executes(ctx -> run(() -> {
                     Config cfg = Config.get();
+                    if (dev.cleansky.Settings.uiOnly()) {
+                        Chat.info("\u00a7c\"UI Features Only\" is on (/cs gui > Settings).");
+                        return;
+                    }
                     cfg.petKeybinds = !cfg.petKeybinds;
                     Config.save();
                     status("Pet keybinds", cfg.petKeybinds);
                 })))
                 .then(ClientCommands.literal("wardrobe").executes(ctx -> run(() -> {
                     Config cfg = Config.get();
+                    if (dev.cleansky.Settings.uiOnly()) {
+                        Chat.info("\u00a7c\"UI Features Only\" is on (/cs gui > Settings).");
+                        return;
+                    }
                     cfg.wardrobeKeybinds = !cfg.wardrobeKeybinds;
                     Config.save();
                     status("Wardrobe keybinds", cfg.wardrobeKeybinds);
@@ -74,6 +87,66 @@ public final class CleanSkyCommand {
                     }
                 })))
                 .then(rotate())
+                .then(slayer())
+                .then(ClientCommands.literal("carry")
+                        .executes(ctx -> run(dev.cleansky.features.slayers.SlayerCarries::list))
+                        .then(ClientCommands.literal("list").executes(ctx -> run(dev.cleansky.features.slayers.SlayerCarries::list)))
+                        .then(ClientCommands.literal("clear").executes(ctx -> run(dev.cleansky.features.slayers.SlayerCarries::clear)))
+                        .then(ClientCommands.literal("add").then(playerArg()
+                                .then(ClientCommands.argument("n", IntegerArgumentType.integer(1))
+                                        .executes(ctx -> run(() -> dev.cleansky.features.slayers.SlayerCarries.add(
+                                                StringArgumentType.getString(ctx, "player"), IntegerArgumentType.getInteger(ctx, "n")))))))
+                        .then(ClientCommands.literal("remove").then(playerArg()
+                                .executes(ctx -> run(() -> dev.cleansky.features.slayers.SlayerCarries.remove(
+                                        StringArgumentType.getString(ctx, "player")))))))
+                .then(ClientCommands.literal("model")
+                        .executes(ctx -> run(dev.cleansky.features.PlayerModelScale::list))
+                        .then(ClientCommands.literal("list").executes(ctx -> run(dev.cleansky.features.PlayerModelScale::list)))
+                        .then(playerArg()
+                                .then(ClientCommands.literal("reset").executes(ctx -> run(() -> dev.cleansky.features.PlayerModelScale.reset(
+                                        StringArgumentType.getString(ctx, "player")))))
+                                .then(ClientCommands.argument("height", IntegerArgumentType.integer(10, 300))
+                                        .then(ClientCommands.argument("width", IntegerArgumentType.integer(10, 300))
+                                                .then(ClientCommands.argument("length", IntegerArgumentType.integer(10, 300))
+                                                        .executes(ctx -> run(() -> dev.cleansky.features.PlayerModelScale.set(
+                                                                StringArgumentType.getString(ctx, "player"),
+                                                                IntegerArgumentType.getInteger(ctx, "height"),
+                                                                IntegerArgumentType.getInteger(ctx, "width"),
+                                                                IntegerArgumentType.getInteger(ctx, "length")))))))))
+                .then(ClientCommands.literal("show")
+                        .then(ClientCommands.literal("off").executes(ctx -> run(SlayerFocus::showOff)))
+                        .then(ClientCommands.literal("boss")
+                                .executes(ctx -> run(SlayerFocus::showOff))
+                                .then(playerArg()
+                                        .executes(ctx -> run(() -> SlayerFocus.showBoss(StringArgumentType.getString(ctx, "player")))))))
+                .then(ClientCommands.literal("highlight")
+                        .executes(ctx -> run(BlockHighlight::toggleLookedAt))
+                        .then(ClientCommands.literal("list").executes(ctx -> run(BlockHighlight::list)))
+                        .then(ClientCommands.literal("clear").executes(ctx -> run(BlockHighlight::clear)))
+                        .then(ClientCommands.literal("pos1").executes(ctx -> run(BlockHighlight::pos1)))
+                        .then(ClientCommands.literal("pos2").executes(ctx -> run(BlockHighlight::pos2)))
+                        .then(ClientCommands.literal("color").then(ClientCommands.argument("hex", StringArgumentType.word())
+                                .executes(ctx -> run(() -> BlockHighlight.color(StringArgumentType.getString(ctx, "hex"))))))
+                        .then(ClientCommands.literal("label")
+                                .executes(ctx -> run(() -> BlockHighlight.label("")))
+                                .then(ClientCommands.argument("text", StringArgumentType.greedyString())
+                                        .executes(ctx -> run(() -> BlockHighlight.label(StringArgumentType.getString(ctx, "text"))))))
+                        .then(ClientCommands.literal("area")
+                                .then(ClientCommands.argument("x1", IntegerArgumentType.integer()).then(ClientCommands.argument("y1", IntegerArgumentType.integer())
+                                        .then(ClientCommands.argument("z1", IntegerArgumentType.integer()).then(ClientCommands.argument("x2", IntegerArgumentType.integer())
+                                                .then(ClientCommands.argument("y2", IntegerArgumentType.integer()).then(ClientCommands.argument("z2", IntegerArgumentType.integer())
+                                                        .executes(ctx -> run(() -> BlockHighlight.area(
+                                                                new net.minecraft.core.BlockPos(IntegerArgumentType.getInteger(ctx, "x1"),
+                                                                        IntegerArgumentType.getInteger(ctx, "y1"), IntegerArgumentType.getInteger(ctx, "z1")),
+                                                                new net.minecraft.core.BlockPos(IntegerArgumentType.getInteger(ctx, "x2"),
+                                                                        IntegerArgumentType.getInteger(ctx, "y2"), IntegerArgumentType.getInteger(ctx, "z2"))))))))))))
+                        .then(ClientCommands.argument("x", IntegerArgumentType.integer())
+                                .then(ClientCommands.argument("y", IntegerArgumentType.integer())
+                                        .then(ClientCommands.argument("z", IntegerArgumentType.integer())
+                                                .executes(ctx -> run(() -> BlockHighlight.toggle(new net.minecraft.core.BlockPos(
+                                                        IntegerArgumentType.getInteger(ctx, "x"),
+                                                        IntegerArgumentType.getInteger(ctx, "y"),
+                                                        IntegerArgumentType.getInteger(ctx, "z")))))))))
                 .then(ClientCommands.literal("pack")
                         .executes(ctx -> run(() -> Chat.info("\u00a77Usage: /cs pack vanilla|hypixel (sets the held item)")))
                         .then(ClientCommands.literal("vanilla").executes(ctx -> SkyblockPack.held(true)))
@@ -82,6 +155,45 @@ public final class CleanSkyCommand {
     }
 
     /** Same argument ranges and defaults as the reference mod's RotateCommand. */
+    /** A "player" word argument with tab-list name suggestions. */
+    private static com.mojang.brigadier.builder.RequiredArgumentBuilder<FabricClientCommandSource, String> playerArg() {
+        return ClientCommands.argument("player", StringArgumentType.word())
+                .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(onlineNames(), builder));
+    }
+
+    /** Player names from the tab list, for /cs show boss suggestions. */
+    private static java.util.List<String> onlineNames() {
+        ClientPacketListener connection = Minecraft.getInstance().getConnection();
+        if (connection == null) {
+            return java.util.List.of();
+        }
+        java.util.List<String> names = new java.util.ArrayList<>();
+        for (PlayerInfo info : connection.getOnlinePlayers()) {
+            String n = info.getProfile().name();
+            if (n.matches("[A-Za-z0-9_]{3,16}")) {
+                names.add(n);
+            }
+        }
+        return names;
+    }
+
+    private static LiteralArgumentBuilder<FabricClientCommandSource> slayer() {
+        return ClientCommands.literal("slayer")
+                .executes(ctx -> run(SlayerCounter::status))
+                .then(ClientCommands.literal("reset").executes(ctx -> run(SlayerCounter::reset)))
+                .then(ClientCommands.literal("session")
+                        .executes(ctx -> run(dev.cleansky.features.slayers.SlayerStats::print))
+                        .then(ClientCommands.literal("reset").executes(ctx -> run(dev.cleansky.features.slayers.SlayerStats::reset))))
+                .then(ClientCommands.literal("bosses").then(ClientCommands.argument("n", IntegerArgumentType.integer(1))
+                        .executes(ctx -> run(() -> SlayerCounter.startBosses(IntegerArgumentType.getInteger(ctx, "n"))))))
+                .then(ClientCommands.literal("xpgained").then(ClientCommands.argument("xp", LongArgumentType.longArg(1))
+                        .executes(ctx -> run(() -> SlayerCounter.startXp(LongArgumentType.getLong(ctx, "xp"))))))
+                .then(ClientCommands.literal("xpontop").then(ClientCommands.argument("target", LongArgumentType.longArg(1))
+                        .then(ClientCommands.argument("current", LongArgumentType.longArg(0))
+                                .executes(ctx -> run(() -> SlayerCounter.startXpOnTop(LongArgumentType.getLong(ctx, "target"),
+                                        LongArgumentType.getLong(ctx, "current")))))));
+    }
+
     private static LiteralArgumentBuilder<FabricClientCommandSource> rotate() {
         return ClientCommands.literal("rotate")
                 .then(ClientCommands.argument("yaw", FloatArgumentType.floatArg(-180.0F, 180.0F))
@@ -133,9 +245,14 @@ public final class CleanSkyCommand {
     }
 
     private static void help() {
-        Chat.info("\u00a77Commands: \u00a7a/cs gui\u00a77, \u00a7a/cs ping\u00a77, \u00a7a/cs autosell\u00a77, \u00a7a/cs terminalsim\u00a77, \u00a7a/cs fullbright\u00a77, \u00a7a/cs pets\u00a77, "
+        Chat.info("\u00a77Commands: \u00a7a/cs gui\u00a77, \u00a7a/cs huds\u00a77, \u00a7a/cs ping\u00a77, \u00a7a/cs autosell\u00a77, \u00a7a/cs terminalsim\u00a77, \u00a7a/cs fullbright\u00a77, \u00a7a/cs pets\u00a77, "
                 + "\u00a7a/cs wardrobe\u00a77, \u00a7a/cs delay <ticks>\u00a77, \u00a7a/cs bz ...\u00a77, "
-                + "\u00a7a/cs jerryopener\u00a77, \u00a7a/cs rotate <yaw> <pitch> [step] [deadzone]\u00a77, \u00a7a/cs pack vanilla|hypixel");
+                + "\u00a7a/cs jerryopener\u00a77, \u00a7a/cs rotate <yaw> <pitch> [step] [deadzone]\u00a77, \u00a7a/cs pack vanilla|hypixel\u00a77, "
+                + "\u00a7a/cs highlight [x y z | list | clear | pos1 | pos2 | area | color <#hex> | label <text>]\u00a77, "
+                + "\u00a7a/cs slayer [bosses <n> | xpgained <n> | xpontop <target> <current> | reset]\u00a77, "
+                + "\u00a7a/cs show boss <player>\u00a77, \u00a7a/cs show off\u00a77, \u00a7a/cs slayer session [reset]\u00a77, "
+                + "\u00a7a/cs carry [add <player> <n> | remove <player> | list | clear]\u00a77, "
+                + "\u00a7a/cs model [<player> <height> <width> <length> | <player> reset | list]");
         Chat.info("\u00a77Wardrobe keys: Options > Controls > CleanSky");
     }
 

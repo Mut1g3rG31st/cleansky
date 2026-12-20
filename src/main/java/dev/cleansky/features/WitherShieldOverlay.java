@@ -24,7 +24,7 @@ public final class WitherShieldOverlay {
     private WitherShieldOverlay() {}
 
     public static void init() {
-        HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("cleansky", "wither_shield"),
+        dev.cleansky.gui.MovableHud.register("wither_shield", "Wither Shield", (gw, gh) -> new int[] {gw / 2 - 40, 3, 80, 11},
                 WitherShieldOverlay::render);
     }
 

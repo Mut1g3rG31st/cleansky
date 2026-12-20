@@ -88,7 +88,7 @@ public final class BeachBaller {
         });
         ClientReceiveMessageEvents.CHAT.register((message, signed, sender, params, time) -> onServerMessage(message.getString()));
         WorldRender.register(BeachBaller::render);
-        HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("cleansky", "beach_baller"), (ctx, delta) -> renderHud(ctx));
+        dev.cleansky.gui.MovableHud.register("beach_baller", "Beach Baller", (gw, gh) -> new int[] {6, 190, 140, 40}, (ctx, delta) -> renderHud(ctx));
     }
 
     private static void msg(String text) {
