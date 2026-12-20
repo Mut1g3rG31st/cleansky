@@ -42,6 +42,31 @@ public final class CleanSkyCommand {
                 .then(ClientCommands.literal("gui").executes(ctx -> run(GuiOpener::request)))
                 .then(ClientCommands.literal("huds").executes(ctx -> run(GuiOpener::requestHudEditor)))
                 .then(ClientCommands.literal("ping").executes(ctx -> run(CleanSkyCommand::ping)))
+                .then(ClientCommands.literal("pv")
+                        .executes(ctx -> run(() -> dev.cleansky.features.pv.ProfileViewer.open(null)))
+                        .then(playerArg().executes(ctx -> run(() -> dev.cleansky.features.pv.ProfileViewer.open(
+                                StringArgumentType.getString(ctx, "player"))))))
+                .then(ClientCommands.literal("npc")
+                        .then(ClientCommands.literal("clear").executes(ctx -> run(dev.cleansky.features.NpcWaypoints::clear)))
+                        .then(ClientCommands.argument("name", StringArgumentType.greedyString())
+                                .suggests((c, b) -> {
+                                    String rem = b.getRemainingLowerCase();
+                                    for (String n : dev.cleansky.features.NpcWaypoints.names()) {
+                                        if (n.toLowerCase().startsWith(rem)) {
+                                            b.suggest(n);
+                                        }
+                                    }
+                                    return b.buildFuture();
+                                })
+                                .executes(ctx -> run(() -> dev.cleansky.features.NpcWaypoints.find(StringArgumentType.getString(ctx, "name"))))))
+                .then(ClientCommands.literal("rescue")
+                        .then(ClientCommands.literal("off").executes(ctx -> run(dev.cleansky.features.crimson.CrimsonQuests::rescueOff)))
+                        .then(ClientCommands.argument("faction", StringArgumentType.word())
+                                .suggests((c, b) -> { b.suggest("barb"); b.suggest("mage"); return b.buildFuture(); })
+                                .then(ClientCommands.argument("tier", StringArgumentType.word())
+                                        .suggests((c, b) -> { for (String t : new String[] {"S1", "S2", "A", "B", "C", "D"}) b.suggest(t); return b.buildFuture(); })
+                                        .executes(ctx -> run(() -> dev.cleansky.features.crimson.CrimsonQuests.rescue(
+                                                StringArgumentType.getString(ctx, "faction"), StringArgumentType.getString(ctx, "tier")))))))
                 .then(ClientCommands.literal("lock")
                         .executes(ctx -> run(dev.cleansky.features.inventory.ContainerOverlays::listLocks))
                         .then(ClientCommands.argument("slot", IntegerArgumentType.integer(1, 9))
@@ -263,7 +288,7 @@ public final class CleanSkyCommand {
     }
 
     private static void help() {
-        Chat.info("\u00a77Commands: \u00a7a/cs gui\u00a77, \u00a7a/cs huds\u00a77, \u00a7a/cs ping\u00a77, \u00a7a/cs lock <1-9>\u00a77, \u00a7a/cs alias [add <alias> <command> | remove <alias> | list]\u00a77, \u00a7a/cs autosell\u00a77, \u00a7a/cs terminalsim\u00a77, \u00a7a/cs fullbright\u00a77, \u00a7a/cs pets\u00a77, "
+        Chat.info("\u00a77Commands: \u00a7a/cs gui\u00a77, \u00a7a/cs huds\u00a77, \u00a7a/cs ping\u00a77,  \u00a7a/cs pv [player]\u00a77 (also /pv), \u00a7a/cs npc <name|clear>\u00a77, \u00a7a/cs rescue <barb|mage> <tier|off>\u00a77, \u00a7a/cs lock <1-9>\u00a77, \u00a7a/cs alias [add <alias> <command> | remove <alias> | list]\u00a77, \u00a7a/cs autosell\u00a77, \u00a7a/cs terminalsim\u00a77, \u00a7a/cs fullbright\u00a77, \u00a7a/cs pets\u00a77, "
                 + "\u00a7a/cs wardrobe\u00a77, \u00a7a/cs delay <ticks>\u00a77, \u00a7a/cs bz ...\u00a77, "
                 + "\u00a7a/cs jerryopener\u00a77, \u00a7a/cs rotate <yaw> <pitch> [step] [deadzone]\u00a77, \u00a7a/cs pack vanilla|hypixel\u00a77, "
                 + "\u00a7a/cs highlight [x y z | list | clear | pos1 | pos2 | area | color <#hex> | label <text>]\u00a77, "

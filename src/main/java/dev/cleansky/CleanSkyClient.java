@@ -99,6 +99,11 @@ public final class CleanSkyClient implements ClientModInitializer {
         dev.cleansky.features.dungeons.BloodTimer.init();
         dev.cleansky.features.InfoHuds.init();
         dev.cleansky.features.CommandAliases.init();
+        dev.cleansky.features.PartyCommands.init();
+        dev.cleansky.features.NpcWaypoints.init();
+        dev.cleansky.features.pv.ProfileViewer.init();
+        dev.cleansky.features.crimson.CrimsonQuests.init();
+        dev.cleansky.features.kuudra.KuudraHelper.init();
         dev.cleansky.features.dungeons.F7Devices.init();
         dev.cleansky.features.dungeons.MimicHelper.init();
         dev.cleansky.features.dungeons.TerracottaTimer.init();

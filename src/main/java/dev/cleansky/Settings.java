@@ -787,6 +787,24 @@ public final class Settings {
         register("Inventory", new Action("List locked hotbar slots",
                 "Lock with /cs lock <1-9> or the \"Lock hotbar slot\" key: no Q-drop, can't be moved. Not in the original.", false,
                 dev.cleansky.features.inventory.ContainerOverlays::listLocks));
+        register("Settings", new Text("Hypixel API key",
+                "Only for /pv (Profile Viewer). Sent only to api.hypixel.net. Get one at developer.hypixel.net. Not in the original.", false,
+                () -> cfg.hypixelApiKey, v -> cfg.hypixelApiKey = v, 36, v -> v.isBlank() || dev.cleansky.net.HypixelApi.validKey(v)));
+        register("General", new Toggle("NPC labels",
+                "Names over the NPCs of your island (48 blocks). /cs npc <name> sets a waypoint. Not in the original.", false,
+                () -> cfg.npcLabels, v -> cfg.npcLabels = v));
+        register("Crimson Isle", new Toggle("Faction quest HUD",
+                "Today's faction quests (dailies) from the tab list, done ones green. Not in the original.", false,
+                () -> cfg.crimsonQuestHud, v -> cfg.crimsonQuestHud = v));
+        register("Crimson Isle", new Toggle("Quest waypoints",
+                "Boxes and names at the places of open quests (minibosses, Dojo, Kuudra keys, ...). Not in the original.", false,
+                () -> cfg.crimsonQuestWaypoints, v -> cfg.crimsonQuestWaypoints = v));
+        register("Crimson Isle", new Toggle("Kuudra helper",
+                "Kuudra HP, supply crate ESP + tracer, supply piles, phase splits. Not in the original.", false,
+                () -> cfg.kuudraHelper, v -> cfg.kuudraHelper = v));
+        register("General", new Toggle("Party commands",
+                "/pw warp, /pd disband, /pko kickoffline, /pl list, /pk /pt /pp /pa /pi <name>. Not in the original.", false,
+                () -> cfg.partyCommands, v -> cfg.partyCommands = v));
         register("General", new Toggle("Pet HUD",
                 "Shows your active pet and its level. Not in the original.", false,
                 () -> cfg.petHud, v -> cfg.petHud = v));

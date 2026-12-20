@@ -72,6 +72,10 @@ public abstract class AbstractContainerScreenMixin {
             ci.cancel();
             return;
         }
+        if (slot != null && dev.cleansky.features.WardrobeKeybinds.blockEquippedClick((Screen) (Object) this, slotId)) {
+            ci.cancel();
+            return;
+        }
         if (dev.cleansky.features.inventory.SlotBinds.onClick((Screen) (Object) this, slot, input)) {
             ci.cancel();
         }

@@ -9,7 +9,11 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Reads the tab list (display names, colour codes stripped). Read-only. */
+/**
+ * Reads the tab list (display names, colour codes stripped) in the order the game shows it (same sort as
+ * vanilla's PlayerTabOverlay: tab-list order, spectators last, team name, profile name), so "the line after
+ * X" works. Read-only.
+ */
 public final class TabList {
     private TabList() {}
 
@@ -19,7 +23,12 @@ public final class TabList {
         if (mc.getConnection() == null) {
             return out;
         }
-        for (PlayerInfo info : mc.getConnection().getListedOnlinePlayers()) {
+        List<PlayerInfo> infos = new ArrayList<>(mc.getConnection().getListedOnlinePlayers());
+        infos.sort(java.util.Comparator.<PlayerInfo>comparingInt(i -> -i.getTabListOrder())
+                .thenComparingInt(i -> i.getGameMode() == net.minecraft.world.level.GameType.SPECTATOR ? 1 : 0)
+                .thenComparing(i -> i.getTeam() != null ? i.getTeam().getName() : "")
+                .thenComparing(i -> i.getProfile().name(), String::compareToIgnoreCase));
+        for (PlayerInfo info : infos) {
             Component d = info.getTabListDisplayName();
             if (d != null) {
                 String s = d.getString().replaceAll("\u00a7.", "").trim();

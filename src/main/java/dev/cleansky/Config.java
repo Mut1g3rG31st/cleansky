@@ -234,6 +234,14 @@ public final class Config {
     public boolean itemNumbers = true;
     public boolean inventorySearch = true;
     public boolean itemList = true;
+    public String hypixelApiKey = "";
+    public boolean npcLabels = false;
+    public boolean crimsonQuestHud = true;
+    public boolean crimsonQuestWaypoints = true;
+    public boolean kuudraHelper = true;
+    public boolean partyCommands = true;
+    public String petLast = "";
+    public String petLastXp = "";
     public boolean slayerMinibossOnlyMine = true;
     public int slayerMinibossOwnRange = 12;
     public int renderOpacity = 200;

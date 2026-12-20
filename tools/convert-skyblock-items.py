@@ -47,6 +47,56 @@ SIMPLE = {
  'NETHER_BRICK':'nether_bricks','NETHER_BRICK_ITEM':'nether_brick','CLAY_BRICK':'brick','BRICK':'bricks','QUARTZ_ORE':'nether_quartz_ore',
  'BED':'red_bed','BANNER':'white_banner','SIGN':'oak_sign','BOAT':'oak_boat','GRASS':'grass_block','SKULL':'skeleton_skull','POTION':'potion',
 }
+
+STAT_NAMES = {'DAMAGE':('Damage','c',''),'STRENGTH':('Strength','c',''),'CRITICAL_CHANCE':('Crit Chance','c','%'),
+ 'CRITICAL_DAMAGE':('Crit Damage','c','%'),'ATTACK_SPEED':('Bonus Attack Speed','c','%'),'FEROCITY':('Ferocity','c',''),
+ 'SWING_RANGE':('Swing Range','c',''),'HEALTH':('Health','a',''),'DEFENSE':('Defense','a',''),'TRUE_DEFENSE':('True Defense','a',''),
+ 'WALK_SPEED':('Speed','a',''),'INTELLIGENCE':('Intelligence','a',''),'MAGIC_FIND':('Magic Find','a',''),'PET_LUCK':('Pet Luck','a',''),
+ 'SEA_CREATURE_CHANCE':('Sea Creature Chance','a','%'),'FISHING_SPEED':('Fishing Speed','a',''),'MINING_SPEED':('Mining Speed','a',''),
+ 'MINING_FORTUNE':('Mining Fortune','a',''),'FARMING_FORTUNE':('Farming Fortune','a',''),'FORAGING_FORTUNE':('Foraging Fortune','a',''),
+ 'BREAKING_POWER':('Breaking Power','2',''),'HEALTH_REGENERATION':('Health Regen','a',''),'ABILITY_DAMAGE_PERCENT':('Ability Damage','c','%'),
+ 'WEAPON_ABILITY_DAMAGE':('Ability Damage','c',''),'HEAT_RESISTANCE':('Heat Resistance','a',''),'FEAR':('Fear','a',''),
+ 'MENDING':('Vitality','a',''),'VITALITY':('Vitality','a',''),'TROPHY_FISH_CHANCE':('Trophy Fish Chance','a','%'),
+ 'TREASURE_CHANCE':('Treasure Chance','a','%'),'BONUS_PEST_CHANCE':('Bonus Pest Chance','a','%'),'SWEEP':('Sweep','a',''),
+ 'RIFT_TIME':('Rift Time','a',''),'RIFT_INTELLIGENCE':('Intelligence','a',''),'RIFT_HEALTH':('Health','a',''),
+ 'RIFT_WALK_SPEED':('Speed','a',''),'RIFT_MANA_REGEN':('Mana Regen','a','%'),'PRESSURE_RESISTANCE':('Pressure Resistance','a',''),
+ 'RESPIRATION':('Respiration','a',''),'BLOCK_FORTUNE':('Block Fortune','a','')}
+MC = {'black':'0','dark_blue':'1','dark_green':'2','dark_aqua':'3','dark_red':'4','dark_purple':'5','gold':'6','gray':'7',
+ 'dark_gray':'8','blue':'9','green':'a','aqua':'b','red':'c','light_purple':'d','yellow':'e','white':'f','obfuscated':'k',
+ 'bold':'l','strikethrough':'m','underline':'n','italic':'o','reset':'r'}
+import re, textwrap
+def fmt(text):
+    return re.sub(r'%%([a-z_]+)%%', lambda m: '\u00a7' + MC.get(m.group(1), 'r'), text)
+def lore(i):
+    out = []
+    stats = i.get('stats') or {}
+    for k, v in stats.items():
+        n = STAT_NAMES.get(k.upper())
+        if not n or not isinstance(v, (int, float)): continue
+        val = int(v) if float(v).is_integer() else v
+        out.append('\u00a77%s: \u00a7%s%s%s%s' % (n[0], n[1], '+' if v >= 0 else '', val, n[2]))
+    gems = i.get('gemstone_slots') or []
+    if gems:
+        out.append(' '.join('\u00a78[\u00a77' + g.get('slot_type', '?').title() + '\u00a78]' for g in gems))
+    if i.get('description'):
+        if out: out.append('')
+        for para in str(i['description']).split('\n'):
+            plain_len = 40
+            m = re.match(r'((?:%%[a-z_]+%%)*)(.*)', para)
+            col = fmt(m.group(1)) if m.group(1) else '\u00a77'
+            wrapped = textwrap.wrap(m.group(2), plain_len) or ['']
+            out.extend(col + fmt(w) for w in wrapped)
+    reqs = i.get('requirements') or []
+    for r in reqs:
+        t = r.get('type')
+        if t == 'DUNGEON_TIER': out.append('\u00a74\u2763 Requires \u00a7aThe Catacombs Floor %s Completion' % r.get('tier'))
+        elif t == 'SKILL': out.append('\u00a74\u2763 Requires \u00a7a%s Skill %s' % (str(r.get('skill','')).title(), r.get('level')))
+        elif t == 'SLAYER': out.append('\u00a74\u2763 Requires \u00a75%s Slayer %s' % (str(r.get('slayer_boss_type','')).title(), r.get('level')))
+    if i.get('dungeon_item'):
+        out.append('\u00a78This item can be reforged!' if False else '')
+    while out and out[-1] == '': out.pop()
+    return out
+
 def icon(i):
     m = i['material']; d = int(i.get('durability', 0) or 0)
     model = i.get('item_model', '')
@@ -100,6 +150,9 @@ for i in items:
         r, g, b = (int(x) for x in i['color'].split(','))
         e['col'] = (r << 16) | (g << 8) | b
     if i.get('glowing'): e['g'] = 1
+    lo = lore(i)
+    if lo: e['l'] = lo
+    if i.get('dungeon_item'): e['d'] = 1
     out_items.append(e)
 out_items.sort(key=lambda e: e['n'].lower())
 json.dump(out_items, open(out, 'w'), separators=(',', ':'), ensure_ascii=False)

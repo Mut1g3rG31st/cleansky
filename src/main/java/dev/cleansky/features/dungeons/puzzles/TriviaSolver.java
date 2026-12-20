@@ -22,12 +22,20 @@ import java.util.Map;
  * 500 ms after the question. Port of the reference mod's TriviaSolver: same answer file, same option
  * blocks (A 20/70/6, B 15/70/9, C 10/70/6 in room coordinates), "What SkyBlock year is it?" computed
  * from the clock. Fill 0.48, outline 1.0 (0.022), green.
+ *
+ * <p>Fixes over the original (user report "doesn't know all answers"): an answer may list several candidates
+ * (the first that appears among the options wins). The longest matching question wins (not the first one in the file), and when several option
+ * lines match, the best-ranked answer wins (not the last line). If the room scan hasn't recognised the Quiz room,
+ * Oruo's chat lines start the solver anyway (chat answer only; the block needs the room's rotation).
  */
 public final class TriviaSolver {
     private static final int[][] POS = {{20, 70, 6}, {15, 70, 9}, {10, 70, 6}};
     private static Map<String, List<String>> answers;
     private static List<String> expectedAnswers;
     private static int correctOption = -1;
+    private static int correctRank = Integer.MAX_VALUE;
+    private static long chatTriviaUntil;
+    private static String lastUnknown;
     private static boolean inTrivia;
     private static long announceAfterMillis;
     private static boolean announcementSent;
@@ -38,7 +46,8 @@ public final class TriviaSolver {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (Config.get().triviaSolver) {
                 DungeonRooms.Room room = DungeonRooms.current();
-                inTrivia = room != null && "puzzle".equals(room.type()) && "Quiz".equals(room.name());
+                inTrivia = (room != null && "puzzle".equals(room.type()) && "Quiz".equals(room.name()))
+                        || System.currentTimeMillis() < chatTriviaUntil;
                 if (!inTrivia) {
                     resetAnswers();
                 } else {
@@ -92,16 +101,23 @@ public final class TriviaSolver {
     }
 
     private static void handleMessage(String raw) {
+        String message = MenuText.stripColor(raw).trim();
+        if (message.startsWith("[STATUE] Oruo the Omniscient:") && Config.get().triviaSolver
+                && dev.cleansky.util.ScoreboardUtil.inDungeon()) {
+            chatTriviaUntil = System.currentTimeMillis() + 120_000L;
+            inTrivia = true;
+        }
         if (!inTrivia) {
             return;
         }
-        String message = MenuText.stripColor(raw).trim();
         if (message.startsWith("[STATUE] Oruo the Omniscient:") && message.endsWith("correctly!")) {
             if (message.contains("answered the final question")) {
+                chatTriviaUntil = 0L;
                 inTrivia = false;
                 resetAnswers();
             } else if (message.contains("answered Question #")) {
                 correctOption = -1;
+                correctRank = Integer.MAX_VALUE;
             }
             return;
         }
@@ -111,9 +127,13 @@ public final class TriviaSolver {
                 return;
             }
             String text = message.substring(1).trim().toLowerCase(Locale.ROOT);
-            for (String a : expectedAnswers) {
-                if (text.endsWith(a.toLowerCase(Locale.ROOT))) {
-                    correctOption = opt;
+            for (int rank = 0; rank < expectedAnswers.size(); rank++) {
+                String a = expectedAnswers.get(rank).toLowerCase(Locale.ROOT);
+                if (text.equals(a) || text.endsWith(" " + a) || text.endsWith(a)) {
+                    if (rank < correctRank) {
+                        correctRank = rank;
+                        correctOption = opt;
+                    }
                     break;
                 }
             }
@@ -125,18 +145,25 @@ public final class TriviaSolver {
             found = List.of("Year " + year);
         } else {
             String lower = message.toLowerCase(Locale.ROOT);
+            int bestLen = -1;
             for (var e : answers().entrySet()) {
-                if (lower.contains(e.getKey().toLowerCase(Locale.ROOT))) {
+                String key = e.getKey().toLowerCase(Locale.ROOT);
+                if (lower.contains(key) && key.length() > bestLen) {
+                    bestLen = key.length();
                     found = e.getValue();
-                    break;
                 }
             }
         }
         if (found == null) {
+            if (message.endsWith("?") && message.length() > 12 && !message.contains(":") && !message.startsWith("[") && !message.equals(lastUnknown)) {
+                lastUnknown = message;
+                PuzzleData.chat("\u00a7cQuiz: unknown question \u00a77\"" + message + "\"\u00a7c \u2013 tell me the answer and I'll add it.");
+            }
             return;
         }
         expectedAnswers = found;
         correctOption = -1;
+        correctRank = Integer.MAX_VALUE;
         announceAfterMillis = System.nanoTime() / 1_000_000L + 500L;
         announcementSent = false;
     }
@@ -152,6 +179,7 @@ public final class TriviaSolver {
     private static void resetAnswers() {
         expectedAnswers = null;
         correctOption = -1;
+        correctRank = Integer.MAX_VALUE;
         announceAfterMillis = 0L;
         announcementSent = false;
     }

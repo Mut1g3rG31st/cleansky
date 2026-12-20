@@ -21,7 +21,12 @@ eigenen Ordner außerhalb des Projekts entpacken und nur lesen (Code ist Kotlin-
 XOR-kodierte Integer-Arrays, `getSessionId` per Reflection, Port 6969.
 
 ## Projektregeln (vom Nutzer abgesegnet)
-- **Kein Netzwerkcode**, keine Reflection, kein Prozessstart. Dateizugriff nur in `Config.java`.
+- **Kein Netzwerkcode**, keine Reflection, kein Prozessstart. Dateizugriff nur in `Config.java` (plus Lesen eigener
+  JAR-Ressourcen per `getResourceAsStream`).
+  **Einzige Ausnahme (vom Nutzer am 20.12.2026 genehmigt, „1b“, nur für den Profile Viewer):** `net/HypixelApi.java`
+  darf GET-Anfragen an genau `api.hypixel.net` (eigener API-Key im Header `API-Key`) und `api.mojang.com` (Name → UUID)
+  schicken – nur wenn der Nutzer `/pv` tippt. Nie Session/Token/Account-/Launcher-Dateien, keine anderen Hosts,
+  kein weiterer Netzwerkcode woanders.
 - **Fallen in 26.2:** `static final`-Felder mit Lambdas, die auf später deklarierte Felder zugreifen →
   „Unzulässige Vorwärtsreferenz“. Solche Felder vor dem Lambda deklarieren.
 - **Mixins sind erlaubt** (auch dort, wo das Original sie nutzt, um originalgetreuer zu sein), aber
@@ -36,10 +41,11 @@ XOR-kodierte Integer-Arrays, `getSessionId` per Reflection, Port 6969.
   **UAYOR-Badge**: `risky = true` im `Settings.register(...)`-Aufruf.
 - Keine Features erfinden, die das Original nicht hat. Wo vereinfacht wird, das im Javadoc
   und README offen benennen.
-- Nach jeder Änderung Sicherheits-Audit laufen lassen (muss 0 ergeben):
-  ```bash
-  grep -rnEi 'java\.net|HttpURLConnection|Socket|ProcessBuilder|Runtime\.|Class\.forName|ClassLoader|\.reflect\.|getAccessToken|getSessionId|Base64|webhook|\.exec\(' src | wc -l
-  ```
+- Nach jeder Änderung Sicherheits-Audit laufen lassen (muss 0 ergeben): `./tools/audit.sh`
+  (das alte grep über ganz `src`, nur `net/HypixelApi.java` ausgenommen; diese Datei wird extra auf
+  Session/Token/Reflection/Prozess-Code und auf andere Hosts als api.hypixel.net/api.mojang.com geprüft).
+- Daten aus fremden Repos nur mit passender Lizenz bündeln (NEU, SkyHanni: MIT → Hinweis in
+  `assets/cleansky/THIRD_PARTY_DATA.md`). Skytils-Daten sind AGPL → nicht übernehmen.
 
 ## Architektur
 - `CleanSkyClient` – Einstiegspunkt, ruft alle `init()` auf.
@@ -66,6 +72,8 @@ XOR-kodierte Integer-Arrays, `getSessionId` per Reflection, Port 6969.
 - Skin-Erkennung ohne Base-64-Code: Muster vorab berechnen (siehe BloodCampHelper, `blood-camp-skin-patterns.json`).
 - `util/PhysicalKeys.sneak()` – echte Schleichtaste auch in offenen Screens (GLFW, keine Reflection).
 - `gui/MovableHud.scale(id)` – HUD-Größe per Mausrad im HUD-Editor (`Config.hudScales`).
+- `util/Island.current()` – aktuelle Insel aus der Tab-Liste.
+- Gebündelte Daten (neu erzeugen mit `tools/convert-skyblock-items.py` + `tools/build-repo-data.py`): `skyblock-items.json`, `npcs.json`, `leveling.json`, `crimson/*.json`.
 - `util/TabList` – Tab-Liste als bereinigte Zeilen (`lines()`, `find(Pattern)`).
 - `util/ScoreboardUtil.inDungeon()` – „The Catacombs“ in der Sidebar (wie Original `Utils.inDungeon`).
 

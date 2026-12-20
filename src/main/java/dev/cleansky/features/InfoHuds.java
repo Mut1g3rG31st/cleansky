@@ -16,8 +16,10 @@ import java.util.regex.Pattern;
 /**
  * Small info HUDs (user request, <b>not in the original</b>):
  * <ul>
- *   <li>Pet HUD: your active pet, from the tab list's "Pet:" widget or the chat lines "You summoned your …" /
- *       "Autopet equipped your …" / "You despawned your …".</li>
+ *   <li>Pet HUD: "Pet", "[Lvl N] Name" and the XP to the next level, read from the tab list's "Pet:" widget (the
+ *       two lines below it). Islands whose tab list has no pet widget keep the last known pet (also saved over
+ *       restarts); the chat lines "You summoned your …" / "Autopet equipped your …" / "You despawned your …" /
+ *       "… leveled up to level N!" update it there (the XP line is then unknown until the widget is seen again).</li>
  *   <li>Ping / TPS HUD: your latency from the tab list and the server TPS counted from Hypixel's tick pings
  *       ({@link ServerTicks}).</li>
  * </ul>
@@ -25,8 +27,7 @@ import java.util.regex.Pattern;
 public final class InfoHuds {
     private static final Pattern SUMMON = Pattern.compile("(?:You summoned your|Autopet equipped your) (.+?)!");
     private static final Pattern DESPAWN = Pattern.compile("You despawned your (.+?)!");
-    private static String chatPet;
-    private static String tabPet;
+    private static final Pattern LEVEL_UP = Pattern.compile("Your (.+?) leveled up to level (\\d+)!");
     private static long tabReadAt;
 
     private InfoHuds() {}
@@ -38,21 +39,32 @@ public final class InfoHuds {
             }
             String text = message.getString().replaceAll("\u00a7.", "").trim();
             Matcher m = SUMMON.matcher(text);
+            Matcher lvl = LEVEL_UP.matcher(text);
             if (m.find()) {
-                chatPet = m.group(1).replace(" VIEW RULE", "");
+                remember(m.group(1).replace(" VIEW RULE", ""), "");
             } else if (DESPAWN.matcher(text).find()) {
-                chatPet = "none";
+                remember("none", "");
+            } else if (lvl.find()) {
+                remember("[Lvl " + lvl.group(2) + "] " + lvl.group(1), "");
             }
         });
-        MovableHud.register("pet_hud", "Pet HUD", (gw, gh) -> new int[] {4, gh - 70, 140, 10}, (ctx, delta) -> {
+        MovableHud.register("pet_hud", "Pet HUD", (gw, gh) -> new int[] {4, gh - 92, 150, 30}, (ctx, delta) -> {
             if (!Config.get().petHud || !ScoreboardUtil.inSkyblock()) {
                 return;
             }
-            String pet = pet();
-            if (pet == null) {
+            readTab();
+            String pet = Config.get().petLast;
+            if (pet == null || pet.isEmpty()) {
                 return;
             }
-            ctx.text(Minecraft.getInstance().font, "\u00a77Pet: \u00a7f" + pet, 4, ctx.guiHeight() - 70, 0xFFFFFFFF);
+            var font = Minecraft.getInstance().font;
+            int y = ctx.guiHeight() - 92;
+            ctx.text(font, "\u00a7e\u00a7lPet", 4, y, 0xFFFFFFFF);
+            ctx.text(font, pet.equals("none") ? "\u00a78none" : "\u00a7f" + pet, 4, y + 10, 0xFFFFFFFF);
+            String xp = Config.get().petLastXp;
+            if (xp != null && !xp.isEmpty() && !pet.equals("none")) {
+                ctx.text(font, (xp.contains("MAX") ? "\u00a7b" : "\u00a77") + xp, 4, y + 20, 0xFFFFFFFF);
+            }
         });
         MovableHud.register("ping_tps", "Ping / TPS", (gw, gh) -> new int[] {4, gh - 58, 120, 10}, (ctx, delta) -> {
             Minecraft mc = Minecraft.getInstance();
@@ -68,22 +80,43 @@ public final class InfoHuds {
         });
     }
 
-    private static String pet() {
+    private static void readTab() {
         long now = System.currentTimeMillis();
-        if (now - tabReadAt > 1000) {
-            tabReadAt = now;
-            tabPet = null;
-            List<String> lines = TabList.lines();
-            for (int i = 0; i < lines.size() - 1; i++) {
-                if (lines.get(i).equals("Pet:")) {
-                    tabPet = lines.get(i + 1);
-                    break;
+        if (now - tabReadAt < 1000) {
+            return;
+        }
+        tabReadAt = now;
+        List<String> lines = TabList.lines();
+        for (int i = 0; i < lines.size() - 1; i++) {
+            if (!lines.get(i).startsWith("Pet:")) {
+                continue;
+            }
+            String name = lines.get(i).length() > 4 ? lines.get(i).substring(4).trim() : "";
+            int next = i + 1;
+            if (name.isEmpty()) {
+                name = lines.get(next++);
+            }
+            String xp = "";
+            if (next < lines.size()) {
+                String l = lines.get(next);
+                if (l.contains("XP") || l.contains("MAX LEVEL") || l.matches(".*[\\d,.]+[kKmM]?/[\\d,.]+[kKmM]?.*")) {
+                    xp = l;
                 }
             }
+            if (name.equalsIgnoreCase("None") || name.startsWith("No pet")) {
+                name = "none";
+            }
+            remember(name, xp);
+            return;
         }
-        if (tabPet != null) {
-            return tabPet;
+    }
+
+    private static void remember(String pet, String xp) {
+        Config c = Config.get();
+        if (!pet.equals(c.petLast) || !xp.equals(c.petLastXp)) {
+            c.petLast = pet;
+            c.petLastXp = xp;
+            Config.save();
         }
-        return chatPet == null || chatPet.equals("none") ? chatPet == null ? null : "\u00a78none" : chatPet;
     }
 }

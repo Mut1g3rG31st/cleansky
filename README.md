@@ -280,6 +280,47 @@ Vereinfachung gegenüber dem Original: Der Timer steht fest oben mittig, nicht p
   boss`-Spielers in der Nähe auftaucht, oder (eigener Schalter) ein Slayer-Miniboss in der Nähe spawnt.
   Eigenes Banner statt Vanilla-Titel. **Nicht im Original** – auf Wunsch des Nutzers ergänzt.
 
+## Eigener Wunsch: Profile Viewer, NPCs, Crimson Isle, Kuudra (nicht im Original)
+
+- **Profile Viewer** (`/pv [Name]` oder `/cs pv`, `features/pv/`): SkyBlock-Level, Purse, Bank, Fairy Souls,
+  Skills (mit Durchschnitt), Catacombs + Klassen, Slayer – pro Profil umschaltbar. Braucht deinen eigenen
+  **Hypixel API key** (`/cs gui` → Settings; von developer.hypixel.net). Ohne Inventare und ohne Networth.
+  **Einzige Netzwerk-Ausnahme der Mod** (vom Nutzer genehmigt): `net/HypixelApi.java` fragt nur
+  `api.hypixel.net` (mit deinem Key) und `api.mojang.com` (Name → UUID) ab, nur bei `/pv`; nie Session, Token oder
+  Account-Dateien. Das Audit (`tools/audit.sh`) erlaubt Netzwerkcode nur in dieser Datei und prüft die Hosts.
+- **NPCs** (`features/NpcWaypoints`, Daten: NEU-Repo, MIT): 538 NPCs mit Insel und Position. In der Item-Liste
+  (Suche z. B. „npc“, „Elle“); Klick oder `/cs npc <Name>` setzt einen Wegpunkt (Box, Tracer, Name, Entfernung;
+  verschwindet in 4 Blöcken Nähe; `/cs npc clear`). „NPC labels“ (General) schreibt Namen über NPCs der Insel.
+- **Item-Tooltips** jetzt mit der vollständigen Lore aus dem NEU-Repo (5.356 Items, Fähigkeiten inklusive).
+- **Crimson Isle** (`features/crimson/CrimsonQuests`, Daten: SkyHanni-Repo, MIT): HUD mit den heutigen
+  Faction Quests (Dailies) aus der Tab-Liste, erledigte grün, mit Quest-Art; Wegpunkte zu offenen Quests mit Ort
+  (Minibosse, Dojo, Kuudra-Keys, manche Angelplätze); **Rescue Missions:** `/cs rescue <barb|mage> <S1|S2|A|B|C|D>`
+  zeichnet den Weg zur Geisel, `/cs rescue off` blendet ihn aus.
+- **Kuudra helper** (`features/kuudra/KuudraHelper`): Kuudra-HP (große Magmawürfel), Supply-Kisten (Riesen mit
+  Truhe) mit Box + Tracer zur nächsten, leere Supply-Piles beschriftet, Phasen-Zeiten aus Elles Chat-Zeilen.
+  Entity-Typen und Chat-Zeilen sind Community-Wissen, auf Hypixel noch ungetestet.
+- Lizenzhinweise der gebündelten Daten: `assets/cleansky/THIRD_PARTY_DATA.md`.
+
+## Eigener Wunsch: Pet-HUD, Quiz, Wardrobe, Party-Befehle (teils Korrekturen)
+
+- **Tab-Liste in Anzeige-Reihenfolge** (`util/TabList`): sortiert wie Vanilla (Tab-Reihenfolge, Zuschauer zuletzt,
+  Team, Name). Vorher kam die Liste unsortiert, deshalb las das Pet-HUD z. B. „Guests (0)“.
+- **Pet HUD:** drei Zeilen – „Pet“, „[Lvl N] Name“, XP bis zum nächsten Level (aus den zwei Zeilen unter „Pet:“).
+  Inseln ohne Pet-Widget zeigen das zuletzt bekannte Pet (auch nach Neustart); Chat-Meldungen (Summon, Autopet,
+  Despawn, Level-Up) aktualisieren es dort.
+- **Quiz-Solver (Korrektur):** Antwortdatei wie im Original (Skytils' Liste ist AGPL und wurde daher nicht
+  übernommen); die längste passende Frage gewinnt statt der ersten; bei mehreren
+  Treffern die bestplatzierte Antwort statt der letzten Zeile; Oruos Chat startet den Solver auch ohne erkannten
+  Raum (dann nur Chat-Antwort); unbekannte Fragen werden im Chat gemeldet.
+- **Wardrobe** (*nicht im Original*): Ist das gewählte Set schon angezogen („Equipped“), klickt die Taste nicht
+  (das würde ausziehen) und meldet das; ein Wechsel wird gemeldet. Auch ein Klick per Hand auf das angezogene Set
+  wird ignoriert (Schleichen = trotzdem ausziehen).
+- **Item-Liste:** immer am rechten Bildschirmrand; Hover zeigt einen Tooltip wie beim echten Item (Name, Werte,
+  Edelstein-Slots, Beschreibung, Anforderungen, Seltenheitszeile). Fähigkeiten-Texte stehen nicht in Hypixels
+  öffentlicher Liste und fehlen.
+- **Party commands** (*nicht im Original*, „General“): `/pw`, `/pd`, `/pko`, `/pl`, `/pk|/pt|/pp|/pa|/pi <Name>`
+  → die passenden `/party …`-Befehle, nur wenn du sie tippst.
+
 ## Eigener Wunsch: Item-Liste neben dem Inventar (nicht im Original)
 
 - **Item list** („Inventory“, `features/inventory/ItemList`): alle SkyBlock-Items in einem Raster rechts neben jedem

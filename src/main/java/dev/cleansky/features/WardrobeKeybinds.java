@@ -15,6 +15,11 @@ import java.util.regex.Pattern;
 /**
  * One keypress: send /wardrobe, wait until the menu has loaded, click the chosen armor set, close the menu.
  * Wardrobe slots 1-9 live in menu slots 36-44 (page 1).
+ *
+ * <p>User request (not in the original): if the chosen set is already worn (its button says "Equipped"),
+ * nothing is clicked – clicking it would take the armor off – and a chat line says so; after a real switch a
+ * chat line confirms it. A manual click on the worn set's button in the wardrobe is ignored too (hold sneak to
+ * take it off anyway).
  */
 public final class WardrobeKeybinds {
     private static final Pattern TITLE = Pattern.compile(
@@ -37,6 +42,34 @@ public final class WardrobeKeybinds {
         targetSlot = -1;
         ticksWaiting = 0;
         readyTicks = 0;
+    }
+
+    /** The wardrobe button of a worn set ("Slot 3: Equipped", lime dye). */
+    private static boolean equipped(net.minecraft.world.item.ItemStack stack) {
+        String name = COLOR_CODES.matcher(stack.getHoverName().getString()).replaceAll("");
+        return name.contains("Equipped");
+    }
+
+    private static boolean wardrobe(Screen screen) {
+        return screen != null && TITLE.matcher(COLOR_CODES.matcher(screen.getTitle().getString()).replaceAll("").trim()).matches();
+    }
+
+    /** Manual click in the wardrobe: true = ignore it (it would take off the worn set; sneak overrides). */
+    public static boolean blockEquippedClick(Screen screen, int slotId) {
+        if (!(screen instanceof AbstractContainerScreen<?> c) || !wardrobe(screen) || slotId < FIRST_MENU_SLOT
+                || slotId > FIRST_MENU_SLOT + 8 || slotId >= c.getMenu().slots.size()
+                || dev.cleansky.util.PhysicalKeys.sneak()) {
+            return false;
+        }
+        var stack = c.getMenu().slots.get(slotId).getItem();
+        if (equipped(stack)) {
+            Chat.info("\u00a7eThat set is already equipped. \u00a77Sneak + click to take it off.");
+            return true;
+        }
+        if (COLOR_CODES.matcher(stack.getHoverName().getString()).replaceAll("").contains("Ready")) {
+            Chat.info("\u00a7aSwitched to wardrobe slot \u00a7l" + (slotId - FIRST_MENU_SLOT + 1) + "\u00a7a!");
+        }
+        return false;
     }
 
     private static void tick(Minecraft mc) {
@@ -83,10 +116,16 @@ public final class WardrobeKeybinds {
             return;
         }
 
-        // 3) Click, report, close.
+        // 3) Click, report, close (not if that set is already worn: the click would unequip it).
+        if (equipped(menu.slots.get(targetSlot).getItem())) {
+            Chat.info("\u00a7eWardrobe slot \u00a7l" + (targetSlot - FIRST_MENU_SLOT + 1) + "\u00a7e is already equipped.");
+            container.onClose();
+            reset();
+            return;
+        }
         if (mc.gameMode != null) {
             mc.gameMode.handleContainerInput(menu.containerId, targetSlot, 0, ContainerInput.PICKUP, mc.player);
-            Chat.info("\u00a7aEquipping wardrobe slot \u00a7l" + (targetSlot - FIRST_MENU_SLOT + 1) + "\u00a7a!");
+            Chat.info("\u00a7aSwitched to wardrobe slot \u00a7l" + (targetSlot - FIRST_MENU_SLOT + 1) + "\u00a7a!");
         }
         container.onClose();
         reset();
