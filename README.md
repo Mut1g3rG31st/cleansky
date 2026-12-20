@@ -280,6 +280,85 @@ Vereinfachung gegenüber dem Original: Der Timer steht fest oben mittig, nicht p
   boss`-Spielers in der Nähe auftaucht, oder (eigener Schalter) ein Slayer-Miniboss in der Nähe spawnt.
   Eigenes Banner statt Vanilla-Titel. **Nicht im Original** – auf Wunsch des Nutzers ergänzt.
 
+## Eigener Wunsch: Item-Liste neben dem Inventar (nicht im Original)
+
+- **Item list** („Inventory“, `features/inventory/ItemList`): alle SkyBlock-Items in einem Raster rechts neben jedem
+  Inventar/jeder Truhe, darunter eine Suchleiste (wie die Item-Liste von NEU). Gesucht wird in Name, Item-ID, Kategorie
+  und Seltenheit (alle Wörter müssen passen); Treffer im offenen Inventar werden zusätzlich hervorgehoben. Mausrad oder
+  Pfeile blättern, Hover zeigt Name/Seltenheit/Kategorie/ID, Linksklick schickt `/viewrecipe <ID>` (wie selbst getippt).
+  Nicht neben Terminals.
+- **Daten:** `assets/cleansky/skyblock-items.json` (5.962 Items), einmalig beim Bauen aus Hypixels öffentlicher
+  Item-Liste (Stand 20.12.2026) erzeugt; alte 1.8-Materialien auf 26.2-Items übersetzt, Kopf-Skins übernommen.
+  **Zur Laufzeit wird nichts geladen** – neue Hypixel-Items fehlen, bis die Datei neu erzeugt wird. Neu erzeugen mit
+  `tools/convert-skyblock-items.py` (Anleitung im Kopf der Datei).
+- **Fast Join:** Ist der Schalter aus oder „UI Features Only“ an, meldet `/f7` usw. das jetzt im Chat, statt still
+  nichts zu tun (das Original bleibt still).
+
+## Eigener Wunsch: Nur eigene Minibosse, alle Räume, kräftigere Darstellung (nicht im Original)
+
+- **Only my minibosses** („Slayer“, standardmäßig an) + **Miniboss spawn range** (12 Blöcke): Minibosse spawnen dort,
+  wo der getötete Mob war. Ein Miniboss zählt als deiner, wenn er beim ersten Sehen so nah bei dir ist; nur diese
+  bekommen ESP, Tracer und Alarm. Das ist eine Schätzung, keine echte Besitzer-Erkennung.
+- **Alle versteckten Räume:** Kartenfelder, deren Chunk beim ersten Scan noch leer war, wurden bisher dauerhaft verworfen.
+  Jetzt werden sie alle 4 Ticks erneut versucht, bis der Raum erkannt ist (nur innerhalb der Floor-Größe).
+- **Render opacity** („General“, 50–400 %, Standard 200 %): Faktor für alle ESP-Boxen, Umrisse und Linien; Umrisse
+  werden dabei etwas dicker. **Hidden room brightness** („Dungeon Map“, Standard 85 %, vorher fest 70 %).
+
+## Eigener Wunsch: Terminals, Devices, Slot Binds, Köpfe, Größen (teils nicht im Original)
+
+- **Custom terminal GUI + Terminal size** („Terminals“): wie im Original (`JynTerminalGui`, „Terminal Size“ 1–3)
+  ersetzt eine eigene Rasteransicht das Terminal-Fenster, 100–300 % (`terminals/TerminalGui`). Vereinfacht:
+  eigenes Aussehen, keine Klickvorhersage. Klicks schicken denselben Klick wie das normale Fenster (Mittelklick,
+  Rubix links/rechts).
+- **Block wrong clicks** (*nicht im Original*): Klicks auf Terminal-Slots außerhalb der Lösung werden ignoriert
+  (Click in Order: nur die nächste Zahl; Melody: nur der aktuelle Knopf). **Schleichen hält = trotzdem klicken.**
+- **Terminal locations** (*nicht im Original*): F7 P3 – Box und Beschriftung mit Entfernung auf „Inactive Terminal“,
+  inaktiven Devices und „Not Activated“-Hebeln, durch Wände. Gefunden über die Rüstungsständer-Namen, keine festen Koordinaten.
+- **Device-Solver** (*nicht im Original*, `features/dungeons/F7Devices`):
+  - **Arrow Align:** Weg vom grünen zum roten Wollblock über die Rahmen (BFS); jeder Rahmen zeigt die noch nötigen
+    Rechtsklicks, eigene Klicks werden vorausgezählt. „Block wrong clicks“ ignoriert Klicks auf fertige Rahmen (Schleichen = trotzdem).
+  - **Sharp Shooter:** der zu treffende Smaragdblock wird grün umrandet.
+  - Simon Says hat schon einen eigenen Solver. Koordinaten und Pfeil-Richtungen stammen aus Community-Wissen; der
+    letzte Rahmen am Ziel wird nicht geprüft.
+- **Slot binds** (*nicht im Original*, `features/inventory/SlotBinds`): im Inventar Taste „Slot bind“ über einem
+  Inventar-Slot, dann über einem Hotbar-Slot; Shift-Klick auf einen der beiden tauscht sie (ein Klick = ein Tausch,
+  wie Hover + Zahlentaste). Wird bei „UI Features Only“ gesperrt.
+- **Spielerköpfe auf der Karte** (*nicht im Original*): geladene Spieler als Skin-Gesicht, gedreht nach Blickrichtung;
+  du mit grünem Rahmen. Nicht geladene Spieler bleiben weiße Punkte.
+- **HUD-Größe** (*nicht im Original*): im HUD-Editor (`/cs huds`) per Mausrad über einem HUD 30–300 %, auch für die Karte
+  (zusätzlich zu „Map Scale“). Rechtsklick setzt Position und Größe zurück.
+
+## Eigener Wunsch: Inventar, Dungeon-Extras, Karte, HUDs, Aliase (nicht im Original)
+
+Alles in diesem Abschnitt ist **nicht im Original** und auf Wunsch des Nutzers ergänzt.
+
+- **Inventar** (Kategorie „Inventory“, `features/inventory/`):
+  - **Rarity background:** farbiges Feld hinter Items nach SkyBlock-Seltenheit (aus der letzten Lore-Zeile).
+  - **Item numbers:** Verzauberungsstufe auf Büchern, Pet-Level, Minion-Tier, „Tier N“ in der Slot-Ecke.
+  - **Item search:** Suchfeld oben über jedem Inventar/jeder Truhe; Name und Lore werden durchsucht, andere
+    Slots abgedunkelt, Treffer grün umrandet. Solange das Feld aktiv ist, gehen Tasten nur ins Feld.
+  - **Slot lock:** `/cs lock <1-9>` oder Taste „Lock hotbar slot“ (gehaltener Slot). Gesperrte Hotbar-Slots
+    lassen sich nicht mit Q droppen und in Menüs nicht verschieben (roter Rahmen).
+  - **Neue Mixins (jetzt sechzehn):** `AbstractContainerScreenMixin` – zeichnet vor/nach jedem Slot und bricht
+    nur eigene Klicks auf gesperrte Slots ab; `LocalPlayerDropMixin` – bricht Q-Drop für gesperrte Slots ab.
+    Beide lesen nur Items, senden nichts.
+- **Dungeons:**
+  - **Score HUD** (`DungeonScore`): geschätzter Score (S/S+) nach der öffentlichen Hypixel-Formel aus Tab-Liste
+    und Sidebar, Secrets gefunden/noch nötig, Crypts, Tode, fehlgeschlagene Puzzles, Mimic. Zeitabzug und Paul
+    sind dem Client unbekannt (Speed als 100 angenommen) – eine Schätzung.
+  - **Spirit Leap overlay** (`LeapOverlay`): Köpfe im Leap-Menü in Klassenfarbe mit Buchstabe, Tote grau.
+  - **Blood room timer** (`BloodTimer`): von der ersten Watcher-Zeile bis „You have proven yourself“.
+- **Dungeon-Karte:**
+  - **Room names:** Raumname und Secrets „gefunden/gesamt“ (gefunden aus der Actionbar, solange man im Raum steht)
+    auf jedem Raum. Text **weiß, solange nicht gecleart, grün sobald gecleart**, rot bei Fehlschlag, grau bei
+    versteckten Räumen.
+  - **Show all hidden rooms:** alle in der Welt gescannten Räume, auch unerkundete (abgedunkelt).
+  - **Secrets needed under map:** unter der Karte, wie viele Secrets noch fehlen.
+- **General:** **Pet HUD** (aktives Pet aus Tab-Liste bzw. Chat) und **Ping / TPS HUD** (TPS aus den
+  Tick-Pings von Hypixel, `util/ServerTicks.tps()`). Beide verschiebbar über `/cs huds`.
+- **Kommando-Aliase** (`features/CommandAliases`): `/cs alias add is warp island` → `/is` schickt `/warp island`.
+  Schreibt nur das erste Wort eines selbst eingegebenen Befehls um (Fabric `MODIFY_COMMAND`), sendet nichts von selbst.
+
 ## Eigener Wunsch: Suche und Effekte ausblenden (nicht im Original)
 
 - **Suchleiste im GUI** (`gui/CleanSkyScreen`, oben rechts, wie die Config-Suche von SkyHanni): beim Tippen
@@ -493,9 +572,9 @@ Beide in der neuen GUI-Kategorie „Fishing“, beide ⚠ UAYOR, beide standardm
   klickt mit dem Takt des Originals: erster Klick nach 400 ms, dann alle 180–250 ms in zufälliger
   Reihenfolge; Melody einen Tick nach dem Ausrichten. Geklickt wird mit Mittelklick, bei Rubix ab drei
   Schritten mit Rechtsklick.
-  *Vereinfacht:* Das Original ersetzt das Fenster durch eine eigene, skalierbare Terminal-Oberfläche und
-  sagt Klick-Ergebnisse voraus. CleanSky zeichnet über das normale Fenster, blockiert keine Fehlklicks,
-  und die Automatik wartet vor jedem weiteren Klick auf die Slot-Aktualisierung vom Server.
+  Wie im Original gibt es eine eigene, skalierbare Terminal-Oberfläche („Custom terminal GUI“, „Terminal size“).
+  *Vereinfacht:* keine Vorhersage von Klick-Ergebnissen; die Automatik wartet vor jedem weiteren Klick auf die
+  Slot-Aktualisierung vom Server. Fehlklicks blockieren ist ein eigener Wunsch (siehe oben).
 - **Auto Sell (Dungeons)** (UAYOR): Im Menü „Trades“ oder „Booster Cookie“ startet bzw. stoppt ein
   Button über dem Menü das Verkaufen; `/cs autosell` öffnet `/trades` und startet sofort. Passende
   Inventar-Items werden einzeln per Shift-Klick verkauft, 6 Ticks Abstand, jeweils mit Warten auf die

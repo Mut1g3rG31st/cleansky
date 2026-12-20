@@ -17,7 +17,9 @@
     "LocalPlayerPickMixin",
     "AvatarRendererScaleMixin",
     "ParticleEngineMixin",
-    "EffectsInInventoryMixin"
+    "EffectsInInventoryMixin",
+    "AbstractContainerScreenMixin",
+    "LocalPlayerDropMixin"
   ],
   "injectors": {
     "defaultRequire": 1

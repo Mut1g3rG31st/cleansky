@@ -14,6 +14,8 @@ import java.util.function.BooleanSupplier;
  * Fast Join (port of the reference mod's FastJoin): /f1../f7, /m1../m7 and /t1../t5 (also /F5, /f 5,
  * …) send "/joininstance &lt;ID&gt;", which opens Hypixel's join menu for that floor or Kuudra tier.
  * A 1:1 replacement for typing the command, so no UAYOR badge.
+ * If the matching toggle is off (default, like the original) or "UI Features Only" is on, a chat line says so
+ * instead of silently doing nothing (the original stays silent).
  */
 public final class FastJoin {
     private static final String[] DUNGEON = {"CATACOMBS_FLOOR_ONE", "CATACOMBS_FLOOR_TWO", "CATACOMBS_FLOOR_THREE",
@@ -40,6 +42,8 @@ public final class FastJoin {
                 d.register(ClientCommands.literal(p + i).executes(c -> {
                     if (enabled.getAsBoolean()) {
                         join(id);
+                    } else {
+                        off(prefix);
                     }
                     return 1;
                 }));
@@ -47,12 +51,24 @@ public final class FastJoin {
             d.register(ClientCommands.literal(p).then(ClientCommands.argument("number", IntegerArgumentType.integer(1, ids.length))
                     .executes(c -> {
                         if (!enabled.getAsBoolean()) {
-                            return 0;
+                            off(prefix);
+                            return 1;
                         }
                         join(ids[IntegerArgumentType.getInteger(c, "number") - 1]);
                         return 1;
                     })));
         }
+    }
+
+    private static void off(String prefix) {
+        String which = switch (prefix) {
+            case "f" -> "Enable Fast Join: Catacombs (/f)";
+            case "m" -> "Enable Fast Join: Master Mode (/m)";
+            default -> "Enable Fast Join: Kuudra (/t)";
+        };
+        dev.cleansky.Chat.info(dev.cleansky.Settings.uiOnly()
+                ? "\u00a7cFast Join is locked: \"UI Features Only\" is on (/cs gui > Settings)."
+                : "\u00a7cFast Join is off. \u00a77Turn on \u00a7f\"" + which + "\"\u00a77 in /cs gui > Dungeons.");
     }
 
     private static void join(String instanceId) {

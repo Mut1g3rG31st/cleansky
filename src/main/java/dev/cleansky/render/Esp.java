@@ -35,14 +35,23 @@ public final class Esp {
     public static void box(WorldRender.Frame f, AABB box, float r, float g, float b, float fillAlpha, float outlineAlpha,
                            boolean throughWalls, float outlineThickness, boolean exactBounds) {
         Vec3 cam = f.cameraPos();
+        float k = opacity();
+        float fa = Math.min(0.85F, fillAlpha * k);
+        float oa = outlineAlpha > 0 ? Math.min(1F, Math.max(outlineAlpha * k, 0.9F)) : 0F;
+        float thick = outlineThickness * Math.max(1F, (k + 1F) / 2F);
         f.collector().submitCustomGeometry(f.poseStack(), CleanSkyRenderTypes.esp(throughWalls), (pose, c) -> {
-            if (fillAlpha > 0) {
-                filled(c, pose, cam, box, r, g, b, fillAlpha, exactBounds);
+            if (fa > 0) {
+                filled(c, pose, cam, box, r, g, b, fa, exactBounds);
             }
-            if (outlineAlpha > 0) {
-                outline(c, pose, cam, box, r, g, b, outlineAlpha, outlineThickness, exactBounds);
+            if (oa > 0) {
+                outline(c, pose, cam, box, r, g, b, oa, thick, exactBounds);
             }
         });
+    }
+
+    /** "Render opacity" (General): factor for all ESP fills/outlines (user request, not in the original). */
+    static float opacity() {
+        return Math.max(50, Math.min(400, dev.cleansky.Config.get().renderOpacity)) / 100F;
     }
 
     /** A straight line as a thin camera-facing ribbon (original's renderLine, default width 0.05). */
@@ -50,7 +59,7 @@ public final class Esp {
                             float thickness, boolean throughWalls) {
         Vec3 cam = f.cameraPos();
         f.collector().submitCustomGeometry(f.poseStack(), CleanSkyRenderTypes.esp(throughWalls),
-                (pose, c) -> ribbon(c, pose, start.subtract(cam), end.subtract(cam), r, g, b, a, thickness));
+                (pose, c) -> ribbon(c, pose, start.subtract(cam), end.subtract(cam), r, g, b, Math.min(1F, a * opacity()), thickness));
     }
 
     /**

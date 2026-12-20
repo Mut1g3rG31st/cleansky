@@ -27,6 +27,10 @@ import java.util.Map;
  * optional tracer on slayer minibosses. A named armor stand within 64 blocks whose name contains a
  * miniboss name marks the nearest living mob within 3 blocks of it (same matching as SlayerESP);
  * rescanned every 5 ticks, drawn up to 64 blocks. SkyBlock only. Read-only, purely visual.
+ *
+ * <p>"Only my minibosses": slayer minibosses spawn where the killed mob was, so a miniboss counts as yours
+ * when it is within "Miniboss spawn range" of you the first time it is seen; only those get ESP, tracer and
+ * alert. Minibosses that were already there when you walked up stay hidden. A guess, not exact ownership.
  */
 public final class SlayerMinibossESP {
     private static final List<String> MINIBOSSES = List.of(
@@ -43,6 +47,8 @@ public final class SlayerMinibossESP {
     private static final double RANGE = 64;
 
     private static List<LivingEntity> tracked = List.of();
+    /** entity id -> spawned near you (decided once, at first sight) */
+    private static final Map<Integer, Boolean> mine = new java.util.HashMap<>();
     /** Minibosses already announced (entity ids, per world). */
     private static final java.util.Set<Integer> announced = new java.util.HashSet<>();
     private static ClientLevel trackedWorld;
@@ -89,6 +95,7 @@ public final class SlayerMinibossESP {
         }
         if (trackedWorld != world) {
             announced.clear();
+            mine.clear();
         }
         trackedWorld = world;
         Vec3 pos = player.position();
@@ -117,13 +124,22 @@ public final class SlayerMinibossESP {
             }
             if (closest != null) {
                 found.put(closest.getId(), closest);
-                if (announced.add(closest.getId())) {
+                final LivingEntity c = closest;
+                boolean own = mine.computeIfAbsent(c.getId(),
+                        k -> c.distanceTo(player) <= Config.get().slayerMinibossOwnRange);
+                if ((own || !Config.get().slayerMinibossOnlyMine) && announced.add(closest.getId())) {
                     String shown = MINIBOSSES.stream().filter(name::contains).findFirst().orElse("Miniboss");
                     SlayerAlerts.minibossSpawned(capitalize(shown));
                 }
             }
         }
         tracked = new ArrayList<>(found.values());
+        mine.keySet().retainAll(found.keySet());
+    }
+
+    /** ESP/tracer/alert for this miniboss? (all, or only the ones that spawned near you) */
+    private static boolean shown(LivingEntity mob) {
+        return !Config.get().slayerMinibossOnlyMine || mine.getOrDefault(mob.getId(), false);
     }
 
     private static String capitalize(String s) {
@@ -150,7 +166,7 @@ public final class SlayerMinibossESP {
         Vec3 origin = frame.cameraPos().add(camera.getNearPlane(1.0F).getPointOnPlane(0.0F, 0.0F).normalize().scale(0.25));
         float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         for (LivingEntity mob : tracked) {
-            if (!mob.isAlive() || mob.distanceTo(player) > RANGE) {
+            if (!mob.isAlive() || mob.distanceTo(player) > RANGE || !shown(mob)) {
                 continue;
             }
             AABB box = Esp.interpolatedBox(mob, pt);

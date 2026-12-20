@@ -224,6 +224,35 @@ public final class Config {
     public int dungeonMapY = 4;
     public boolean dungeonMapRenderCheckmark = true;
     public boolean dungeonMapRenderHiddenRooms = false;
+    public boolean dungeonMapRoomNames = true;
+    public boolean dungeonMapShowAllRooms = true;
+    public boolean dungeonMapSecretsFooter = true;
+    public boolean dungeonScoreHud = true;
+    public boolean leapOverlay = true;
+    public boolean bloodTimer = true;
+    public boolean rarityBackground = true;
+    public boolean itemNumbers = true;
+    public boolean inventorySearch = true;
+    public boolean itemList = true;
+    public boolean slayerMinibossOnlyMine = true;
+    public int slayerMinibossOwnRange = 12;
+    public int renderOpacity = 200;
+    public int dungeonMapHiddenBrightness = 85;
+    public java.util.Map<String, Integer> hudScales = new java.util.HashMap<>();
+    public java.util.Map<Integer, Integer> slotBinds = new java.util.HashMap<>();
+    public boolean slotBindsEnabled = true;
+    public boolean terminalCustomGui = true;
+    public int terminalSize = 150;
+    public boolean terminalBlockWrongClicks = true;
+    public boolean terminalWaypoints = true;
+    public boolean arrowAlignSolver = true;
+    public boolean arrowAlignBlockWrong = true;
+    public boolean sharpShooterSolver = true;
+    public boolean dungeonMapPlayerHeads = true;
+    public java.util.List<Integer> lockedSlots = new java.util.ArrayList<>();
+    public boolean petHud = true;
+    public boolean pingTpsHud = false;
+    public java.util.Map<String, String> commandAliases = new java.util.LinkedHashMap<>();
     public String dungeonMapBorderColor = "#00FF00";
     public String autoSellExtraItems = "";
     public String autoSellDisabledDefaults = "";
@@ -311,6 +340,18 @@ public final class Config {
         }
         if (instance.hidePlayersWhitelist == null) {
             instance.hidePlayersWhitelist = "";
+        }
+        if (instance.hudScales == null) {
+            instance.hudScales = new java.util.HashMap<>();
+        }
+        if (instance.slotBinds == null) {
+            instance.slotBinds = new java.util.HashMap<>();
+        }
+        if (instance.lockedSlots == null) {
+            instance.lockedSlots = new java.util.ArrayList<>();
+        }
+        if (instance.commandAliases == null) {
+            instance.commandAliases = new java.util.LinkedHashMap<>();
         }
         if (instance.particlesCustom == null) {
             instance.particlesCustom = "";

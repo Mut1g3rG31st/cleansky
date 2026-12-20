@@ -39,8 +39,15 @@ import java.util.Set;
  *
  * <p>Simplifications: drawn with plain rectangles at a fixed, configurable position (X/Y settings
  * instead of the movable overlay); player markers are dots (yours green, others white) instead of heads
- * and arrows; room names and secret counts are not drawn; the map is read from slot 9 every 5 ticks
- * instead of from the map packet.
+ * and arrows; the map is read from slot 9 every 5 ticks instead of from the map packet.
+ *
+ * <p>User request, <b>not in the original</b>: "Room names" writes each room's name and its secrets
+ * ("found/total", found read from the action bar while you stand in the room) onto the map; the text is white
+ * while the room isn't cleared and turns green once it is (white or green checkmark), red when failed, grey
+ * for hidden rooms. "Show all hidden rooms" draws every room scanned in the world, even unexplored ones.
+ * Below the map: how many secrets are still needed (from {@code DungeonScore}).
+ * "Player heads": loaded players are drawn as their skin's face, turned by where they look, at their exact
+ * position; map markers without a loaded player stay white dots.
  */
 public final class DungeonMap {
     static final class Room {
@@ -51,7 +58,10 @@ public final class DungeonMap {
         boolean seen;
         boolean explored;
         String checkmark = "NONE";
+        int found = -1;
     }
+
+    private static final java.util.regex.Pattern ACTION_SECRETS = java.util.regex.Pattern.compile("(\\d+)/(\\d+) Secrets");
 
     static final class Door {
         final int cx;
@@ -81,7 +91,36 @@ public final class DungeonMap {
 
     public static void init() {
         ClientTickEvents.END_CLIENT_TICK.register(DungeonMap::onTick);
+        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            if (overlay) {
+                onActionBar(message.getString());
+            }
+        });
         dev.cleansky.gui.MovableHud.register("dungeon_map", "Dungeon Map", (gw, gh) -> { int s = Math.max(6, (int) Math.round(10 * Config.get().dungeonMapScale / 100.0)) * 6 + 6; return new int[] {Config.get().dungeonMapX - 2, Config.get().dungeonMapY - 2, s, s}; }, (dx, dy) -> { Config.get().dungeonMapX = Math.max(0, Config.get().dungeonMapX + dx); Config.get().dungeonMapY = Math.max(0, Config.get().dungeonMapY + dy); }, (ctx, delta) -> render(ctx));
+    }
+
+    /** "3/7 Secrets" in the action bar belongs to the room you're standing in. */
+    private static void onActionBar(String text) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || !ScoreboardUtil.inDungeon()) {
+            return;
+        }
+        java.util.regex.Matcher m = ACTION_SECRETS.matcher(text.replaceAll("\u00a7.", ""));
+        if (!m.find()) {
+            return;
+        }
+        int gx = (int) Math.floor((mc.player.getX() + 200) / 32.0);
+        int gz = (int) Math.floor((mc.player.getZ() + 200) / 32.0);
+        if (gx < 0 || gx > 5 || gz < 0 || gz > 5) {
+            return;
+        }
+        Room r = rooms[gz * 6 + gx];
+        if (r != null) {
+            r.found = Math.max(r.found, Integer.parseInt(m.group(1)));
+            if (r.secrets <= 0) {
+                r.secrets = Integer.parseInt(m.group(2));
+            }
+        }
     }
 
     private static int key(int cx, int cz) {
@@ -155,6 +194,9 @@ public final class DungeonMap {
     // ---- world scan (DungeonScanner.scan) ----
 
     private static void scan() {
+        if (tick % 4 != 0) {
+            return;
+        }
         foundEntrance--;
         availablePos.removeIf(DungeonMap::scanPos);
     }
@@ -167,16 +209,21 @@ public final class DungeonMap {
         if (!world.hasChunk(x >> 4, z >> 4)) {
             return false;
         }
+        int[] dims = floorDims();
+        boolean inside = dims != null && cx / 2 < dims[0] && cz / 2 < dims[1];
         int roof = DungeonRooms.roofHeight(world, x, z);
         boolean isDoor = ((cx & 1) ^ (cz & 1)) == 1;
         if (isDoor) {
             if (roof != 0 && roof < 85) {
                 doors.putIfAbsent(key(cx, cz), new Door(cx, cz));
+                return true;
             }
-            return true;
+            // roof 0 = empty column, chunk data may still be coming: retry later (unless outside this floor)
+            return roof != 0 || !inside;
         }
         if (roof <= 0) {
-            return true;
+            // not scanned yet / chunk still empty: keep the tile and try again later instead of dropping it
+            return !inside;
         }
         Room room = new Room();
         DungeonRooms.Info info = DungeonRooms.lookup(world, x, z);
@@ -542,12 +589,12 @@ public final class DungeonMap {
     }
 
     private static boolean visible(Room r) {
-        return r != null && (r.seen || r.explored || Config.get().dungeonMapRenderHiddenRooms);
+        return r != null && (r.seen || r.explored || Config.get().dungeonMapRenderHiddenRooms || Config.get().dungeonMapShowAllRooms);
     }
 
     private static int color(Room r) {
         int c = roomColor(r.type);
-        return 0xFF000000 | (r.explored ? c : darken(c, 0.7));
+        return 0xFF000000 | (r.explored ? c : darken(c, Math.max(30, Math.min(100, Config.get().dungeonMapHiddenBrightness)) / 100.0));
     }
 
     private static void render(GuiGraphicsExtractor g) {
@@ -628,7 +675,9 @@ public final class DungeonMap {
                 g.fill(x, z, x + doorW, z + gapW, c);
             }
         }
-        if (Config.get().dungeonMapRenderCheckmark) {
+        if (Config.get().dungeonMapRoomNames) {
+            drawRoomLabels(g, mc, ox, oy, cell, roomW);
+        } else if (Config.get().dungeonMapRenderCheckmark) {
             Set<Room> drawn = new java.util.HashSet<>();
             for (Room r : rooms) {
                 if (!visible(r) || !drawn.add(r)) {
@@ -657,16 +706,134 @@ public final class DungeonMap {
         // players: map decorations white, yourself green (exact world position)
         double selfU = (mc.player.getX() + 200) / 32.0;
         double selfV = (mc.player.getZ() + 200) / 32.0;
+        boolean heads = Config.get().dungeonMapPlayerHeads && mc.level != null;
+        List<net.minecraft.client.player.AbstractClientPlayer> loaded = new ArrayList<>();
+        if (heads) {
+            for (var p : mc.level.players()) {
+                if (p != mc.player && p.getUUID().version() == 4 && !p.isSpectator()) {
+                    loaded.add(p);
+                }
+            }
+        }
         for (double[] m : markers) {
             if (Math.abs(m[0] - selfU + 0.0) < 0.25 && Math.abs(m[1] - selfV) < 0.25) {
+                continue;
+            }
+            boolean covered = false;
+            for (var p : loaded) {
+                if (Math.abs((p.getX() + 200) / 32.0 - m[0]) < 0.35 && Math.abs((p.getZ() + 200) / 32.0 - m[1]) < 0.35) {
+                    covered = true;
+                    break;
+                }
+            }
+            if (covered) {
                 continue;
             }
             int px = ox + (int) Math.round(m[0] * cell);
             int pz = oy + (int) Math.round(m[1] * cell);
             g.fill(px - 2, pz - 2, px + 2, pz + 2, 0xFFFFFFFF);
         }
+        int headSize = Math.max(6, (int) Math.round(cell * 0.5));
+        for (var p : loaded) {
+            double u = (p.getX() + 200) / 32.0;
+            double v = (p.getZ() + 200) / 32.0;
+            if (u < 0 || v < 0 || u > dims[0] || v > dims[1]) {
+                continue;
+            }
+            drawHead(g, mc, p, ox + (float) (u * cell), oy + (float) (v * cell), headSize, 0xFF000000);
+        }
         int sx = ox + (int) Math.round(selfU * cell);
         int sz = oy + (int) Math.round(selfV * cell);
-        g.fill(sx - 2, sz - 2, sx + 2, sz + 2, 0xFF55FF55);
+        if (heads) {
+            drawHead(g, mc, mc.player, ox + (float) (selfU * cell), oy + (float) (selfV * cell), headSize, 0xFF55FF55);
+        } else {
+            g.fill(sx - 2, sz - 2, sx + 2, sz + 2, 0xFF55FF55);
+        }
+        if (Config.get().dungeonMapSecretsFooter) {
+            String need = dev.cleansky.features.dungeons.DungeonScore.secretsNeededText();
+            String footer = need == null ? "\u00a77Secrets needed: \u00a7f?"
+                    : need.equals("done") ? "\u00a77Secrets needed: \u00a7a\u2714 enough" : "\u00a77Secrets needed: \u00a7e" + need;
+            g.fill(x0 - border, y0 + h + border, x0 + w + border, y0 + h + border + 11, 0xC0000000);
+            g.text(mc.font, footer, x0 + w / 2 - mc.font.width(footer) / 2, y0 + h + border + 2, 0xFFFFFFFF);
+        }
+    }
+
+    /** A player's face, turned by their yaw, with a 1 px frame (green for you). */
+    private static void drawHead(GuiGraphicsExtractor g, Minecraft mc, net.minecraft.client.player.AbstractClientPlayer p,
+                                 float x, float y, int size, int frame) {
+        if (mc.getConnection() == null) {
+            return;
+        }
+        var info = mc.getConnection().getPlayerInfo(p.getUUID());
+        if (info == null) {
+            return;
+        }
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().rotate((float) Math.toRadians(p.getYRot() + 180f));
+        g.fill(-size / 2 - 1, -size / 2 - 1, size / 2 + 1 + size % 2, size / 2 + 1 + size % 2, frame);
+        net.minecraft.client.gui.components.PlayerFaceExtractor.extractRenderState(g, info.getSkin(), -size / 2, -size / 2, size);
+        g.pose().popMatrix();
+    }
+
+    /** Room name + secrets per room, white until cleared, then green (red = failed, grey = hidden). */
+    private static void drawRoomLabels(GuiGraphicsExtractor g, Minecraft mc, int ox, int oy, int cell, int roomW) {
+        Set<Room> drawn = new java.util.HashSet<>();
+        float s = Math.max(0.4f, Math.min(1f, cell / 30f));
+        for (Room r : rooms) {
+            if (!visible(r) || !drawn.add(r) || r.tiles.isEmpty()) {
+                continue;
+            }
+            int col = switch (r.checkmark) {
+                case "WHITE", "GREEN" -> 0xFF55FF55;
+                case "FAILED" -> 0xFFFF5555;
+                default -> r.seen || r.explored ? 0xFFFFFFFF : 0xFFAAAAAA;
+            };
+            boolean cleared = r.checkmark.equals("WHITE") || r.checkmark.equals("GREEN");
+            List<String> lines = new ArrayList<>();
+            String name = r.name != null ? r.name : switch (r.type) {
+                case "entrance" -> "Entrance";
+                case "blood" -> "Blood";
+                case "fairy" -> "Fairy";
+                case "trap" -> "Trap";
+                case "puzzle" -> "Puzzle";
+                default -> "?";
+            };
+            int minX = 6;
+            int maxX = -1;
+            double cxSum = 0;
+            double czSum = 0;
+            for (int t : r.tiles) {
+                cxSum += t % 6;
+                czSum += t / 6;
+                minX = Math.min(minX, t % 6);
+                maxX = Math.max(maxX, t % 6);
+            }
+            int maxW = (int) (((maxX - minX) * cell + roomW) / s) - 2;
+            for (String word : name.split(" ")) {
+                if (!lines.isEmpty() && mc.font.width(lines.get(lines.size() - 1) + " " + word) <= maxW) {
+                    lines.set(lines.size() - 1, lines.get(lines.size() - 1) + " " + word);
+                } else {
+                    lines.add(word);
+                }
+            }
+            if (r.secrets > 0) {
+                lines.add((r.found >= r.secrets ? "\u00a7a" : "") + Math.max(0, r.found) + "/" + r.secrets + (cleared ? " \u2714" : ""));
+            } else if (cleared) {
+                lines.add("\u2714");
+            }
+            float mx = ox + (float) (cxSum / r.tiles.size() * cell + roomW / 2.0);
+            float mz = oy + (float) (czSum / r.tiles.size() * cell + roomW / 2.0);
+            int lh = mc.font.lineHeight;
+            g.pose().pushMatrix();
+            g.pose().translate(mx, mz);
+            g.pose().scale(s, s);
+            int y = -lines.size() * lh / 2;
+            for (String line : lines) {
+                g.text(mc.font, line, -mc.font.width(line) / 2, y, col);
+                y += lh;
+            }
+            g.pose().popMatrix();
+        }
     }
 }

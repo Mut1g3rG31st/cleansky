@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * Drag CleanSky HUDs around (see {@link MovableHud}). Left-drag a box to move it, right-click to reset it,
- * Esc or "Done" saves. Every HUD is shown as a box with its name, also when it isn't active right now.
+ * mouse wheel to resize it (30–300 %), Esc or "Done" saves. Every HUD is shown as a box with its name, also when it isn't active right now.
  */
 public final class HudEditorScreen extends Screen {
     private final Screen parent;
@@ -54,9 +54,10 @@ public final class HudEditorScreen extends Screen {
             boolean hot = e == hover;
             g.fill(b[0], b[1], b[0] + b[2], b[1] + b[3], hot ? 0x6057C94B : 0x40FFFFFF);
             Jooon26Outline.draw(g, b[0], b[1], b[2], b[3], hot ? Theme.ACCENT : 0xA0FFFFFF);
-            g.text(this.font, e.name(), b[0] + 2, b[1] + 2, 0xFFFFFFFF);
+            float s = MovableHud.scale(e.id());
+            g.text(this.font, e.name() + (s != 1f ? " \u00a77" + Math.round(s * 100) + "%" : ""), b[0] + 2, b[1] + 2, 0xFFFFFFFF);
         }
-        String help = "Drag to move \u00b7 Right-click: reset \u00b7 Esc: done";
+        String help = "Drag to move \u00b7 Mouse wheel: size \u00b7 Right-click: reset \u00b7 Esc: done";
         g.text(this.font, help, this.width / 2 - this.font.width(help) / 2, 6, Theme.TEXT_MUTED);
         super.extractRenderState(g, mouseX, mouseY, delta);
     }
@@ -84,6 +85,17 @@ public final class HudEditorScreen extends Screen {
         lastX = event.x();
         lastY = event.y();
         return true;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        MovableHud.Entry e = at(mouseX, mouseY);
+        if (e != null && scrollY != 0) {
+            MovableHud.rescale(e, scrollY > 0 ? 10 : -10);
+            Config.save();
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     @Override

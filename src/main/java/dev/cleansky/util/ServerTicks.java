@@ -19,6 +19,28 @@ public final class ServerTicks {
         }
     }
 
+    private static final long[] sampleTicks = new long[6];
+    private static final long[] sampleTimes = new long[6];
+    private static int sampleIndex;
+    private static long lastSample;
+
+    /** Server TPS over the last ~5 s (from the ping count), or -1 if no pings arrive. */
+    public static double tps() {
+        long nowMs = System.currentTimeMillis();
+        if (nowMs - lastSample >= 1000) {
+            lastSample = nowMs;
+            sampleIndex = (sampleIndex + 1) % sampleTicks.length;
+            sampleTicks[sampleIndex] = ticks;
+            sampleTimes[sampleIndex] = nowMs;
+        }
+        int oldest = (sampleIndex + 1) % sampleTicks.length;
+        if (!available() || sampleTimes[oldest] == 0) {
+            return -1;
+        }
+        double seconds = (sampleTimes[sampleIndex] - sampleTimes[oldest]) / 1000.0;
+        return seconds <= 0 ? -1 : Math.min(20, (sampleTicks[sampleIndex] - sampleTicks[oldest]) / seconds);
+    }
+
     public static long now() {
         return ticks;
     }

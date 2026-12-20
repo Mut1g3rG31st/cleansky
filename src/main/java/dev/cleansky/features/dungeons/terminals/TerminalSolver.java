@@ -31,12 +31,14 @@ import java.util.concurrent.ThreadLocalRandom;
  * the original's timing (first click after 400 ms, then 180–250 ms apart, random pick order, Melody one
  * tick after alignment) and the same mouse buttons (middle click, right-click for 3+ Rubix steps).
  *
- * <p>Simplification: the original replaces the window with its own scalable terminal GUI ("Terminal
- * Size") and predicts click results; CleanSky draws over the normal window, does not block wrong
- * clicks, and the automation waits for the server's slot update before the next click.
+ * <p>Like the original, "Custom terminal GUI" replaces the window with an own scalable grid ("Terminal size",
+ * 100–300 %, {@link TerminalGui}); otherwise the solution is drawn over the normal window.
+ * "Block wrong clicks" (user request, <b>not in the original</b>) ignores clicks on slots that aren't part of
+ * the solution (order terminals: only the next number; Melody: only the current button); hold sneak to click
+ * anyway. Simplification: no click prediction; the automation waits for the server's slot update.
  */
 public final class TerminalSolver {
-    private static final class Session {
+    static final class Session {
         final AbstractContainerScreen<?> screen;
         final TerminalLogic.Match match;
         final long openedAt = System.currentTimeMillis();
@@ -62,7 +64,7 @@ public final class TerminalSolver {
         }
     }
 
-    private static Session session;
+    static Session session;
     private static long gameTick;
 
     private TerminalSolver() {}
@@ -91,7 +93,23 @@ public final class TerminalSolver {
             if (session == null || session.screen != container) {
                 session = new Session(container, match);
             }
-            ScreenEvents.afterExtract(screen).register((s, g, mx, my, delta) -> render(g, container));
+            ScreenEvents.afterExtract(screen).register((s, g, mx, my, delta) -> {
+                if (customGui(container)) {
+                    TerminalGui.render(g, session, mx, my);
+                } else {
+                    render(g, container);
+                }
+            });
+            net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> {
+                if (!customGui(container)) {
+                    return true;
+                }
+                Integer slot = TerminalGui.slotAt(session, event.x(), event.y());
+                if (slot != null && !blockWrongClick(container, slot)) {
+                    manualClick(mc, session, slot, event.button());
+                }
+                return false;
+            });
         });
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             gameTick++;
@@ -105,6 +123,55 @@ public final class TerminalSolver {
                 }
             }
         });
+    }
+
+    /** True while the custom terminal GUI replaces this window. */
+    static boolean customGui(AbstractContainerScreen<?> screen) {
+        Session s = session;
+        return s != null && s.screen == screen && Config.get().terminalSolverEnabled && Config.get().terminalCustomGui
+                && typeEnabled(s.match.type());
+    }
+
+    /** A terminal window (by title), whether or not the solver is on. */
+    public static boolean isTerminal(net.minecraft.client.gui.screens.Screen screen) {
+        return screen != null && TerminalLogic.detect(screen.getTitle().getString()) != null;
+    }
+
+    public static boolean customGuiActive(net.minecraft.client.gui.screens.Screen screen) {
+        return screen instanceof AbstractContainerScreen<?> c && customGui(c);
+    }
+
+    /** "Block wrong clicks": true = ignore this click on {@code slot} (sneak overrides). */
+    public static boolean blockWrongClick(net.minecraft.client.gui.screens.Screen screen, int slot) {
+        Session s = session;
+        if (s == null || s.screen != screen || !Config.get().terminalSolverEnabled || !Config.get().terminalBlockWrongClicks
+                || !typeEnabled(s.match.type()) || dev.cleansky.util.PhysicalKeys.sneak()) {
+            return false;
+        }
+        if (slot < 0 || slot >= containerRows(s.screen) * 9) {
+            return false;
+        }
+        return switch (s.match.type()) {
+            case NUMBERS -> s.solution.isEmpty() || s.solution.get(0) != slot;
+            case MELODY -> s.melody == null || s.melody.buttonSlot() == null || s.melody.buttonSlot() != slot;
+            default -> !s.solution.contains(slot);
+        };
+    }
+
+    /** A click in the custom GUI: the same click the normal window would send (Rubix keeps left/right). */
+    private static void manualClick(Minecraft mc, Session s, int slot, int mouseButton) {
+        if (mc.player == null || mc.gameMode == null) {
+            return;
+        }
+        if (s.match.type() == TerminalLogic.Type.RUBIX) {
+            mc.gameMode.handleContainerInput(s.screen.getMenu().containerId, slot, mouseButton == 1 ? 1 : 0, ContainerInput.PICKUP, mc.player);
+        } else {
+            mc.gameMode.handleContainerInput(s.screen.getMenu().containerId, slot, 2, ContainerInput.CLONE, mc.player);
+        }
+    }
+
+    static int rows(Session s) {
+        return containerRows(s.screen);
     }
 
     private static int containerRows(AbstractContainerScreen<?> screen) {

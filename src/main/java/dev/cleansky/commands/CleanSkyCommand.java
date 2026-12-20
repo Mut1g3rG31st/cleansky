@@ -42,6 +42,24 @@ public final class CleanSkyCommand {
                 .then(ClientCommands.literal("gui").executes(ctx -> run(GuiOpener::request)))
                 .then(ClientCommands.literal("huds").executes(ctx -> run(GuiOpener::requestHudEditor)))
                 .then(ClientCommands.literal("ping").executes(ctx -> run(CleanSkyCommand::ping)))
+                .then(ClientCommands.literal("lock")
+                        .executes(ctx -> run(dev.cleansky.features.inventory.ContainerOverlays::listLocks))
+                        .then(ClientCommands.argument("slot", IntegerArgumentType.integer(1, 9))
+                                .executes(ctx -> run(() -> dev.cleansky.features.inventory.ContainerOverlays
+                                        .toggleLock(IntegerArgumentType.getInteger(ctx, "slot"))))))
+                .then(ClientCommands.literal("alias")
+                        .executes(ctx -> run(dev.cleansky.features.CommandAliases::list))
+                        .then(ClientCommands.literal("list").executes(ctx -> run(dev.cleansky.features.CommandAliases::list)))
+                        .then(ClientCommands.literal("add")
+                                .then(ClientCommands.argument("alias", StringArgumentType.word())
+                                        .then(ClientCommands.argument("command", StringArgumentType.greedyString())
+                                                .executes(ctx -> run(() -> dev.cleansky.features.CommandAliases.add(
+                                                        StringArgumentType.getString(ctx, "alias"),
+                                                        StringArgumentType.getString(ctx, "command")))))))
+                        .then(ClientCommands.literal("remove")
+                                .then(ClientCommands.argument("alias", StringArgumentType.word())
+                                        .executes(ctx -> run(() -> dev.cleansky.features.CommandAliases.remove(
+                                                StringArgumentType.getString(ctx, "alias")))))))
                 .then(ClientCommands.literal("terminalsim").executes(ctx -> run(dev.cleansky.features.dungeons.terminals.TerminalSimulatorScreen::request)))
                 .then(ClientCommands.literal("autosell").executes(ctx -> run(dev.cleansky.features.dungeons.autosell.DungeonAutoSell::startFromCommand)))
                 .then(ClientCommands.literal("fullbright").executes(ctx -> run(() -> {
@@ -245,7 +263,7 @@ public final class CleanSkyCommand {
     }
 
     private static void help() {
-        Chat.info("\u00a77Commands: \u00a7a/cs gui\u00a77, \u00a7a/cs huds\u00a77, \u00a7a/cs ping\u00a77, \u00a7a/cs autosell\u00a77, \u00a7a/cs terminalsim\u00a77, \u00a7a/cs fullbright\u00a77, \u00a7a/cs pets\u00a77, "
+        Chat.info("\u00a77Commands: \u00a7a/cs gui\u00a77, \u00a7a/cs huds\u00a77, \u00a7a/cs ping\u00a77, \u00a7a/cs lock <1-9>\u00a77, \u00a7a/cs alias [add <alias> <command> | remove <alias> | list]\u00a77, \u00a7a/cs autosell\u00a77, \u00a7a/cs terminalsim\u00a77, \u00a7a/cs fullbright\u00a77, \u00a7a/cs pets\u00a77, "
                 + "\u00a7a/cs wardrobe\u00a77, \u00a7a/cs delay <ticks>\u00a77, \u00a7a/cs bz ...\u00a77, "
                 + "\u00a7a/cs jerryopener\u00a77, \u00a7a/cs rotate <yaw> <pitch> [step] [deadzone]\u00a77, \u00a7a/cs pack vanilla|hypixel\u00a77, "
                 + "\u00a7a/cs highlight [x y z | list | clear | pos1 | pos2 | area | color <#hex> | label <text>]\u00a77, "

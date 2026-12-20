@@ -18,6 +18,9 @@ import java.util.List;
  *
  * The editor needs to know where a HUD normally is: {@link Rect} returns its usual position and an
  * approximate size {x, y, w, h} for the current GUI size.
+ *
+ * <p>Size (user request, not in the original): the mouse wheel over a box in the editor scales that HUD
+ * (30–300 %, {@code Config.hudScales}); it's drawn scaled around the top-left corner of its box.
  */
 public final class MovableHud {
     @FunctionalInterface
@@ -36,7 +39,7 @@ public final class MovableHud {
             return mover == null;
         }
 
-        /** Current box including the offset. */
+        /** Current box including the offset and scale. */
         public int[] box(int gw, int gh) {
             int[] r = rect.get(gw, gh).clone();
             if (usesOffset()) {
@@ -44,6 +47,9 @@ public final class MovableHud {
                 r[0] += o[0];
                 r[1] += o[1];
             }
+            float s = scale(id);
+            r[2] = Math.round(r[2] * s);
+            r[3] = Math.round(r[3] * s);
             return r;
         }
     }
@@ -57,12 +63,19 @@ public final class MovableHud {
         ENTRIES.add(new Entry(id, name, rect, null));
         HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("cleansky", id), (ctx, delta) -> {
             int[] o = offset(id);
-            if (o[0] == 0 && o[1] == 0) {
+            float s = scale(id);
+            if (o[0] == 0 && o[1] == 0 && s == 1f) {
                 element.extractRenderState(ctx, delta);
                 return;
             }
             ctx.pose().pushMatrix();
             ctx.pose().translate(o[0], o[1]);
+            if (s != 1f) {
+                int[] r = rect.get(ctx.guiWidth(), ctx.guiHeight());
+                ctx.pose().translate(r[0], r[1]);
+                ctx.pose().scale(s, s);
+                ctx.pose().translate(-r[0], -r[1]);
+            }
             try {
                 element.extractRenderState(ctx, delta);
             } finally {
@@ -74,7 +87,42 @@ public final class MovableHud {
     /** Registers a HUD that positions itself from its own X/Y settings; dragging moves those. */
     public static void register(String id, String name, Rect rect, Mover mover, HudElement element) {
         ENTRIES.add(new Entry(id, name, rect, mover));
-        HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("cleansky", id), element);
+        HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("cleansky", id), (ctx, delta) -> {
+            float s = scale(id);
+            if (s == 1f) {
+                element.extractRenderState(ctx, delta);
+                return;
+            }
+            int[] r = rect.get(ctx.guiWidth(), ctx.guiHeight());
+            ctx.pose().pushMatrix();
+            ctx.pose().translate(r[0], r[1]);
+            ctx.pose().scale(s, s);
+            ctx.pose().translate(-r[0], -r[1]);
+            try {
+                element.extractRenderState(ctx, delta);
+            } finally {
+                ctx.pose().popMatrix();
+            }
+        });
+    }
+
+    /** HUD size factor (1 = 100 %). */
+    public static float scale(String id) {
+        Integer p = Config.get().hudScales == null ? null : Config.get().hudScales.get(id);
+        return p == null ? 1f : Math.max(30, Math.min(300, p)) / 100f;
+    }
+
+    static void rescale(Entry e, int stepPercent) {
+        Config cfg = Config.get();
+        if (cfg.hudScales == null) {
+            cfg.hudScales = new HashMap<>();
+        }
+        int next = Math.max(30, Math.min(300, Math.round(scale(e.id()) * 100) + stepPercent));
+        if (next == 100) {
+            cfg.hudScales.remove(e.id());
+        } else {
+            cfg.hudScales.put(e.id(), next);
+        }
     }
 
     public static List<Entry> entries() {
@@ -108,6 +156,9 @@ public final class MovableHud {
 
     /** Back to the default position (only for offset HUDs; X/Y HUDs keep their settings). */
     static void reset(Entry e) {
+        if (Config.get().hudScales != null) {
+            Config.get().hudScales.remove(e.id());
+        }
         if (e.usesOffset()) {
             offsets().remove(e.id());
         }

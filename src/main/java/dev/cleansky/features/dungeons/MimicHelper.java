@@ -88,6 +88,11 @@ public final class MimicHelper {
         }
     }
 
+    /** True once the Mimic of this run died (for the score estimate). */
+    public static boolean killed() {
+        return killed;
+    }
+
     private static boolean noArmor(Zombie z) {
         return z.getItemBySlot(EquipmentSlot.HEAD).isEmpty() && z.getItemBySlot(EquipmentSlot.CHEST).isEmpty()
                 && z.getItemBySlot(EquipmentSlot.LEGS).isEmpty() && z.getItemBySlot(EquipmentSlot.FEET).isEmpty();

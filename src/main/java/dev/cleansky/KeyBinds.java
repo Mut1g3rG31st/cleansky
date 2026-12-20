@@ -19,6 +19,22 @@ public final class KeyBinds {
             CATEGORY,
             99);
 
+    /** Locks/unlocks the held hotbar slot (Slot lock). Unbound by default. */
+    public static final KeyMapping LOCK_SLOT = new KeyMapping(
+            "key." + CleanSkyClient.MOD_ID + ".lock_slot",
+            InputConstants.Type.KEYSYM,
+            InputConstants.UNKNOWN.getValue(),
+            CATEGORY,
+            150);
+
+    /** Slot binds: press over an inventory slot, then a hotbar slot (only in the inventory). Unbound by default. */
+    public static final KeyMapping SLOT_BIND = new KeyMapping(
+            "key." + CleanSkyClient.MOD_ID + ".slot_bind",
+            InputConstants.Type.KEYSYM,
+            InputConstants.UNKNOWN.getValue(),
+            CATEGORY,
+            151);
+
     /** Toggles the Jerry Box Opener. J by default, like the reference mod. */
     public static final KeyMapping JERRY_BOX_OPENER = new KeyMapping(
             "key." + CleanSkyClient.MOD_ID + ".jerry_box_opener",
@@ -90,6 +106,8 @@ public final class KeyBinds {
         KeyMappingHelper.registerKeyMapping(AUTO_FISHING);
         KeyMappingHelper.registerKeyMapping(STRIDERSURFER_MACRO);
         KeyMappingHelper.registerKeyMapping(BEACH_BALLER);
+        KeyMappingHelper.registerKeyMapping(LOCK_SLOT);
+        KeyMappingHelper.registerKeyMapping(SLOT_BIND);
         for (KeyMapping mapping : WARDROBE) {
             KeyMappingHelper.registerKeyMapping(mapping);
         }

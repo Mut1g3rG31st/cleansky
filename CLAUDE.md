@@ -26,7 +26,7 @@ XOR-kodierte Integer-Arrays, `getSessionId` per Reflection, Port 6969.
   „Unzulässige Vorwärtsreferenz“. Solche Felder vor dem Lambda deklarieren.
 - **Mixins sind erlaubt** (auch dort, wo das Original sie nutzt, um originalgetreuer zu sein), aber
   **nie schädlich**: kein Senden von Daten, kein Zugriff auf Session/Token/Account-Dateien, nichts, was
-  das Sicherheits-Audit verletzt. Aktuell vierzehn: `mixin/EffectsInInventoryMixin` (rein optisch: Effektliste im Inventar aus), `mixin/ParticleEngineMixin` (rein optisch: Partikel-Filter), `mixin/AvatarRendererScaleMixin` (rein optisch: skaliert nur das eigene Spielermodell), `mixin/LocalPlayerPickMixin` (engt nur den Filter des eigenen Fadenkreuz-Picks ein, Slayer Focus), `mixin/EntityRendererMixin` (rein optisch: blendet Mobs für Slayer Focus aus), `mixin/WaterBoardClockMixin` (liest nur die Ping-ID für Water-Board-Timer und `util/ServerTicks`, z. B. Fire Freeze/Terracotta), `mixin/ClientPacketListenerMixin` (nur lesend: Sound → Wither Shield/Secret Waypoints/Dance Room; Slot- und Zeit-Pakete → Melody; Teleport-Paket → Teleport Maze),
+  das Sicherheits-Audit verletzt. Aktuell sechzehn: `mixin/AbstractContainerScreenMixin` (zeichnet pro Slot Seltenheit/Zahlen/Suche/Leap-Klassen/Slot-Bind-Marken, blockiert eigene Klicks auf gesperrte Slots und falsche Terminal-Slots, macht Shift-Klick auf gebundenen Slot zum Hotbar-Tausch, blendet Vanilla-Tooltips über der Terminal-GUI aus), `mixin/LocalPlayerDropMixin` (Q-Drop bei gesperrtem Slot aus), `mixin/EffectsInInventoryMixin` (rein optisch: Effektliste im Inventar aus), `mixin/ParticleEngineMixin` (rein optisch: Partikel-Filter), `mixin/AvatarRendererScaleMixin` (rein optisch: skaliert nur das eigene Spielermodell), `mixin/LocalPlayerPickMixin` (engt nur den Filter des eigenen Fadenkreuz-Picks ein, Slayer Focus), `mixin/EntityRendererMixin` (rein optisch: blendet Mobs für Slayer Focus aus), `mixin/WaterBoardClockMixin` (liest nur die Ping-ID für Water-Board-Timer und `util/ServerTicks`, z. B. Fire Freeze/Terracotta), `mixin/ClientPacketListenerMixin` (nur lesend: Sound → Wither Shield/Secret Waypoints/Dance Room; Slot- und Zeit-Pakete → Melody; Teleport-Paket → Teleport Maze),
   `mixin/SoundManagerMixin` (lesen nur Sound-ID/Lautstärke/Tonhöhe) und sechs rein optische `Skyblock*Mixin`
   für den Skyblock Pack Disabler (der Paket-Mixin liest nur URL/ID, bricht nichts ab, antwortet nicht).
   Neue Mixins im README benennen.
@@ -64,6 +64,9 @@ XOR-kodierte Integer-Arrays, `getSessionId` per Reflection, Port 6969.
 - `util/AutomationPauseHud` – Pause per echter Schleichtaste + Panel (Rift, später Fishing). Physische Taste: `InputConstants.getKey(key.saveString())` + GLFW, keine Reflection.
 - `render/WorldText` – Welt-Text über `LevelRenderEvents.COLLECT_SUBMITS` + `submitNodeCollector().order(1).submitText(...)` (vom Compiler bestätigt).
 - Skin-Erkennung ohne Base-64-Code: Muster vorab berechnen (siehe BloodCampHelper, `blood-camp-skin-patterns.json`).
+- `util/PhysicalKeys.sneak()` – echte Schleichtaste auch in offenen Screens (GLFW, keine Reflection).
+- `gui/MovableHud.scale(id)` – HUD-Größe per Mausrad im HUD-Editor (`Config.hudScales`).
+- `util/TabList` – Tab-Liste als bereinigte Zeilen (`lines()`, `find(Pattern)`).
 - `util/ScoreboardUtil.inDungeon()` – „The Catacombs“ in der Sidebar (wie Original `Utils.inDungeon`).
 
 ## Bestätigte 26.2-API (aus Original oder vom Compiler des Nutzers)

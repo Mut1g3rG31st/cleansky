@@ -55,6 +55,7 @@ public final class Settings {
      */
     private static final java.util.Set<String> NON_UI_TOGGLES = java.util.Set.of(
             "Pet keybinds",
+            "Slot binds",
             "Loadout keybinds",
             "Close loadout menu after equip",
             "Auto-close secret chests",
@@ -161,6 +162,9 @@ public final class Settings {
                 "Switches to third person while a Hyperion is in your hand and back to first person when you "
                         + "put it away. F5 still works while holding it. Not in the original.", false,
                 () -> cfg.hyperionThirdPerson, v -> cfg.hyperionThirdPerson = v));
+        register("General", new IntValue("Render opacity",
+                "How strong all ESP boxes, outlines and lines are drawn (100 % = as before). Not in the original.", false,
+                () -> cfg.renderOpacity, v -> cfg.renderOpacity = v, 50, 400, 25, "%"));
         register("General", new Toggle("Hide effects in inventory",
                 "Removes the potion effect list next to the inventory (effects still work). Not in the original.", false,
                 () -> cfg.hideInventoryEffects, v -> cfg.hideInventoryEffects = v));
@@ -419,6 +423,12 @@ public final class Settings {
                 "Boxes slayer minibosses (e.g. Revenant Champion, Mutant Tarantula, Sven Alpha, Voidcrazed Maniac, "
                         + "Burningsoul Demon) through walls. Not in the original.", false,
                 () -> cfg.slayerMinibossESPEnabled, v -> cfg.slayerMinibossESPEnabled = v));
+        register("Slayer", new Toggle("Only my minibosses",
+                "ESP, tracer and alert only for minibosses that spawned near you (within the spawn range). Not in the original.", false,
+                () -> cfg.slayerMinibossOnlyMine, v -> cfg.slayerMinibossOnlyMine = v));
+        register("Slayer", new IntValue("Miniboss spawn range",
+                "A miniboss first seen this close to you counts as yours.", false,
+                () -> cfg.slayerMinibossOwnRange, v -> cfg.slayerMinibossOwnRange = v, 4, 32, 2, "blocks"));
         register("Slayer", new Toggle("Miniboss Tracer",
                 "Draws a line from your crosshair to every slayer miniboss. Not in the original.", false,
                 () -> cfg.slayerMinibossTracer, v -> cfg.slayerMinibossTracer = v));
@@ -705,6 +715,26 @@ public final class Settings {
         register("Terminals", new Toggle("Solver: Click the button on time",
                 "Use the CleanSky solver for this terminal (off = vanilla).", false,
                 () -> cfg.terminalMelodyEnabled, v -> cfg.terminalMelodyEnabled = v));
+        register("Terminals", new Toggle("Custom terminal GUI",
+                "Replaces the terminal window with an own scalable grid (like the original's Jyn Terminal GUI).", false,
+                () -> cfg.terminalCustomGui, v -> cfg.terminalCustomGui = v));
+        register("Terminals", new IntValue("Terminal size", "Size of the custom terminal GUI (original: Terminal Size 1-3).", false,
+                () -> cfg.terminalSize, v -> cfg.terminalSize = v, 100, 300, 10, "%"));
+        register("Terminals", new Toggle("Block wrong clicks",
+                "Ignores clicks on terminal slots that aren't part of the solution; hold sneak to click anyway. Not in the original.", false,
+                () -> cfg.terminalBlockWrongClicks, v -> cfg.terminalBlockWrongClicks = v));
+        register("Terminals", new Toggle("Terminal locations",
+                "F7 P3: boxes and labels on inactive terminals, devices and levers, through walls. Not in the original.", false,
+                () -> cfg.terminalWaypoints, v -> cfg.terminalWaypoints = v));
+        register("Terminals", new Toggle("Device: Arrow Align solver",
+                "Shows how many right-clicks each arrow frame still needs. Not in the original.", false,
+                () -> cfg.arrowAlignSolver, v -> cfg.arrowAlignSolver = v));
+        register("Terminals", new Toggle("Device: Arrow Align block wrong clicks",
+                "Ignores clicks on frames that are already right; sneak to click anyway. Not in the original.", false,
+                () -> cfg.arrowAlignBlockWrong, v -> cfg.arrowAlignBlockWrong = v));
+        register("Terminals", new Toggle("Device: Sharp Shooter solver",
+                "Boxes the emerald block to shoot in the 3x3 target. Not in the original.", false,
+                () -> cfg.sharpShooterSolver, v -> cfg.sharpShooterSolver = v));
         register("Terminals", new Toggle("Automatic Terminals",
                 "Automatically completes terminals for you! Requires Terminal Solvers to be enabled.", true,
                 () -> cfg.automaticTerminals, v -> cfg.automaticTerminals = v));
@@ -725,6 +755,44 @@ public final class Settings {
         register("Dungeons", new Text("Auto Sell: disabled defaults",
                 "Comma-separated default entries not to sell, e.g. enchanted bone, carpet.", false,
                 () -> cfg.autoSellDisabledDefaults, v -> cfg.autoSellDisabledDefaults = v, 256, v -> true));
+        register("Dungeons", new Toggle("Score HUD",
+                "Estimated score (S/S+), secrets found and still needed, crypts, deaths, Mimic. Not in the original.", false,
+                () -> cfg.dungeonScoreHud, v -> cfg.dungeonScoreHud = v));
+        register("Dungeons", new Toggle("Spirit Leap overlay",
+                "Colours the heads in the Spirit Leap menu by class and shows the class letter. Not in the original.", false,
+                () -> cfg.leapOverlay, v -> cfg.leapOverlay = v));
+        register("Dungeons", new Toggle("Blood room timer",
+                "Times the blood room from The Watcher's first line until it's done. Not in the original.", false,
+                () -> cfg.bloodTimer, v -> cfg.bloodTimer = v));
+        register("Inventory", new Toggle("Rarity background",
+                "Coloured square behind items by SkyBlock rarity. Not in the original.", false,
+                () -> cfg.rarityBackground, v -> cfg.rarityBackground = v));
+        register("Inventory", new Toggle("Item numbers",
+                "Enchant level on books, pet level, minion tier in the slot corner. Not in the original.", false,
+                () -> cfg.itemNumbers, v -> cfg.itemNumbers = v));
+        register("Inventory", new Toggle("Item list",
+                "All SkyBlock items next to your inventory, with a search bar below (like NEU). Click = view recipe. Not in the original.", false,
+                () -> cfg.itemList, v -> cfg.itemList = v));
+        register("Inventory", new Toggle("Item search",
+                "Search field above inventories and chests; other slots are dimmed. Not in the original.", false,
+                () -> cfg.inventorySearch, v -> cfg.inventorySearch = v));
+        register("Inventory", new Toggle("Slot binds",
+                "In your inventory: \"Slot bind\" key over an inventory slot, then over a hotbar slot; shift-click swaps them. Not in the original.", false,
+                () -> cfg.slotBindsEnabled, v -> cfg.slotBindsEnabled = v));
+        register("Inventory", new Action("Clear slot binds", "Removes all slot binds.", false, () -> {
+            cfg.slotBinds.clear();
+            Config.save();
+            dev.cleansky.Chat.info("\u00a77All slot binds removed.");
+        }));
+        register("Inventory", new Action("List locked hotbar slots",
+                "Lock with /cs lock <1-9> or the \"Lock hotbar slot\" key: no Q-drop, can't be moved. Not in the original.", false,
+                dev.cleansky.features.inventory.ContainerOverlays::listLocks));
+        register("General", new Toggle("Pet HUD",
+                "Shows your active pet and its level. Not in the original.", false,
+                () -> cfg.petHud, v -> cfg.petHud = v));
+        register("General", new Toggle("Ping / TPS HUD",
+                "Shows your ping and the server TPS permanently. Not in the original.", false,
+                () -> cfg.pingTpsHud, v -> cfg.pingTpsHud = v));
         register("Dungeon Map", new Toggle("Enable Dungeon Map",
                 "Shows a map of the dungeon with room types, doors, checkmarks and players.", false,
                 () -> cfg.dungeonMapEnabled, v -> cfg.dungeonMapEnabled = v));
@@ -740,6 +808,21 @@ public final class Settings {
         register("Dungeon Map", new Toggle("Render Hidden Rooms",
                 "Also shows rooms that were scanned in the world but are not on the map yet (darkened).", false,
                 () -> cfg.dungeonMapRenderHiddenRooms, v -> cfg.dungeonMapRenderHiddenRooms = v));
+        register("Dungeon Map", new IntValue("Hidden room brightness",
+                "How bright not-yet-explored rooms are drawn (original: 70 %). Not in the original.", false,
+                () -> cfg.dungeonMapHiddenBrightness, v -> cfg.dungeonMapHiddenBrightness = v, 30, 100, 5, "%"));
+        register("Dungeon Map", new Toggle("Player heads",
+                "Draws players as their skin's face, turned by where they look. Not in the original.", false,
+                () -> cfg.dungeonMapPlayerHeads, v -> cfg.dungeonMapPlayerHeads = v));
+        register("Dungeon Map", new Toggle("Room names",
+                "Writes room names and secrets (found/total) on the map: white = not cleared, green = cleared, red = failed. Not in the original.", false,
+                () -> cfg.dungeonMapRoomNames, v -> cfg.dungeonMapRoomNames = v));
+        register("Dungeon Map", new Toggle("Show all hidden rooms",
+                "Shows every room scanned in the world, also unexplored ones (darkened, grey name). Not in the original.", false,
+                () -> cfg.dungeonMapShowAllRooms, v -> cfg.dungeonMapShowAllRooms = v));
+        register("Dungeon Map", new Toggle("Secrets needed under map",
+                "Shows below the map how many secrets are still needed for full score. Not in the original.", false,
+                () -> cfg.dungeonMapSecretsFooter, v -> cfg.dungeonMapSecretsFooter = v));
         register("Dungeon Map", new Text("Dungeon Map Border Color", "Hex colour, e.g. #00FF00.", false,
                 () -> cfg.dungeonMapBorderColor, v -> cfg.dungeonMapBorderColor = v, 7, EspColor::valid));
         register("Fishing", new Toggle("Auto Fishing",
