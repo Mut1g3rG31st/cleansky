@@ -75,8 +75,9 @@ final class ItemData {
                 }
                 String id = tag.getCompoundOrEmpty("ExtraAttributes").getStringOr("id", "");
                 String name = display.getStringOr("Name", "?");
-                out.add(new PvItem(id, name, lore, stack(id, name, skin, display.getIntOr("color", -1),
-                        Math.max(1, c.getByteOr("Count", (byte) 1)), tag.contains("ench"))));
+                ItemStack st = dev.cleansky.util.ItemTooltips.withTooltip(stack(id, name, skin, display.getIntOr("color", -1),
+                        Math.max(1, c.getByteOr("Count", (byte) 1)), tag.contains("ench")), Component.literal(name), lore);
+                out.add(new PvItem(id, name, lore, st));
             }
         } catch (Exception e) {
             // not readable: show nothing
