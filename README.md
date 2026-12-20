@@ -280,6 +280,41 @@ Vereinfachung gegenüber dem Original: Der Timer steht fest oben mittig, nicht p
   boss`-Spielers in der Nähe auftaucht, oder (eigener Schalter) ein Slayer-Miniboss in der Nähe spawnt.
   Eigenes Banner statt Vanilla-Titel. **Nicht im Original** – auf Wunsch des Nutzers ergänzt.
 
+## Eigener Wunsch: Suche und Effekte ausblenden (nicht im Original)
+
+- **Suchleiste im GUI** (`gui/CleanSkyScreen`, oben rechts, wie die Config-Suche von SkyHanni): beim Tippen
+  zeigt die rechte Seite alle Einstellungen aus allen Kategorien, deren Name, Beschreibung oder Kategorie den
+  Text enthält; die Kategorie steht in der Beschreibungszeile. Ein Klick auf eine Kategorie beendet die Suche.
+- **Hide effects in inventory** („General“, standardmäßig an): die Trank-Effektliste neben dem Inventar wird
+  nicht gezeichnet. **Neuer Mixin (jetzt vierzehn):** `EffectsInInventoryMixin` – bricht nur
+  `EffectsInInventory.extractRenderState` ab; rein optisch.
+- **Hide effect icons on HUD** („General“, standardmäßig aus): die Effekt-Symbole oben rechts, über Fabrics
+  `HudElementRegistry.replaceElement(VanillaHudElements.MOB_EFFECTS)` (kein Mixin). Die Effekte wirken weiter.
+  **Nicht im Original** – auf Wunsch des Nutzers ergänzt.
+
+## Eigener Wunsch: Partikel, Kamera und Dungeon-Extras (nicht im Original)
+
+- **Particle Filter** (`features/ParticleFilter`, Kategorie „Particles“): alle Partikel aus oder einzelne Gruppen
+  (Explosionen, Crits/Sweeps, Damage/Herzen, Rauch/Wolken, Portal/Enchant, Feuerwerk, Wasser/Blasen,
+  Blockbruch) plus eigene Partikel-IDs. **Neuer Mixin (jetzt dreizehn):** `ParticleEngineMixin` – gibt bei
+  `ParticleEngine.createParticle` `null` zurück (wie Vanilla für Partikel ohne Provider) bzw. bricht
+  `ParticleEngine.add` ab (Blockbruch); rein optisch, liest und sendet nichts.
+- **Disable second person** (`features/CameraTweaks`, „General“): F5 überspringt die Frontansicht.
+- **Secret Waypoints: clearer / labels** (in `SecretWaypoints`, „Dungeons“, beide standardmäßig an):
+  durchscheinende Füllung, dickerer Rand und kurzer Strahl; Beschriftung „Chest“ / „Item“ / „Bat“ / „Essence“
+  (bzw. „Etherwarp“) über jedem Secret. Aus = Original-Optik.
+- **Mimic helper** (`features/dungeons/MimicHelper`): Trapped Chests im Umkreis von 20 Blöcken bekommen eine rote
+  Box und „Mimic“; stirbt ein Baby-Zombie ohne Rüstung (der Mimic), Banner + eigene Chatzeile „Mimic killed!“
+  (es wird nichts gesendet) und die Beschriftung wird grün „Mimic killed“.
+- **Terracotta spawn timer (F6/M6)** (`features/dungeons/TerracottaTimer`): erscheint im Sadan-Boss ein
+  Blumentopf, läuft darüber ein Countdown (F6 15 s, M6 12 s – übliche Werte, nicht von Hypixel gelesen).
+- **Livid solver (F5/M5)** (`features/dungeons/LividSolver`): liest die Farbe des Wollblocks bei 5 108 42
+  (übliche Position) und markiert den passenden Livid (Box + Tracer) samt Namen unter dem Fadenkreuz.
+- **Fire Freeze timer (F3/M3)** (`features/dungeons/FireFreezeTimer`): nach „[BOSS] The Professor: Oh? You found
+  my Guardians' one weakness?“ 5 s Countdown, dann „FIRE FREEZE NOW!“ mit Banner. Gezählt in **Server-Ticks**
+  (100) aus den Ping-Paketen (`util/ServerTicks`, über den vorhandenen `WaterBoardClockMixin`), damit Lag den
+  Timer nicht verfälscht; ohne Pings Uhrzeit. **Alles nicht im Original** – auf Wunsch des Nutzers ergänzt.
+
 ## Eigener Wunsch: Implosion damage display (nicht im Original)
 
 - **Implosion damage display** (`features/ImplosionDisplay`, Kategorie „General“, standardmäßig an): blendet

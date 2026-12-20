@@ -161,6 +161,35 @@ public final class Settings {
                 "Switches to third person while a Hyperion is in your hand and back to first person when you "
                         + "put it away. F5 still works while holding it. Not in the original.", false,
                 () -> cfg.hyperionThirdPerson, v -> cfg.hyperionThirdPerson = v));
+        register("General", new Toggle("Hide effects in inventory",
+                "Removes the potion effect list next to the inventory (effects still work). Not in the original.", false,
+                () -> cfg.hideInventoryEffects, v -> cfg.hideInventoryEffects = v));
+        register("General", new Toggle("Hide effect icons on HUD",
+                "Removes the potion effect icons in the top right corner. Not in the original.", false,
+                () -> cfg.hideHudEffects, v -> cfg.hideHudEffects = v));
+        register("General", new Toggle("Disable second person",
+                "F5 skips the front view: only first person and third person from behind. Not in the original.", false,
+                () -> cfg.disableSecondPerson, v -> cfg.disableSecondPerson = v));
+        register("Particles", new Toggle("Disable all particles", "No particles at all (only on your screen). Not in the original.", false,
+                () -> cfg.particlesDisableAll, v -> cfg.particlesDisableAll = v));
+        register("Particles", new Toggle("Explosions", "Hides explosion particles. Not in the original.", false,
+                () -> cfg.particlesExplosion, v -> cfg.particlesExplosion = v));
+        register("Particles", new Toggle("Crits & sweeps", "Hides crit, enchanted-hit and sweep particles. Not in the original.", false,
+                () -> cfg.particlesCrit, v -> cfg.particlesCrit = v));
+        register("Particles", new Toggle("Damage & hearts", "Hides damage indicator and heart particles. Not in the original.", false,
+                () -> cfg.particlesDamage, v -> cfg.particlesDamage = v));
+        register("Particles", new Toggle("Smoke & clouds", "Hides smoke, poof and cloud particles. Not in the original.", false,
+                () -> cfg.particlesSmoke, v -> cfg.particlesSmoke = v));
+        register("Particles", new Toggle("Portal & enchant", "Hides portal, witch and enchant particles. Not in the original.", false,
+                () -> cfg.particlesPortal, v -> cfg.particlesPortal = v));
+        register("Particles", new Toggle("Fireworks", "Hides firework particles. Not in the original.", false,
+                () -> cfg.particlesFirework, v -> cfg.particlesFirework = v));
+        register("Particles", new Toggle("Water & bubbles", "Hides splash, bubble, fishing and rain particles. Not in the original.", false,
+                () -> cfg.particlesWater, v -> cfg.particlesWater = v));
+        register("Particles", new Toggle("Block breaking", "Hides block break/crack particles. Not in the original.", false,
+                () -> cfg.particlesBlockBreak, v -> cfg.particlesBlockBreak = v));
+        register("Particles", new Text("Other particles", "Particle ids to hide, comma separated (e.g. flame, dust, note).", false,
+                () -> cfg.particlesCustom, v -> cfg.particlesCustom = v, 256, v -> true));
         register("General", new Toggle("Implosion damage display",
                 "Hides \"Your Implosion hit X enemies for Y damage.\" from chat and shows the damage under the "
                         + "crosshair instead (adds up quick casts). Not in the original.", false,
@@ -456,6 +485,25 @@ public final class Settings {
                 () -> cfg.secretWaypointCyanColor, v -> cfg.secretWaypointCyanColor = v, 7, EspColor::valid));
         register("Dungeons", new Text("Secret Waypoints: Essence", "Hex colour, e.g. #DC75FF.", false,
                 () -> cfg.secretWaypointPurpleColor, v -> cfg.secretWaypointPurpleColor = v, 7, EspColor::valid));
+        register("Dungeons", new Toggle("Secret Waypoints: clearer",
+                "Translucent fill, thicker outline and a short beam on each secret. Not in the original.", false,
+                () -> cfg.secretWaypointsClearer, v -> cfg.secretWaypointsClearer = v));
+        register("Dungeons", new Toggle("Secret Waypoints: labels",
+                "Writes Chest / Item / Bat / Essence above each secret. Not in the original.", false,
+                () -> cfg.secretWaypointsLabels, v -> cfg.secretWaypointsLabels = v));
+        register("Dungeons", new Toggle("Mimic helper",
+                "Marks trapped chests as \"Mimic\" and shows \"Mimic killed!\" when the Mimic dies. Not in the original.", false,
+                () -> cfg.mimicHelper, v -> cfg.mimicHelper = v));
+        register("Dungeons", new Toggle("Terracotta spawn timer (F6/M6)",
+                "Countdown above each flower pot until its Terracotta respawns (15 s / 12 s). Not in the original.", false,
+                () -> cfg.terracottaTimer, v -> cfg.terracottaTimer = v));
+        register("Dungeons", new Toggle("Livid solver (F5/M5)",
+                "Highlights the real Livid (box + tracer) and names it under the crosshair. Not in the original.", false,
+                () -> cfg.lividSolver, v -> cfg.lividSolver = v));
+        register("Dungeons", new Toggle("Fire Freeze timer (F3/M3)",
+                "5 s countdown after The Professor's weakness line, in server ticks, then FIRE FREEZE NOW. "
+                        + "Not in the original.", false,
+                () -> cfg.fireFreezeTimer, v -> cfg.fireFreezeTimer = v));
         register("Dungeons", new Toggle("Wither Door Highlight",
                 "Highlights unopened Wither and Blood doors in dungeons (green = your team has a key).", false,
                 () -> cfg.witherDoorHighlightEnabled, v -> cfg.witherDoorHighlightEnabled = v));

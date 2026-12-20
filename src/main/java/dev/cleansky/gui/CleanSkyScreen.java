@@ -14,6 +14,8 @@ import java.util.List;
  * Settings screen: category list on the left, that category's settings on the right. Flat, themed look.
  * The panel grows with the window (clamped to a min/max size and always inside the window) and the
  * settings list and the category sidebar scroll row by row with the mouse wheel; only visible rows get widgets.
+ * The search field (top right, like SkyHanni's config search) lists matching settings from every category
+ * (name or description); the category is shown in the description line.
  */
 public final class CleanSkyScreen extends Screen {
     private static final int MIN_W = 360, MAX_W = 560;
@@ -24,6 +26,13 @@ public final class CleanSkyScreen extends Screen {
     private static final int FOOTER_H = 62;        // description (2 lines) + Done button
 
     private record HoverArea(int x, int y, int w, int h, String text) {}
+
+    private record Row(String category, Settings.Setting setting) {}
+
+    /** Search text; static so it survives the rebuilds while typing. */
+    private static String query = "";
+    private boolean needsRebuild;
+    private EditBox searchBox;
 
     private final List<String> categoryNames;
     private final int categoryIndex;
@@ -58,8 +67,34 @@ public final class CleanSkyScreen extends Screen {
         return Math.max(1, (panelH() - CONTENT_TOP - FOOTER_H) / ROW_H);
     }
 
-    private List<Settings.Setting> currentSettings() {
-        return categoryNames.isEmpty() ? List.of() : Settings.categories().get(categoryNames.get(categoryIndex));
+    private boolean searching() {
+        return !query.isBlank();
+    }
+
+    /** The rows on the right: the selected category, or every match of the search. */
+    private List<Row> rows() {
+        List<Row> out = new ArrayList<>();
+        if (categoryNames.isEmpty()) {
+            return out;
+        }
+        if (!searching()) {
+            String cat = categoryNames.get(categoryIndex);
+            for (Settings.Setting s : Settings.categories().get(cat)) {
+                out.add(new Row(cat, s));
+            }
+            return out;
+        }
+        String q = query.trim().toLowerCase(java.util.Locale.ROOT);
+        for (var e : Settings.categories().entrySet()) {
+            for (Settings.Setting s : e.getValue()) {
+                if (s.name().toLowerCase(java.util.Locale.ROOT).contains(q)
+                        || s.description().toLowerCase(java.util.Locale.ROOT).contains(q)
+                        || e.getKey().toLowerCase(java.util.Locale.ROOT).contains(q)) {
+                    out.add(new Row(e.getKey(), s));
+                }
+            }
+        }
+        return out;
     }
 
     private int maxSidebarScroll() {
@@ -67,7 +102,7 @@ public final class CleanSkyScreen extends Screen {
     }
 
     private int maxScroll() {
-        return Math.max(0, currentSettings().size() - visibleRows());
+        return Math.max(0, rows().size() - visibleRows());
     }
 
     private static String hoverText(Settings.Setting setting) {
@@ -94,11 +129,12 @@ public final class CleanSkyScreen extends Screen {
             final int target = i;
             ThemedButton button = ThemedButton.of(left + 10, top + CONTENT_TOP + (i - sidebarScroll) * ROW_H, SIDEBAR_W - 20, 22,
                     categoryNames.get(i), btn -> {
-                        if (target != categoryIndex && this.minecraft != null) {
+                        if ((target != categoryIndex || searching()) && this.minecraft != null) {
+                            query = "";
                             this.minecraft.gui.setScreen(new CleanSkyScreen(target));
                         }
                     });
-            if (i == categoryIndex) {
+            if (i == categoryIndex && !searching()) {
                 button.asToggle(true);
             }
             this.addRenderableWidget(button);
@@ -108,11 +144,13 @@ public final class CleanSkyScreen extends Screen {
         int cx = left + SIDEBAR_W + 12;
         int cw = panelW - SIDEBAR_W - 30;           // leaves room for the scrollbar on the right
         int y = top + CONTENT_TOP;
-        List<Settings.Setting> settings = currentSettings();
+        List<Row> settings = rows();
         int end = Math.min(settings.size(), scroll + visibleRows());
-        for (Settings.Setting setting : settings.subList(scroll, end)) {
+        for (Row row : settings.subList(scroll, end)) {
+            Settings.Setting setting = row.setting();
+            String category = row.category();
+            String where = searching() ? "\u00a78[" + category + "] \u00a77" : "";
             if (setting instanceof Settings.Toggle toggle) {
-                String category = categoryNames.get(categoryIndex);
                 boolean locked = Settings.locked(category, toggle);
                 ThemedButton button = ThemedButton.of(cx, y, cw, 22, toggle.name(), btn -> {
                     if (Settings.locked(category, toggle)) {
@@ -134,7 +172,7 @@ public final class CleanSkyScreen extends Screen {
                 }
                 this.addRenderableWidget(button);
                 hoverAreas.add(new HoverArea(cx, y, cw, 22,
-                        (locked ? "\u00a7cLocked: \"UI Features Only\" is on (Settings). \u00a7r" : "") + hoverText(toggle)));
+                        (locked ? "\u00a7cLocked: \"UI Features Only\" is on (Settings). \u00a7r" : "") + where + hoverText(toggle)));
             } else if (setting instanceof Settings.IntValue value) {
                 ThemedButton label = ThemedButton.of(cx + 26, y, cw - 52, 22, intLabel(value), btn -> {});
                 label.active = false;
@@ -150,7 +188,7 @@ public final class CleanSkyScreen extends Screen {
                     step(value, 1);
                     label.setMessage(Component.literal(intLabel(value)));
                 }));
-                hoverAreas.add(new HoverArea(cx, y, cw, 22, hoverText(value)));
+                hoverAreas.add(new HoverArea(cx, y, cw, 22, where + hoverText(value)));
             } else if (setting instanceof Settings.Text text) {
                 int fieldW = Math.min(90, cw / 2);
                 ThemedButton label = ThemedButton.of(cx, y, cw - fieldW - 4, 22, text.name(), btn -> {});
@@ -169,21 +207,55 @@ public final class CleanSkyScreen extends Screen {
                     }
                 });
                 this.addRenderableWidget(field);
-                hoverAreas.add(new HoverArea(cx, y, cw, 22, hoverText(text)));
+                hoverAreas.add(new HoverArea(cx, y, cw, 22, where + hoverText(text)));
             } else if (setting instanceof Settings.Action action) {
                 ThemedButton button = ThemedButton.of(cx, y, cw, 22, action.name(), btn -> action.run().run());
                 if (action.risky()) {
                     button.risky();
                 }
                 this.addRenderableWidget(button);
-                hoverAreas.add(new HoverArea(cx, y, cw, 22, hoverText(action)));
+                hoverAreas.add(new HoverArea(cx, y, cw, 22, where + hoverText(action)));
             }
             y += ROW_H;
+        }
+
+        if (settings.isEmpty() && searching()) {
+            hoverAreas.add(new HoverArea(cx, top + CONTENT_TOP, cw, 22, "No setting matches \"" + query.trim() + "\"."));
+        }
+
+        // Search field (top right of the panel).
+        int searchW = Math.min(170, panelW - 110);
+        boolean hadFocus = searchBox != null && searchBox.isFocused();
+        searchBox = new EditBox(this.font, left + panelW - searchW - 10, top + 7, searchW, 16, Component.literal("Search"));
+        searchBox.setMaxLength(40);
+        searchBox.setHint(Component.literal("\u00a78Search all settings..."));
+        searchBox.setValue(query);
+        searchBox.setResponder(v -> {
+            if (!v.equals(query)) {
+                query = v;
+                scroll = 0;
+                needsRebuild = true;
+            }
+        });
+        this.addRenderableWidget(searchBox);
+        if (hadFocus || searching()) {
+            this.setFocused(searchBox);
+            searchBox.setFocused(true);
+            searchBox.moveCursorToEnd(false);
         }
 
         // Done button.
         this.addRenderableWidget(ThemedButton.of(this.width / 2 - 55, top + panelH() - 28, 110, 22,
                 "Done", btn -> this.onClose()));
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (needsRebuild) {
+            needsRebuild = false;
+            this.rebuildWidgets();
+        }
     }
 
     @Override
@@ -269,7 +341,7 @@ public final class CleanSkyScreen extends Screen {
         context.fill(divider, top + 28, divider + 1, contentBottom, Theme.SIDEBAR_BG);
 
         // Scrollbar (only when the category has more rows than fit).
-        int total = currentSettings().size();
+        int total = rows().size();
         if (total > visibleRows()) {
             int trackX = left + panelW - 12;
             int trackTop = top + CONTENT_TOP;
@@ -280,7 +352,7 @@ public final class CleanSkyScreen extends Screen {
             context.fill(trackX, thumbY, trackX + 4, thumbY + thumbH, Theme.ACCENT);
         }
 
-        String title = "\u00a7a\u00a7lCleanSky";
+        String title = searching() ? "\u00a7a\u00a7lCleanSky \u00a77\u00bb \u00a7fSearch" : "\u00a7a\u00a7lCleanSky";
         context.text(this.font, title, left + 12, top + 10, Theme.TEXT);
 
         String description = "\u00a78Keys: Options > Controls > CleanSky";

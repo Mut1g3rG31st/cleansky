@@ -17,6 +17,26 @@ public final class Config {
     public boolean fullbright = false;
     /** Third person while holding a Hyperion (user request, not in the original). */
     public boolean hyperionThirdPerson = false;
+    /** Camera / particles / dungeon extras (user requests, not in the original). */
+    public boolean disableSecondPerson = false;
+    public boolean hideInventoryEffects = true;
+    public boolean hideHudEffects = false;
+    public boolean particlesDisableAll = false;
+    public boolean particlesExplosion = false;
+    public boolean particlesCrit = false;
+    public boolean particlesDamage = false;
+    public boolean particlesSmoke = false;
+    public boolean particlesPortal = false;
+    public boolean particlesFirework = false;
+    public boolean particlesWater = false;
+    public boolean particlesBlockBreak = false;
+    public String particlesCustom = "";
+    public boolean secretWaypointsClearer = true;
+    public boolean secretWaypointsLabels = true;
+    public boolean mimicHelper = true;
+    public boolean terracottaTimer = true;
+    public boolean lividSolver = true;
+    public boolean fireFreezeTimer = true;
     /** Own player model size, only on your screen (user request, not in the original). */
     public boolean playerModelEnabled = false;
     /** Other players' model sizes by name (lower case) -> "h,w,l" (user request, not in the original). */
@@ -291,6 +311,9 @@ public final class Config {
         }
         if (instance.hidePlayersWhitelist == null) {
             instance.hidePlayersWhitelist = "";
+        }
+        if (instance.particlesCustom == null) {
+            instance.particlesCustom = "";
         }
         if (instance.chatFilterCustom == null) {
             instance.chatFilterCustom = "";

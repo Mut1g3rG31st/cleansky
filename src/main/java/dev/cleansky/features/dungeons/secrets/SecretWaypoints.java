@@ -109,6 +109,7 @@ public final class SecretWaypoints {
             return InteractionResult.PASS;
         });
         WorldRender.register(SecretWaypoints::render);
+        dev.cleansky.render.WorldText.register(SecretWaypoints::labels);
     }
 
     private static boolean active() {
@@ -389,7 +390,39 @@ public final class SecretWaypoints {
             float b = (rgb & 0xFF) / 255F;
             boolean filled = v.waypoint().filled();
             AABB box = v.waypoint().bounds().move(v.position().x(), v.position().y(), v.position().z());
-            Esp.box(frame, box, r, g, b, filled ? 1F : 0F, filled ? 0F : 1F, throughWalls, 0.03F, true);
+            if (Config.get().secretWaypointsClearer) {
+                // Own addition: translucent fill + thicker outline + a short beam, easier to spot.
+                Esp.box(frame, box, r, g, b, filled ? 0.6F : 0.3F, 1F, throughWalls, 0.06F, true);
+                net.minecraft.world.phys.Vec3 c = box.getCenter();
+                Esp.line(frame, new net.minecraft.world.phys.Vec3(c.x, box.maxY, c.z),
+                        new net.minecraft.world.phys.Vec3(c.x, box.maxY + 6, c.z), r, g, b, 0.8F, 0.08F, throughWalls);
+            } else {
+                Esp.box(frame, box, r, g, b, filled ? 1F : 0F, filled ? 0F : 1F, throughWalls, 0.03F, true);
+            }
         }
+    }
+
+    /** Own addition (user request, not in the original): "Chest" / "Item" / "Bat" / "Essence" above each waypoint. */
+    private static List<dev.cleansky.render.WorldText.Text> labels() {
+        if (!active() || !Config.get().secretWaypointsLabels) {
+            return List.of();
+        }
+        List<dev.cleansky.render.WorldText.Text> out = new java.util.ArrayList<>();
+        for (Visible v : visible) {
+            String label = switch (v.waypoint().palette()) {
+                case GREEN -> "Chest";
+                case BLUE -> "Item";
+                case CYAN -> "Bat";
+                case PURPLE -> "Essence";
+            };
+            if (v.waypoint().type() == Type.ETHERWARP) {
+                label = "Etherwarp";
+            }
+            AABB box = v.waypoint().bounds().move(v.position().x(), v.position().y(), v.position().z());
+            int rgb = EspColor.rgb(configColor(v.waypoint().palette()));
+            out.add(dev.cleansky.render.WorldText.timer(label, box.getCenter().x, box.maxY + 0.6, box.getCenter().z,
+                    1.0F, 0xFF000000 | rgb));
+        }
+        return out;
     }
 }

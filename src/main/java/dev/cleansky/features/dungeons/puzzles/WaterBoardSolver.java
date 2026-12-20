@@ -157,6 +157,7 @@ public final class WaterBoardSolver {
 
     /** From WaterBoardClockMixin: one server tick passed (Hypixel pings every tick). */
     public static void onServerPing(int id) {
+        dev.cleansky.util.ServerTicks.onPing(id);
         Minecraft mc = Minecraft.getInstance();
         if (mc.isSameThread() && id != 0 && progressWorld != null && progressWorld == mc.level
                 && Config.get().waterBoardSolver && ScoreboardUtil.inDungeon() && !DungeonState.inBoss()) {

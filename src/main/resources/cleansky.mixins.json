@@ -15,7 +15,9 @@
     "WaterBoardClockMixin",
     "EntityRendererMixin",
     "LocalPlayerPickMixin",
-    "AvatarRendererScaleMixin"
+    "AvatarRendererScaleMixin",
+    "ParticleEngineMixin",
+    "EffectsInInventoryMixin"
   ],
   "injectors": {
     "defaultRequire": 1

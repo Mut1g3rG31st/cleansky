@@ -91,6 +91,12 @@ public final class CleanSkyClient implements ClientModInitializer {
         GuiOpener.init();
         Fullbright.init();
         HyperionThirdPerson.init();
+        dev.cleansky.features.CameraTweaks.init();
+        dev.cleansky.features.EffectHider.init();
+        dev.cleansky.features.dungeons.MimicHelper.init();
+        dev.cleansky.features.dungeons.TerracottaTimer.init();
+        dev.cleansky.features.dungeons.LividSolver.init();
+        dev.cleansky.features.dungeons.FireFreezeTimer.init();
         dev.cleansky.features.ImplosionDisplay.init();
         dev.cleansky.features.BlockHighlight.init();
         PetKeybinds.init();
