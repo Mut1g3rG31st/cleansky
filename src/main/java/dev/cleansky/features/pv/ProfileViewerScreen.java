@@ -179,9 +179,7 @@ final class ProfileViewerScreen extends Screen {
             }
         };
         super.extractRenderState(g, mouseX, mouseY, delta);
-        if (tip != null && tip.isEmpty() && tipStack != null) {
-            g.setTooltipForNextFrame(this.font, tipStack, mouseX, mouseY); // the game's own item tooltip
-        } else if (tip != null && !tip.isEmpty()) {
+        if (tip != null && !tip.isEmpty()) {
             g.setComponentTooltipForNextFrame(this.font, tip, mouseX, mouseY);
         }
     }
@@ -249,8 +247,6 @@ final class ProfileViewerScreen extends Screen {
         }
     }
 
-    private ItemStack tipStack;
-
     private List<Component> grid(GuiGraphicsExtractor g, List<ItemData.PvItem> items, int from, int gx, int gy, int mx, int my) {
         List<Component> tip = null;
         for (int r = 0; r < 6; r++) {
@@ -267,8 +263,7 @@ final class ProfileViewerScreen extends Screen {
                 g.itemDecorations(this.font, it.stack(), x + 1, y + 1);
                 if (mx >= x && mx < x + CELL - 1 && my >= y && my < y + CELL - 1) {
                     g.fill(x, y, x + CELL - 1, y + CELL - 1, 0x60FFFFFF);
-                    tipStack = it.stack();
-                    tip = List.of();
+                    tip = it.tooltip();
                 }
             }
         }

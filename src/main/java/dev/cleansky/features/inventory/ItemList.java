@@ -259,21 +259,13 @@ public final class ItemList {
             g.item(stack(e), x + 1, y + 1);
         }
         if (hovered != null) {
-            g.setTooltipForNextFrame(mc.font, tooltipStack(hovered), mx, my);
+            List<Component> tip = tooltip(hovered);
+            g.setComponentTooltipForNextFrame(mc.font,
+                    dev.cleansky.util.ItemTooltips.lines(tip.get(0), tip.subList(1, tip.size())), mx, my);
         }
     }
 
     /** Tooltip like the real item: name, lore, rarity line ("LEGENDARY DUNGEON SWORD"), then ID and hint. */
-    private static final java.util.Map<String, ItemStack> tooltipStacks = new java.util.HashMap<>();
-
-    /** The item with its full SkyBlock name and lore, drawn with the game's own item tooltip. */
-    private static ItemStack tooltipStack(Entry e) {
-        return tooltipStacks.computeIfAbsent(e.id() + (e.npc() != null ? "#npc" : ""), k -> {
-            List<Component> tip = tooltip(e);
-            return dev.cleansky.util.ItemTooltips.withLines(stack(e), tip.get(0), tip.subList(1, tip.size()));
-        });
-    }
-
     private static List<Component> tooltip(Entry e) {
         List<Component> tip = new ArrayList<>();
         tip.add(Component.literal(e.name()).withColor(e.npc() != null ? 0x5555FF : tierColor(e.tier())));

@@ -34,12 +34,7 @@ final class ItemData {
     /** One slot: SkyBlock ID (or ""), name and lore with § codes, and the stack to draw. */
     record PvItem(String id, String name, List<String> lore, ItemStack stack) {
         List<Component> tooltip() {
-            List<Component> out = new ArrayList<>();
-            out.add(Component.literal(name));
-            for (String l : lore) {
-                out.add(Component.literal(l));
-            }
-            return out;
+            return dev.cleansky.util.ItemTooltips.linesFromText(name, lore);
         }
     }
 
@@ -75,9 +70,8 @@ final class ItemData {
                 }
                 String id = tag.getCompoundOrEmpty("ExtraAttributes").getStringOr("id", "");
                 String name = display.getStringOr("Name", "?");
-                ItemStack st = dev.cleansky.util.ItemTooltips.withTooltip(stack(id, name, skin, display.getIntOr("color", -1),
-                        Math.max(1, c.getByteOr("Count", (byte) 1)), tag.contains("ench")), Component.literal(name), lore);
-                out.add(new PvItem(id, name, lore, st));
+                out.add(new PvItem(id, name, lore, stack(id, name, skin, display.getIntOr("color", -1),
+                        Math.max(1, c.getByteOr("Count", (byte) 1)), tag.contains("ench"))));
             }
         } catch (Exception e) {
             // not readable: show nothing

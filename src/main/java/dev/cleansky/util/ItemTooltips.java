@@ -1,45 +1,35 @@
 package dev.cleansky.util;
 
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemLore;
-import net.minecraft.world.item.component.TooltipDisplay;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Gives a display-only stack SkyBlock's name and lore, so the game draws its normal item tooltip (same frame and
- * look as an item in your inventory). Vanilla extras that SkyBlock hides (attack damage, dye colour, enchantments)
- * are hidden here too. Nothing is sent anywhere; the stack only exists for drawing.
+ * Builds tooltip lines for a SkyBlock item (name + lore) the way the game does for an inventory item, so the list
+ * and the Profile Viewer show the same tooltip as your inventory. Drawing only.
  */
 public final class ItemTooltips {
     private ItemTooltips() {}
 
-    public static ItemStack withTooltip(ItemStack base, Component name, List<String> lore) {
-        List<Component> lines = new ArrayList<>();
-        for (String l : lore) {
-            lines.add(Component.literal(l));
+    /**
+     * Tooltip lines exactly as the game builds them for an item with a custom name and lore (name not italic,
+     * lore grey and not italic). Drawn with setComponentTooltipForNextFrame = the same frame as an inventory item.
+     */
+    public static List<Component> lines(Component name, List<Component> lore) {
+        List<Component> out = new ArrayList<>();
+        out.add(Component.empty().withStyle(s -> s.withItalic(false)).append(name));
+        for (Component l : lore) {
+            out.add(Component.empty().withStyle(s -> s.withItalic(false).withColor(0xAAAAAA)).append(l));
         }
-        return withLines(base, name, lines);
+        return out;
     }
 
-    public static ItemStack withLines(ItemStack base, Component name, List<Component> lore) {
-        ItemStack st = base.copy();
-        st.set(DataComponents.CUSTOM_NAME, Component.empty().withStyle(s -> s.withItalic(false)).append(name));
-        List<Component> lines = new ArrayList<>();
-        for (Component l : lore) {
-            lines.add(Component.empty().withStyle(s -> s.withItalic(false).withColor(0xAAAAAA)).append(l));
+    public static List<Component> linesFromText(String name, List<String> lore) {
+        List<Component> l = new ArrayList<>();
+        for (String s : lore) {
+            l.add(Component.literal(s));
         }
-        st.set(DataComponents.LORE, new ItemLore(lines));
-        TooltipDisplay hide = TooltipDisplay.DEFAULT
-                .withHidden(DataComponents.ATTRIBUTE_MODIFIERS, true)
-                .withHidden(DataComponents.DYED_COLOR, true)
-                .withHidden(DataComponents.ENCHANTMENTS, true)
-                .withHidden(DataComponents.UNBREAKABLE, true)
-                .withHidden(DataComponents.TRIM, true);
-        st.set(DataComponents.TOOLTIP_DISPLAY, hide);
-        return st;
+        return lines(Component.literal(name), l);
     }
 }

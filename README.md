@@ -291,7 +291,7 @@ Vereinfachung gegenüber dem Original: Der Timer steht fest oben mittig, nicht p
   Wege beider Fraktionen markiert („Rescue A (Mage)“); am Start wird der Weg automatisch gewählt, gezeichnet ab deiner
   Position mit nächstem Punkt („→ 5/41“) und der Geisel am Ende. `/cs rescue …` geht weiterhin von Hand.
 - **Item-Liste und PV:** beim Hovern der **echte Item-Tooltip** des Spiels (Rahmen und Stil wie im Inventar) mit
-  vollständigem Namen und Lore inkl. Fähigkeiten (`util/ItemTooltips`); Vanilla-Zusätze wie Angriffsschaden ausgeblendet.
+  vollständigem Namen und Lore inkl. Fähigkeiten (`util/ItemTooltips`).
 
 ## Eigener Wunsch: Profile Viewer, NPCs, Crimson Isle, Kuudra (nicht im Original)
 
