@@ -29,7 +29,8 @@
     "ChatComponentAccessor",
     "GameRendererZoomMixin",
     "HideArmorMixin",
-    "HideHeadItemMixin"
+    "HideHeadItemMixin",
+    "MouseHandlerTurnMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -307,7 +307,7 @@ public final class FruitDigging {
         }
         Vec3 aim = new Vec3(target.getX() + 0.5, target.getY() + 0.95, target.getZ() + 0.5);
         float[] yp = CarnivalRules.yawPitch(aim, p.getEyePosition());
-        control.rotateTo(yp[0], yp[1], 100, 360.0F, 0.35F, 0.0F);
+        control.rotateTo(yp[0], yp[1], 100, 240.0F, 0.35F, 0.0F);
         if (Math.hypot(p.getX() - aim.x, p.getZ() - aim.z) > 1.05) {
             moveToward(mc, p, aim);
         } else {

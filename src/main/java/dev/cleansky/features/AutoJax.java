@@ -42,8 +42,8 @@ import java.util.regex.Pattern;
  * (lore "Shot Cooldown: x s", default 0.25 s, ±10 ms jitter) before firing. Starts on
  * "Duration: 0s" / "Goal: Shoot all targets in …", stops on cancel/completion messages.
  *
- * <p>Simplified: the turn is a constant-speed rotation over the cooldown instead of the original's
- * timed rotation engine; shots are not server-confirmed.
+ * <p>The turn uses the original's rotation engine values: response time = the shot cooldown ±10 ms,
+ * 240 deg/s, 0.35 deg tolerance. Simplified: shots are not server-confirmed.
  */
 public final class AutoJax {
     private static final double START_X = -55.5;
@@ -60,7 +60,7 @@ public final class AutoJax {
 
     private enum Round { START, CANCEL, COMPLETE, OTHER }
 
-    private record Aim(float yaw, float pitch, long completesAt, float speed) {}
+    private record Aim(float yaw, float pitch, long completesAt, int durationMs) {}
 
     private static boolean active;
     private static final PlayerController.Feature control = PlayerController.feature("Auto Jax",
@@ -238,7 +238,7 @@ public final class AutoJax {
                 awaitingShot = false;
                 return;
             }
-            boolean settled = control.rotateTo(aim.yaw(), aim.pitch(), 100, aim.speed(), 0.35F, 0.0F);
+            boolean settled = control.rotateTo(aim.yaw(), aim.pitch(), aim.durationMs(), 240.0F, 0.35F, 0.0F);
             if (now - lastShotAt >= cooldown && settled && control.useItem()) {
                 lastShotAt = now;
                 clearAim();
@@ -247,7 +247,7 @@ public final class AutoJax {
             return;
         }
         if (aim != null) {
-            boolean settled = control.rotateTo(aim.yaw(), aim.pitch(), 100, aim.speed(), 0.35F, 0.0F);
+            boolean settled = control.rotateTo(aim.yaw(), aim.pitch(), aim.durationMs(), 240.0F, 0.35F, 0.0F);
             if (now >= aim.completesAt() && settled) {
                 awaitingShot = true;
             }
@@ -264,10 +264,8 @@ public final class AutoJax {
         }
         int jitter = ThreadLocalRandom.current().nextInt(-10, 11);
         long duration = Math.max(cooldown + jitter, 1L);
-        double turn = Math.hypot(Mth.wrapDegrees(angles[0] - p.getYRot()), angles[1] - p.getXRot());
-        float speed = (float) Math.max(turn / (duration / 1000.0), 30.0);
-        aim = new Aim(angles[0], angles[1], now + duration, speed);
-        control.rotateTo(aim.yaw(), aim.pitch(), 100, aim.speed(), 0.35F, 0.0F);
+        aim = new Aim(angles[0], angles[1], now + duration, (int) Math.min(duration, Integer.MAX_VALUE));
+        control.rotateTo(aim.yaw(), aim.pitch(), aim.durationMs(), 240.0F, 0.35F, 0.0F);
     }
 
     private static Integer nextUnlit(ClientLevel level) {

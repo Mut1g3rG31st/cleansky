@@ -19,9 +19,27 @@ import java.util.List;
 public final class ScoreboardUtil {
     private ScoreboardUtil() {}
 
+    private static List<String> cachedLines = List.of();
+    private static Object cachedLevel;
+    private static long cachedAt;
+
+    /**
+     * Sidebar lines, top to bottom. Cached for one tick (50 ms): many features ask every tick/frame, and
+     * the sidebar can't change faster than the server sends it. The list is unmodifiable.
+     */
     public static List<String> getSidebarLines() {
         Minecraft mc = Minecraft.getInstance();
-        ClientLevel level = mc.level;
+        long now = System.nanoTime();
+        if (mc.level == cachedLevel && now - cachedAt < 50_000_000L) {
+            return cachedLines;
+        }
+        cachedLines = List.copyOf(readSidebarLines(mc.level));
+        cachedLevel = mc.level;
+        cachedAt = now;
+        return cachedLines;
+    }
+
+    private static List<String> readSidebarLines(ClientLevel level) {
         if (level == null) {
             return List.of();
         }

@@ -3,6 +3,8 @@
 - skyblock-items.json: built from Hypixel's public item list (api.hypixel.net/v2/resources/skyblock/items) and item lore from the NotEnoughUpdates-REPO.
 - npcs.json, leveling.json: from the NotEnoughUpdates-REPO (github.com/NotEnoughUpdates/NotEnoughUpdates-REPO).
 - crimson/*.json: from the SkyHanni-REPO (github.com/SkyHanniStudios/SkyHanni-REPO).
+- reforges.json: reforge names and reforge stones from the NotEnoughUpdates-REPO (constants/reforges.json, constants/reforgestones.json).
+- Run split chat lines in features/RunSplits.java: from Odin's SplitsManager (github.com/odtheking/OdinFabric), BSD 3-Clause, Copyright (c) 2025, odtheking. Only the split names and chat-line patterns are used.
 - Arrow Align solution table in features/dungeons/F7Devices.java: from Odin (github.com/odtheking/OdinFabric), BSD 3-Clause. The jar has no LICENSE file; author per its fabric.mod.json: Odtheking.
 
 ## NotEnoughUpdates-REPO

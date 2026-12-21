@@ -42,6 +42,8 @@ public final class CleanSkyCommand {
                 .then(ClientCommands.literal("gui").executes(ctx -> run(GuiOpener::request)))
                 .then(ClientCommands.literal("huds").executes(ctx -> run(GuiOpener::requestHudEditor)))
                 .then(ClientCommands.literal("ping").executes(ctx -> run(CleanSkyCommand::ping)))
+                .then(ClientCommands.literal("drops")
+                        .then(ClientCommands.literal("reset").executes(ctx -> run(dev.cleansky.features.DropTracker::reset))))
                 .then(ClientCommands.literal("pv")
                         .executes(ctx -> run(() -> dev.cleansky.features.pv.ProfileViewer.open(null)))
                         .then(playerArg().executes(ctx -> run(() -> dev.cleansky.features.pv.ProfileViewer.open(
@@ -319,7 +321,7 @@ public final class CleanSkyCommand {
     }
 
     private static void help() {
-        Chat.info("\u00a77Commands: \u00a7a/cs gui\u00a77, \u00a7a/cs huds\u00a77, \u00a7a/cs ping\u00a77,  \u00a7a/cs pv [player]\u00a77 (also /pv), \u00a7a/cs npc <name|clear>\u00a77, \u00a7a/cs rescue <barb|mage> <tier|off>\u00a77, \u00a7a/cs lock <1-9>\u00a77, \u00a7a/cs alias [add <alias> <command> | remove <alias> | list]\u00a77, \u00a7a/cs autosell\u00a77, \u00a7a/cs terminalsim\u00a77, \u00a7a/cs fullbright\u00a77, \u00a7a/cs pets\u00a77, "
+        Chat.info("\u00a77Commands: \u00a7a/cs gui\u00a77, \u00a7a/cs huds\u00a77, \u00a7a/cs ping\u00a77, \u00a7a/cs drops reset\u00a77, \u00a7a/cs pv [player]\u00a77 (also /pv), \u00a7a/cs npc <name|clear>\u00a77, \u00a7a/cs rescue <barb|mage> <tier|off>\u00a77, \u00a7a/cs lock <1-9>\u00a77, \u00a7a/cs alias [add <alias> <command> | remove <alias> | list]\u00a77, \u00a7a/cs autosell\u00a77, \u00a7a/cs terminalsim\u00a77, \u00a7a/cs fullbright\u00a77, \u00a7a/cs pets\u00a77, "
                 + "\u00a7a/cs wardrobe\u00a77, \u00a7a/cs delay <ticks>\u00a77, \u00a7a/cs bz ...\u00a77, "
                 + "\u00a7a/cs jerryopener\u00a77, \u00a7a/cs rotate <yaw> <pitch> [step] [deadzone]\u00a77, \u00a7a/cs pack vanilla|hypixel\u00a77, "
                 + "\u00a7a/cs highlight [x y z | list | clear | pos1 | pos2 | area | color <#hex> | label <text>]\u00a77, "

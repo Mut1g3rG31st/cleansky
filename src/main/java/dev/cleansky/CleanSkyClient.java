@@ -100,6 +100,11 @@ public final class CleanSkyClient implements ClientModInitializer {
         dev.cleansky.features.dungeons.PartyFinderList.init();
         dev.cleansky.features.dungeons.DungeonScore.init();
         dev.cleansky.features.dungeons.BloodTimer.init();
+        dev.cleansky.features.RunSplits.init();
+        dev.cleansky.features.dungeons.TeammateHighlight.init();
+        dev.cleansky.features.DropTracker.init();
+        dev.cleansky.features.chat.PartyInviteAlert.init();
+        dev.cleansky.features.inventory.ReforgeInfo.init();
         dev.cleansky.features.InfoHuds.init();
         dev.cleansky.features.CommandAliases.init();
         dev.cleansky.features.PartyCommands.init();

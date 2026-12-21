@@ -37,6 +37,12 @@ public final class LeapOverlay {
         if (!stack.is(Items.PLAYER_HEAD)) {
             return null;
         }
+        String name = stack.getHoverName().getString().replaceAll("\u00a7.", "").trim().toLowerCase();
+        return classes().get(name);
+    }
+
+    /** Lower-case player name -> dungeon class ("Healer", ..., "DEAD") from the tab list, cached 500 ms. */
+    public static Map<String, String> classes() {
         long now = System.currentTimeMillis();
         if (now - readAt > 500) {
             readAt = now;
@@ -49,8 +55,19 @@ public final class LeapOverlay {
             }
             classes = map;
         }
-        String name = stack.getHoverName().getString().replaceAll("\u00a7.", "").trim().toLowerCase();
-        return classes.get(name);
+        return classes;
+    }
+
+    /** RGB colour of a dungeon class, grey for dead/unknown. */
+    public static int classColor(String c) {
+        return switch (c) {
+            case "Healer" -> 0xFF55FF;
+            case "Mage" -> 0x55FFFF;
+            case "Berserk" -> 0xFF5555;
+            case "Archer" -> 0xFFAA00;
+            case "Tank" -> 0x55FF55;
+            default -> 0x555555;
+        };
     }
 
     /** Background colour (RGB) for a slot in the leap menu, or -1. */
@@ -62,14 +79,7 @@ public final class LeapOverlay {
         if (c == null) {
             return -1;
         }
-        return switch (c) {
-            case "Healer" -> 0xFF55FF;
-            case "Mage" -> 0x55FFFF;
-            case "Berserk" -> 0xFF5555;
-            case "Archer" -> 0xFFAA00;
-            case "Tank" -> 0x55FF55;
-            default -> 0x555555;
-        };
+        return classColor(c);
     }
 
     /** Class letter for a slot in the leap menu, or null. */

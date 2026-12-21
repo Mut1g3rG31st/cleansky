@@ -83,7 +83,7 @@ public final class AutoFishing {
     private static final FishingCycle cycle = new FishingCycle();
     private static final Random random = new Random();
     private static final ClickCadence cadence = new ClickCadence();
-    private static final PlayerController.Feature control = PlayerController.feature(OWNER, () -> running, 30);
+    private static final PlayerController.Feature control = PlayerController.feature(OWNER, () -> running, 30, 90); // 90 ms ramp-in, as in the original
 
     private static Vec3 anchor = Vec3.ZERO;
     private static float yaw;
@@ -542,14 +542,14 @@ public final class AutoFishing {
             }
             float y = yaw + (adjustment != null ? adjustment[0] : 0);
             float x = pitch + (adjustment != null ? adjustment[1] : 0);
-            return control.rotateTo(y, x, 100, 360.0F, 0.6F, 0.0F);
+            return control.rotateTo(y, Math.clamp(x, -89.5F, 89.5F), 90, 360.0F, 0.5F, 0.0F);
         }
 
         @Override
         public void subtleLook(long now) {
             double seconds = (double) (now % 120_000_000_000L) / 1e9;
             control.rotateTo(yaw + (float) (Math.sin(seconds * 0.6) * 1.15), pitch + (float) (Math.sin(seconds * 0.37) * 0.3),
-                    100, 30.0F, 0.2F, 0.0F);
+                    500, 24.0F, 0.5F, 0.0F); // the original's "slow" aim
         }
 
         @Override
@@ -621,9 +621,10 @@ public final class AutoFishing {
             boolean lookDown = mode.equals("hyperion") || (mode.equals("other") && s.aimLookDown());
             boolean aimed;
             if (lookDown) {
-                aimed = control.rotateTo(player.getYRot(), 88.0F, 100, 360.0F, 2.0F, 0.0F);
+                aimed = control.rotateTo(player.getYRot(), 88.0F, 90, 360.0F, 0.5F, 10.0F);
             } else {
-                aimed = control.lookAt(mob.position().add(0, mode.equals("whip") ? mob.getBbHeight() * 0.48 : 0.08, 0));
+                aimed = control.lookAt(mob.position().add(0, mode.equals("whip") ? mob.getBbHeight() * 0.48 : 0.08, 0),
+                        90, 360.0F, 0.5F, 10.0F);
             }
             if (control.selectHotbar(slot) != PlayerController.HotbarResult.READY) {
                 return FishingCycle.Progress.WAIT;
@@ -657,7 +658,7 @@ public final class AutoFishing {
                 return FishingCycle.Progress.FAILED;
             }
             release();
-            boolean aligned = control.rotateTo(yaw, pitch, 100, 360.0F, 0.6F, 0.0F);
+            boolean aligned = control.rotateTo(yaw, pitch, 90, 360.0F, 0.5F, 0.0F);
             if (control.selectHotbar(rodSlot) != PlayerController.HotbarResult.READY || !aligned) {
                 return FishingCycle.Progress.WAIT;
             }
@@ -675,7 +676,7 @@ public final class AutoFishing {
 
         @Override
         public boolean scanLook(int step) {
-            return control.rotateTo(yaw + step * 35.0F, pitch, 100, 360.0F, 0.6F, 0.0F);
+            return control.rotateTo(yaw + step * 35.0F, pitch, 90, 360.0F, 0.5F, 0.0F);
         }
 
         @Override

@@ -268,6 +268,9 @@ public final class Settings {
         register("Players", new Text("Always show", "Player names that stay visible, comma separated.", false,
                 () -> cfg.hidePlayersWhitelist, v -> cfg.hidePlayersWhitelist = v, 256, v -> true));
 
+        register("Chat", new Toggle("Party invite alert",
+                "Banner with the inviter's name and a ping when someone invites you to a party. Not in the original.", false,
+                () -> cfg.partyInviteAlert, v -> cfg.partyInviteAlert = v));
         register("Chat", new Toggle("Infinite chat",
                 "Keeps every chat message of the session instead of only the last 100, so you can scroll back. Not in the original.", false,
                 () -> cfg.infiniteChat, v -> cfg.infiniteChat = v));
@@ -814,9 +817,28 @@ public final class Settings {
         register("Dungeons", new Toggle("Spirit Leap overlay",
                 "Colours the heads in the Spirit Leap menu by class and shows the class letter. Not in the original.", false,
                 () -> cfg.leapOverlay, v -> cfg.leapOverlay = v));
+        register("Dungeons", new Toggle("Teammate highlight",
+                "Outlines your dungeon teammates in their class colour (Healer pink, Mage aqua, Berserk red, Archer gold, "
+                        + "Tank green). Not in the original.", false,
+                () -> cfg.teammateHighlight, v -> cfg.teammateHighlight = v));
+        register("Dungeons", new Toggle("Teammate highlight through walls",
+                "Teammate outlines are visible through walls.", false,
+                () -> cfg.teammateHighlightThroughWalls, v -> cfg.teammateHighlightThroughWalls = v));
         register("Dungeons", new Toggle("Blood room timer",
                 "Times the blood room from The Watcher's first line until it's done. Not in the original.", false,
                 () -> cfg.bloodTimer, v -> cfg.bloodTimer = v));
+        register("Dungeons", new Toggle("Run splits",
+                "Dungeon and Kuudra splits (blood, portal, boss phases / supplies, build, stun) with personal bests "
+                        + "per segment, listed in chat when the run ends. Split points from Odin. Not in the original.", false,
+                () -> cfg.runSplits, v -> cfg.runSplits = v));
+        register("General", new Toggle("Drop tracker",
+                "Counts this session's RARE / VERY RARE / CRAZY RARE / PET drops per item in a movable HUD. "
+                        + "/cs drops reset clears it. No prices. Not in the original.", false,
+                () -> cfg.dropTracker, v -> cfg.dropTracker = v));
+        register("Inventory", new Toggle("Reforge info",
+                "Tooltip line with the item's reforge and its reforge stone (or Blacksmith), from NEU data. "
+                        + "Not in the original.", false,
+                () -> cfg.reforgeInfo, v -> cfg.reforgeInfo = v));
         register("Inventory", new Toggle("Rarity background",
                 "Coloured square behind items by SkyBlock rarity. Not in the original.", false,
                 () -> cfg.rarityBackground, v -> cfg.rarityBackground = v));
@@ -859,7 +881,7 @@ public final class Settings {
                 "Which of the two Barbarian S-tier rescue paths is drawn (like SkyHanni's path variant). Not in the original.", false,
                 () -> cfg.crimsonRescueVariant, v -> cfg.crimsonRescueVariant = v, 1, 2, 1, ""));
         register("Crimson Isle", new Toggle("Kuudra helper",
-                "Kuudra HP, supply crate ESP + tracer, supply piles, phase splits. Not in the original.", false,
+                "Kuudra HP, supply crate ESP + tracer, supply piles (splits: see \"Run splits\"). Not in the original.", false,
                 () -> cfg.kuudraHelper, v -> cfg.kuudraHelper = v));
         register("General", new Toggle("Party commands",
                 "/pw warp, /pd disband, /pko kickoffline, /pl list, /pk /pt /pp /pa /pi <name>. Not in the original.", false,

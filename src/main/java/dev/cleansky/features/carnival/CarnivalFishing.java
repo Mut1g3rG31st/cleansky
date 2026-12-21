@@ -37,8 +37,8 @@ import java.util.UUID;
  * 1.3°, reels while the "||||" hook bar is shown and ends the cast when it shows "points", after
  * 36 ticks without a bar, or when the hook is gone for 10 ticks. Pause with the Carnival HUD.
  *
- * <p>Simplified: camera speed derived from the smoothing setting instead of the original's
- * response-time engine; clicks are not server-confirmed.
+ * <p>Camera: original values (response 75 + smoothing × 8 ms, 240 deg/s, 0.35 deg). Simplified: clicks
+ * are not server-confirmed.
  */
 public final class CarnivalFishing {
     private static final String OWNER = "carnival_automatic_fishing";
@@ -113,7 +113,7 @@ public final class CarnivalFishing {
     }
 
     private static boolean aim(LocalPlayer p, float yaw, float pitch) {
-        control.rotateTo(yaw, pitch, 100, CarnivalRules.speed(Config.get().autoCarnivalFishingRotateSmoothing), 0.35F, 0.0F);
+        control.rotateTo(yaw, pitch, 75 + Math.clamp(Config.get().autoCarnivalFishingRotateSmoothing, 0, 10) * 8, 240.0F, 0.35F, 0.0F);
         return true;
     }
 

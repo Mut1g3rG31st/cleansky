@@ -230,8 +230,20 @@ public final class Config {
     public boolean dungeonMapSecretsFooter = true;
     public boolean dungeonScoreHud = true;
     public boolean leapOverlay = true;
+    /** Teammate outlines in class colours (not in the original). */
+    public boolean teammateHighlight = false;
+    public boolean teammateHighlightThroughWalls = true;
     public boolean bloodTimer = true;
+    /** Run splits for dungeons and Kuudra (not in the original), personal bests per segment in ms. */
+    public boolean runSplits = true;
+    /** Session drop tracker (not in the original). */
+    public boolean dropTracker = false;
+    /** Banner + ping on party invites (not in the original). */
+    public boolean partyInviteAlert = false;
+    public java.util.Map<String, Long> splitBests = new java.util.HashMap<>();
     public boolean rarityBackground = true;
+    /** Tooltip line "Reforge: Fabled (Dragon Claw)" (not in the original). */
+    public boolean reforgeInfo = false;
     public boolean itemNumbers = true;
     public boolean inventorySearch = true;
     public boolean itemList = true;
@@ -371,6 +383,9 @@ public final class Config {
         }
         if (instance.hidePlayersWhitelist == null) {
             instance.hidePlayersWhitelist = "";
+        }
+        if (instance.splitBests == null) {
+            instance.splitBests = new java.util.HashMap<>();
         }
         if (instance.hudScales == null) {
             instance.hudScales = new java.util.HashMap<>();

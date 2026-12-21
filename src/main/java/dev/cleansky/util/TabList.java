@@ -17,8 +17,24 @@ import java.util.regex.Pattern;
 public final class TabList {
     private TabList() {}
 
+    private static List<String> cached = List.of();
+    private static Object cachedConnection;
+    private static long cachedAt;
+
+    /** Tab lines in display order, cached for one tick (50 ms). The list is unmodifiable. */
     public static List<String> lines() {
         Minecraft mc = Minecraft.getInstance();
+        long now = System.nanoTime();
+        if (mc.getConnection() == cachedConnection && now - cachedAt < 50_000_000L) {
+            return cached;
+        }
+        cached = List.copyOf(read(mc));
+        cachedConnection = mc.getConnection();
+        cachedAt = now;
+        return cached;
+    }
+
+    private static List<String> read(Minecraft mc) {
         List<String> out = new ArrayList<>();
         if (mc.getConnection() == null) {
             return out;

@@ -6,7 +6,10 @@ import dev.cleansky.features.rift.DanceRoomSolver;
 import dev.cleansky.features.WitherShieldOverlay;
 import dev.cleansky.features.dungeons.secrets.SecretWaypoints;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import dev.cleansky.util.BlockUpdates;
+import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
+import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
@@ -35,6 +38,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *
  * <p>Teleport Maze Solver (original: MixinSecretWaypointPackets / TeleportMazeSolver.onPositionPacket):
  * at TAIL of handleMovePlayer, reads the teleport target position and view direction. Read-only.
+ *
+ * <p>Block updates (original: jooonOnBlockUpdate / jooonSwiftnessBatch): at TAIL of handleBlockUpdate and
+ * handleChunkBlocksUpdate, the changed positions and states go to util/BlockUpdates (used by Mastery).
+ * Read-only; nothing is cancelled or sent.
  */
 @Mixin(ClientPacketListener.class)
 public abstract class ClientPacketListenerMixin {
@@ -67,5 +74,15 @@ public abstract class ClientPacketListenerMixin {
     @Inject(method = "handleMovePlayer", at = @At("TAIL"))
     private void cleanSky$teleportMaze(ClientboundPlayerPositionPacket packet, CallbackInfo ci) {
         TeleportMazeSolver.onPositionPacket(packet);
+    }
+
+    @Inject(method = "handleBlockUpdate", at = @At("TAIL"))
+    private void cleanSky$blockUpdate(ClientboundBlockUpdatePacket packet, CallbackInfo ci) {
+        BlockUpdates.fire(packet.getPos(), packet.getBlockState());
+    }
+
+    @Inject(method = "handleChunkBlocksUpdate", at = @At("TAIL"))
+    private void cleanSky$sectionUpdate(ClientboundSectionBlocksUpdatePacket packet, CallbackInfo ci) {
+        packet.runUpdates(BlockUpdates::fire);
     }
 }

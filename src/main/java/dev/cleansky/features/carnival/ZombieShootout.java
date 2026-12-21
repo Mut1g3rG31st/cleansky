@@ -29,8 +29,8 @@ import java.util.UUID;
  * the last 6 ticks scaled by your ping (ping/100 × (1 + smoothing/10)). Shot cooldown 2–6 ticks from
  * the ping, aim tolerance 1.3°. Pause with the Carnival HUD (tap sneak).
  *
- * <p>Simplified: camera speed is a fixed degrees-per-second value derived from the smoothing setting
- * (the original uses its response-time rotation engine); the shot is not confirmed by the server.
+ * <p>Camera: original values (response 65 + smoothing × 9 ms, 240 deg/s, 0.35 deg). Simplified: the shot
+ * is not confirmed by the server.
  */
 public final class ZombieShootout {
     private static final String OWNER = "carnival_zombie_shootout";
@@ -96,7 +96,7 @@ public final class ZombieShootout {
             return;
         }
         float[] yp = CarnivalRules.yawPitch(target.position(), p.getEyePosition());
-        control.rotateTo(yp[0], yp[1], 100, CarnivalRules.speed(Config.get().autoCarnivalZombieRotateSmoothing), 0.35F, 0.0F);
+        control.rotateTo(yp[0], yp[1], 65 + Math.clamp(Config.get().autoCarnivalZombieRotateSmoothing, 0, 10) * 9, 240.0F, 0.35F, 0.0F);
         if (CarnivalRules.settled(p, yp[0], yp[1], 1.3F)) {
             long cooldown = CarnivalRules.zombieShotCooldownTicks(Config.get().autoCarnivalPing);
             if ((lastShotTick == Long.MIN_VALUE || tick - lastShotTick >= cooldown) && control.useItem()) {

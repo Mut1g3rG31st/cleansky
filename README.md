@@ -24,7 +24,7 @@ Original: 83 initialisierte Features, ~140.000 Zeilen. CleanSky: 76 umgesetzt, 5
 | FactoryHelper | Chocolate Factory Auto-Upgrade |
 | WitherShieldOverlay | Wither Shield Timer (feste Position) |
 | AutoDojo | Dojo-Erkennung + HUD (ohne TPS-Zeile) |
-| Mastery | Mastery Vollautomatik (vereinfachtes Timing) |
+| Mastery | Mastery Vollautomatik (Timing wie Original, Loslassen nicht serverbestätigt) |
 | Discipline | Discipline Schwert-Assistent |
 | AutomaticDiscipline | Discipline Vollautomatik (einfacher Navigator) |
 | AutomaticForce | Force Vollautomatik (Kantenschutz statt Schub-Planer) |
@@ -324,7 +324,8 @@ Vereinfachung gegenüber dem Original: Der Timer steht fest oben mittig, nicht p
   (Minibosse, Dojo, Kuudra-Keys, manche Angelplätze); **Rescue Missions:** `/cs rescue <barb|mage> <S1|S2|A|B|C|D>`
   zeichnet den Weg zur Geisel, `/cs rescue off` blendet ihn aus.
 - **Kuudra helper** (`features/kuudra/KuudraHelper`): Kuudra-HP (große Magmawürfel), Supply-Kisten (Riesen mit
-  Truhe) mit Box + Tracer zur nächsten, leere Supply-Piles beschriftet, Phasen-Zeiten aus Elles Chat-Zeilen.
+  Truhe) mit Box + Tracer zur nächsten, leere Supply-Piles beschriftet. Die Phasen-Zeiten sind seit Milestone 27 in
+  **Run splits** (Odins Chat-Zeilen, mit Bestzeiten).
   Entity-Typen und Chat-Zeilen sind Community-Wissen, auf Hypixel noch ungetestet.
 - Lizenzhinweise der gebündelten Daten: `assets/cleansky/THIRD_PARTY_DATA.md`.
 
@@ -585,9 +586,8 @@ Neue GUI-Kategorie „Carnival“; Auto Jax steht unter „General“. Alle Auto
   Zustand, Bounces n/40 und Gesamtzahl. Schaltet sich ab, wenn ein Menü (außer Chat) aufgeht oder keine
   Bälle mehr da sind. *Vereinfacht:* HUD an fester Position.
 
-*Vereinfacht (alle Carnival-Automatiken, Jax und Beach Baller):* Kamerageschwindigkeit als feste Grad/Sekunde aus der
-Glättung bzw. dem Cooldown statt der Rotations-Engine des Originals; Klicks werden nicht vom Server
-bestätigt.
+*Kamera (seit Milestone 27):* Carnival, Jax und Fruit Digging drehen mit den Werten des Originals über die neue
+Rotation (siehe „Milestone 27“). *Vereinfacht:* Klicks werden nicht vom Server bestätigt.
 
 ## Milestone 24: Fishing
 
@@ -876,15 +876,16 @@ priority)`, `capture()/cancel()`, `getOwnsInput()`, `rotateTo(...)`, `pressUse(b
 `selectHotbar(slot)`. Gleiche Methodennamen und, wo bekannt, gleiche Zahlenwerte wie im Original
 (Mastery ruft `rotateTo` z. B. mit genau 95ms/720°/s/0.15 auf, identisch übernommen), aber ein viel
 einfacheres Innenleben. Das ist eine bewusste Vereinfachung der Umsetzung, keine aus dem Original
-übernommene Datei.
+übernommene Datei. Die Drehung selbst ist seit Milestone 27 die des Originals (siehe dort).
 
-## Mastery (Milestone 13)
-Zielt automatisch auf gelbe Wollblöcke, spannt den Bogen, lässt nach voller Ladezeit los, wiederholt.
-Schleichen pausiert/setzt fort, genau wie im Original. Zwei bewusste Vereinfachungen:
-- **Ziel-Erkennung:** Fragt alle 4 Ticks Blöcke im 10-Block-Radius um den Spieler ab, statt wie das
-  Original auf Block-Update-Pakete per Mixin zu reagieren. Gleiche Zielspanne von 3 Sekunden.
-- **Lade-/Loslass-Timing:** Hält den Bogen einfach 20 Ticks (volle Ladezeit) und lässt dann los, statt
-  wie das Original den exakten Netzwerk-Paket-Zeitpunkt auf die Nanosekunde zu bestätigen.
+## Mastery (Milestone 13, seit Milestone 27 wie im Original)
+Zielt automatisch auf gelbe Wollblöcke, spannt den Bogen, lässt los, wiederholt.
+Schleichen pausiert/setzt fort, genau wie im Original. Seit Milestone 27:
+- **Ziel-Erkennung** wie im Original über Block-Update-Pakete (`util/BlockUpdates`): gelbe Wolle = neues Ziel,
+  wird 3 Sekunden später rot, alles andere entfernt es.
+- **Loslassen** wie im Original: Bogen voll gespannt (`BowItem.getPowerForTime` = 1), Ziel wird in unter 330 ms rot,
+  Blick sitzt. *Vereinfacht:* Das Loslassen wird nicht vom Server bestätigt (das Original wartet auf seine
+  Paket-Quittung und pausiert, wenn sie fehlt); das Ziel fällt direkt danach aus der Liste.
 Zielpunkt (Blockmitte + 0,92 nach oben) ist unverändert aus dem Original übernommen.
 UAYOR, hier zielt und schießt der Mod wirklich selbst, das ist die bisher deutlichste
 Automatisierungsstufe im ganzen Projekt.
@@ -983,3 +984,42 @@ aktuellen Regeln ab – das Risiko trägst du.
   „This ability is on cooldown for Ns.“ korrigiert die Restzeit. Vereinfacht: Fähigkeiten ohne Manakosten und
   Cooldown-Reduktionen werden nicht erkannt (`features/AbilityCooldowns`).
 
+## Milestone 27: Rotation wie im Original, Run Splits, Drops, Reforges, Teammates
+
+- **Rotation 1:1 wie im Original** (`dojo/PlayerController.rotateTo`): Statt einer festen Drehung pro Tick wird jetzt
+  pro Bild gedreht, als künstliche Mausbewegung über Vanillas eigene Empfindlichkeits-Rechnung. Das entspricht
+  `PlayerControllerUtil.turn` + `MouseHandlerSyntheticTurnMixin` des Originals: exponentielle Annäherung mit der
+  Antwortzeit, gedeckelt auf Grad/Sekunde, optional weich anlaufend (Auto Fishing: 90 ms wie im Original), gleiche
+  Grenzen (Antwortzeit 10–500 ms, 1–720 °/s, Toleranz 0,02–0,5°, Interaktions-Toleranz bis 15°). Echte Mausbewegung
+  bricht die Drehung ab, Smooth Camera und Fernrohr ebenso. Ist das Fenster nicht im Fokus, wird ersatzweise pro Tick
+  gedreht (das Original dreht dann nur bei bestimmten Features im Hintergrund). **Neuer Mixin (jetzt
+  siebenundzwanzig):** `MouseHandlerTurnMixin` – addiert vor `turnPlayer` nur die eigene Drehbewegung zur
+  Mausbewegung dieses Bildes; liest und sendet sonst nichts. Das schützt **nicht** vor Bans (siehe Auto Jax).
+- **Werte aus dem Original übernommen:** Zombie Shootout (Antwortzeit 65 + Glättung × 9 ms, 240 °/s, 0,35°),
+  Carnival Fishing (75 + Glättung × 8 ms), Fruit Digging (100 ms, 240 °/s), Auto Jax (Antwortzeit = Schuss-Cooldown
+  ±10 ms, 240 °/s, 0,35°), Auto Fishing (90 ms/360 °/s/0,5°, Kampf mit 10° Interaktions-Toleranz, langsames Umsehen
+  500 ms/24 °/s).
+- **Mastery** wie im Original (Block-Update-Pakete, Loslassen bei voller Spannung kurz vor Rot), siehe oben.
+  `ClientPacketListenerMixin` liest dafür zusätzlich Block-Update- und Abschnitts-Update-Pakete (nur lesend,
+  `util/BlockUpdates`).
+- **Leistung:** Sidebar- und Tab-Zeilen werden je einen Tick (50 ms) zwischengespeichert, statt bei jedem Aufruf
+  neu gebaut zu werden (`ScoreboardUtil.getSidebarLines`, `TabList.lines`).
+- **UI Features Only** schaltet weiterhin alle Automatiken auf einmal ab (ein zweiter „Alles aus“-Schalter ist
+  deshalb nicht nötig).
+
+### Eigener Wunsch: neue Anzeigen (nicht im Original)
+Alles in diesem Abschnitt ist **nicht im Original** und auf Wunsch des Nutzers ergänzt; alles nur lesend/optisch.
+- **Run splits** (Dungeons, an; `features/RunSplits`, verschiebbar): Dungeon-Splits (Blood Open, Blood Clear, Portal,
+  Boss-Phasen je Floor, F7: Maxor/Storm/Terminals/Goldor/Necron) und Kuudra-Splits (Supplies, Build, Stun; T5 mit
+  Eaten/DPS) mit Bestzeit je Abschnitt (`splitBests` in der Config) und Liste im Chat am Ende. Start bei „Starting
+  in 1 second.“. Die Chat-Zeilen stammen aus Odins `SplitsManager` (BSD-3, Hinweis in `THIRD_PARTY_DATA.md`); der Code
+  ist eigener. Die alten Kuudra-Phasen im Kuudra helper sind dafür entfernt.
+- **Drop tracker** (General, aus; `features/DropTracker`, verschiebbar): zählt RARE / VERY RARE / CRAZY RARE / INSANE /
+  RNGESUS / PET DROPs der Sitzung je Item. `/cs drops reset` leert ihn. Keine Preise (kein Netzwerk).
+- **Reforge info** (Inventory, aus; `features/inventory/ReforgeInfo`): Tooltip-Zeile „Reforge: Fabled (Dragon Claw)“
+  bzw. „(Blacksmith)“. Daten `reforges.json` aus dem NEU-REPO (MIT), erzeugt mit `tools/build-reforges.py`. Einen
+  Hinweis „Max-Enchant“ gibt es nicht: Das NEU-REPO hat keine Tabelle der Höchststufen, raten wäre falsch.
+- **Teammate highlight** (Dungeons, aus; `features/dungeons/TeammateHighlight`): Mitspieler im Dungeon mit Umriss in
+  ihrer Klassenfarbe (wie Leap-Overlay), wahlweise durch Wände.
+- **Party invite alert** (Chat, aus; `features/chat/PartyInviteAlert`): Banner „Party invite from Name“ mit Ping.
+  Nimmt nichts an.

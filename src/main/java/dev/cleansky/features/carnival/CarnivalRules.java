@@ -84,10 +84,6 @@ final class CarnivalRules {
     }
 
     /** Camera speed for a smoothing setting 0..10 (the original maps smoothing to a longer response time). */
-    static float speed(int smoothing) {
-        return 600.0F - Math.clamp(smoothing, 0, 10) * 40.0F;
-    }
-
     static boolean settled(net.minecraft.client.player.LocalPlayer p, float yaw, float pitch, float tolerance) {
         return Math.abs(net.minecraft.util.Mth.wrapDegrees(p.getYRot() - yaw)) < tolerance && Math.abs(p.getXRot() - pitch) < tolerance;
     }
