@@ -21,7 +21,7 @@ import java.util.List;
 
 /**
  * Local chat only (user requests, not in the original): Infinite chat (lifts vanilla's 100-message limit),
- * Chat timestamps and Compact chat ({@link ChatExtras}). Changes only what your own chat window keeps and
+ * Chat timestamps and Compact chat ({@link ChatExtras}); tells Chat tabs about new messages (unread dot). Changes only what your own chat window keeps and
  * shows; mod features still get the original message (Fabric's chat events run before this). Sends nothing.
  */
 @Mixin(ChatComponent.class)
@@ -43,5 +43,6 @@ public abstract class ChatComponentMixin {
     private void cleanSky$remember(Component message, MessageSignature signature, GuiMessageSource source,
                                    GuiMessageTag tag, CallbackInfo ci) {
         ChatExtras.added(allMessages.isEmpty() ? null : allMessages.getFirst());
+        dev.cleansky.features.chat.ChatTabs.added(allMessages.isEmpty() ? null : allMessages.getFirst());
     }
 }

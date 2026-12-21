@@ -1023,3 +1023,13 @@ Alles in diesem Abschnitt ist **nicht im Original** und auf Wunsch des Nutzers e
   ihrer Klassenfarbe (wie Leap-Overlay), wahlweise durch Wände.
 - **Party invite alert** (Chat, aus; `features/chat/PartyInviteAlert`): Banner „Party invite from Name“ mit Ping.
   Nimmt nichts an.
+- **Chat tabs** (Chat, an; `features/chat/ChatTabs`): Reiter **All / Party / Guild / Private** über der Chat-Eingabe.
+  Ein Reiter blendet nur die anderen Nachrichten aus (Vanillas eigenes `ChatComponent.setVisibleMessageFilter`, kein
+  neuer Mixin); nichts wird gelöscht, „All“ zeigt wieder alles. Der Reiter bleibt auch bei geschlossenem Chat
+  aktiv. Ein gelber Punkt zeigt ungelesene Nachrichten in einem anderen Reiter (Hinweis über den vorhandenen
+  `ChatComponentMixin`). Zuordnung nach Hypixel-Format: „Party > …“/„Party Finder > …“ plus Party-Systemzeilen
+  (Einladungen, Beitritt, Verlassen …), „Guild > …“/„Officer > …“ plus Gilden-Systemzeilen, „From …“/„To …“.
+- **Chat tabs: send in tab channel** (Chat, an): Was du im Party-/Guild-/Private-Reiter tippst, geht als `/pc`, `/gc`
+  bzw. `/msg <letzter Gesprächspartner>` raus statt in den allgemeinen Chat (Partner = Name aus der letzten
+  „From …:“/„To …:“-Zeile; ohne Partner normal). Befehle mit „/“ bleiben unverändert. Über Fabrics
+  `ClientSendMessageEvents.ALLOW_CHAT` + `sendCommand`, wie die anderen Befehls-Features; kein Mixin.

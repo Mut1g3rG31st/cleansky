@@ -240,6 +240,10 @@ public final class Config {
     public boolean dropTracker = false;
     /** Banner + ping on party invites (not in the original). */
     public boolean partyInviteAlert = false;
+    /** All / Party / Guild / Private tabs above the chat input (not in the original). */
+    public boolean chatTabs = true;
+    /** In the Party / Guild / Private tab, typed chat goes to /pc, /gc, /msg (not in the original). */
+    public boolean chatTabsSendInChannel = true;
     public java.util.Map<String, Long> splitBests = new java.util.HashMap<>();
     public boolean rarityBackground = true;
     /** Tooltip line "Reforge: Fabled (Dragon Claw)" (not in the original). */

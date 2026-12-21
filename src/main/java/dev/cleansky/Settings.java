@@ -268,6 +268,17 @@ public final class Settings {
         register("Players", new Text("Always show", "Player names that stay visible, comma separated.", false,
                 () -> cfg.hidePlayersWhitelist, v -> cfg.hidePlayersWhitelist = v, 256, v -> true));
 
+        register("Chat", new Toggle("Chat tabs",
+                "All / Party / Guild / Private buttons above the chat input; a tab only shows its messages "
+                        + "(nothing is deleted). A dot marks unread messages. Not in the original.", false,
+                () -> cfg.chatTabs, v -> {
+                    cfg.chatTabs = v;
+                    dev.cleansky.features.chat.ChatTabs.settingChanged();
+                }));
+        register("Chat", new Toggle("Chat tabs: send in tab channel",
+                "In the Party / Guild / Private tab, what you type goes to /pc, /gc or /msg <last private partner> "
+                        + "instead of all chat. Commands are left alone. Not in the original.", false,
+                () -> cfg.chatTabsSendInChannel, v -> cfg.chatTabsSendInChannel = v));
         register("Chat", new Toggle("Party invite alert",
                 "Banner with the inviter's name and a ping when someone invites you to a party. Not in the original.", false,
                 () -> cfg.partyInviteAlert, v -> cfg.partyInviteAlert = v));
