@@ -27,7 +27,7 @@
     "ScreenEffectRendererMixin",
     "ChatComponentMixin",
     "ChatComponentAccessor",
-    "GameRendererZoomMixin",
+    "CameraZoomMixin",
     "HideArmorMixin",
     "HideHeadItemMixin",
     "MouseHandlerTurnMixin"

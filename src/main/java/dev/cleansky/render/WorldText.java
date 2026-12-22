@@ -5,7 +5,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
-import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionfc;
@@ -62,7 +61,8 @@ public final class WorldText {
                 float scale = t.scale() * 0.025F;
                 pose.scale(scale, -scale, scale);
                 String rendered = font.isBidirectional() ? font.bidirectionalShaping(t.text()) : t.text();
-                FormattedCharSequence formatted = FormattedCharSequence.forward(rendered, Style.EMPTY);
+                // Component text, so colour codes in the string are applied instead of drawn
+                FormattedCharSequence formatted = net.minecraft.network.chat.Component.literal(rendered).getVisualOrderText();
                 collector.submitText(pose, -font.width(rendered) / 2.0F, 0.0F, formatted, true,
                         t.depth() ? Font.DisplayMode.POLYGON_OFFSET : Font.DisplayMode.SEE_THROUGH,
                         15728880, t.color(), 0, 0);

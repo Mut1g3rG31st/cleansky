@@ -12,7 +12,7 @@ import java.util.List;
 
 /**
  * Settings screen in two levels: the home page shows one tile per group (General, Chat, Visuals, Inventory,
- * Dungeons, Combat, Islands); a group opens with its categories on the left ("« Back" returns home) and the selected
+ * Dungeons, Combat, Islands); a group opens with its categories on the left ("« Back" or a click on the "CleanSky" title returns home) and the selected
  * category's settings on the right. Flat, themed look.
  * The panel grows with the window (clamped to a min/max size and always inside the window) and the
  * settings list and the category sidebar scroll row by row with the mouse wheel; only visible rows get widgets.
@@ -206,20 +206,14 @@ public final class CleanSkyScreen extends Screen {
         int panelW = panelW();
         scroll = Math.max(0, Math.min(scroll, maxScroll()));
 
-        // Sidebar (inside a group): "« Back" to the home page, then the group's categories; selected one highlighted.
+        // Sidebar (inside a group only, never on the home page): "« Back", then the group's categories.
         List<String> side = sidebarCategories();
         sidebarScroll = Math.max(0, Math.min(sidebarScroll, maxSidebarScroll()));
-        int sidebarEnd = Math.min(side.size() + 1, sidebarScroll + visibleRows());
+        int sidebarEnd = side.isEmpty() ? 0 : Math.min(side.size() + 1, sidebarScroll + visibleRows());
         for (int i = sidebarScroll; i < sidebarEnd; i++) {
             int by = top + CONTENT_TOP + (i - sidebarScroll) * ROW_H;
             if (i == 0) {
-                this.addRenderableWidget(ThemedButton.of(left + 10, by, SIDEBAR_W - 20, 22, "\u00ab Back", btn -> {
-                    if (this.minecraft != null) {
-                        query = "";
-                        sidebarScroll = 0;
-                        this.minecraft.gui.setScreen(home());
-                    }
-                }));
+                this.addRenderableWidget(ThemedButton.of(left + 10, by, SIDEBAR_W - 20, 22, "\u00ab Back", btn -> goHome()));
                 continue;
             }
             final int target = categoryNames.indexOf(side.get(i - 1));
@@ -383,6 +377,29 @@ public final class CleanSkyScreen extends Screen {
         }
     }
 
+    private void goHome() {
+        if (this.minecraft != null) {
+            query = "";
+            sidebarScroll = 0;
+            this.minecraft.gui.setScreen(home());
+        }
+    }
+
+    /** The "CleanSky" title leads back to the home page. */
+    private boolean overTitle(double mouseX, double mouseY) {
+        return (!isHome() || searching()) && mouseX >= panelLeft() + 8 && mouseX < panelLeft() + 16 + this.font.width("\u00a7lCleanSky")
+                && mouseY >= panelTop() + 5 && mouseY < panelTop() + 24;
+    }
+
+    @Override
+    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean handled) {
+        if (event.button() == 0 && overTitle(event.x(), event.y())) {
+            goHome();
+            return true;
+        }
+        return super.mouseClicked(event, handled);
+    }
+
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (scrollY != 0 && !isHome() && mouseX < panelLeft() + SIDEBAR_W) {
@@ -483,6 +500,9 @@ public final class CleanSkyScreen extends Screen {
                 : isHome() ? "\u00a7a\u00a7lCleanSky"
                 : "\u00a7a\u00a7lCleanSky \u00a77\u00bb \u00a7f" + groupOf(categoryNames.get(categoryIndex))
                         + " \u00a77\u00bb \u00a7f" + categoryNames.get(categoryIndex);
+        if (overTitle(mouseX, mouseY)) {
+            title = title.replaceFirst("\u00a7a\u00a7l", "\u00a7f\u00a7l");
+        }
         context.text(this.font, title, left + 12, top + 10, Theme.TEXT);
 
         String description = "\u00a78Keys: Options > Controls > CleanSky";

@@ -128,7 +128,7 @@ public final class NpcWaypoints {
             if (Config.get().npcLabels) {
                 String island = Island.current();
                 for (Npc n : all()) {
-                    if (n != t && n.island().equalsIgnoreCase(island)
+                    if (n != t && !(Config.get().hideTia && n.name().equals(TiaHider.NAME)) && n.island().equalsIgnoreCase(island)
                             && mc.player.position().distanceToSqr(n.x(), n.y(), n.z()) < 48 * 48) {
                         out.add(WorldText.timer("\u00a7e" + n.name(), n.x(), n.y() + 2.4, n.z(), 0.8f, 0xFFFFFF55));
                     }

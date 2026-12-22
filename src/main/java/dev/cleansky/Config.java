@@ -229,7 +229,17 @@ public final class Config {
     public boolean dungeonMapShowAllRooms = true;
     public boolean dungeonMapSecretsFooter = true;
     public boolean dungeonScoreHud = true;
+    public boolean dungeonScorePaul = false;
+    public boolean keyDoorsUntilPassed = true;
     public boolean leapOverlay = true;
+    public boolean leapMap = true;
+    public boolean bloodDoorHighlight = true;
+    public boolean bloodDoorTracer = true;
+    public String bloodDoorColor = "#FF1E78";
+    public String dungeonMapUnclearedColor = "#101010";
+    public boolean croesusHighlight = true;
+    public boolean croesusProfit = true;
+    public boolean croesusLivePrices = true;
     /** Teammate outlines in class colours (not in the original). */
     public boolean teammateHighlight = false;
     public boolean teammateHighlightThroughWalls = true;
@@ -270,6 +280,7 @@ public final class Config {
     public boolean partyFinderList = true;
     public String hypixelApiKey = "";
     public boolean npcLabels = false;
+    public boolean hideTia = false;
     public boolean crimsonQuestHud = true;
     public boolean crimsonQuestWaypoints = true;
     public boolean crimsonRescueAlways = false;

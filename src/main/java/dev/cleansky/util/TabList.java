@@ -17,7 +17,11 @@ import java.util.regex.Pattern;
 public final class TabList {
     private TabList() {}
 
+    /** A tab line and the entry it belongs to (Hypixel gives a player's row that player's head). */
+    public record Row(String line, PlayerInfo info) {}
+
     private static List<String> cached = List.of();
+    private static List<Row> cachedRows = List.of();
     private static Object cachedConnection;
     private static long cachedAt;
 
@@ -28,14 +32,21 @@ public final class TabList {
         if (mc.getConnection() == cachedConnection && now - cachedAt < 50_000_000L) {
             return cached;
         }
-        cached = List.copyOf(read(mc));
+        cachedRows = List.copyOf(read(mc));
+        cached = cachedRows.stream().map(Row::line).toList();
         cachedConnection = mc.getConnection();
         cachedAt = now;
         return cached;
     }
 
-    private static List<String> read(Minecraft mc) {
-        List<String> out = new ArrayList<>();
+    /** Like {@link #lines()}, with the entries. */
+    public static List<Row> rows() {
+        lines();
+        return cachedRows;
+    }
+
+    private static List<Row> read(Minecraft mc) {
+        List<Row> out = new ArrayList<>();
         if (mc.getConnection() == null) {
             return out;
         }
@@ -49,7 +60,7 @@ public final class TabList {
             if (d != null) {
                 String s = d.getString().replaceAll("\u00a7.", "").trim();
                 if (!s.isEmpty()) {
-                    out.add(s);
+                    out.add(new Row(s, info));
                 }
             }
         }

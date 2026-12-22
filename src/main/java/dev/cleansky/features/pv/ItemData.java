@@ -36,6 +36,22 @@ final class ItemData {
         List<Component> tooltip() {
             return dev.cleansky.util.ItemTooltips.linesFromText(name, lore);
         }
+
+        /** Colour of the rarity line at the end of the lore ("\u00a76\u00a7lLEGENDARY SWORD"), or of the name; -1 = none. */
+        int rarityColor() {
+            for (int i = lore.size() - 1; i >= 0; i--) {
+                String l = lore.get(i);
+                if (l.length() > 3 && l.charAt(0) == '\u00a7' && l.contains("\u00a7l")) {
+                    return code(l.charAt(1));
+                }
+            }
+            return name.length() > 1 && name.charAt(0) == '\u00a7' ? code(name.charAt(1)) : -1;
+        }
+
+        private static int code(char c) {
+            var f = net.minecraft.network.chat.TextColor.fromLegacyFormat(net.minecraft.ChatFormatting.getByCode(c));
+            return f == null ? -1 : f.getValue();
+        }
     }
 
     private ItemData() {}

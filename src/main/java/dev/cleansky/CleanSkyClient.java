@@ -114,6 +114,9 @@ public final class CleanSkyClient implements ClientModInitializer {
         dev.cleansky.features.crimson.CrimsonQuests.init();
         dev.cleansky.features.kuudra.KuudraHelper.init();
         dev.cleansky.features.dungeons.F7Devices.init();
+        dev.cleansky.features.dungeons.LeapOverlay.init();
+        dev.cleansky.features.dungeons.CroesusHelper.init();
+        dev.cleansky.features.TiaHider.init();
         dev.cleansky.features.dungeons.MimicHelper.init();
         dev.cleansky.features.dungeons.TerracottaTimer.init();
         dev.cleansky.features.dungeons.LividSolver.init();

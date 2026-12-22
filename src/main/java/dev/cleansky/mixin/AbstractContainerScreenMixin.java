@@ -83,6 +83,10 @@ public abstract class AbstractContainerScreenMixin {
         }
         if (dev.cleansky.features.inventory.SlotBinds.onClick((Screen) (Object) this, slot, input)) {
             ci.cancel();
+            return;
+        }
+        if (slot != null) {
+            dev.cleansky.features.dungeons.terminals.TerminalSolver.onVanillaClick((Screen) (Object) this, slotId, button);
         }
     }
 }

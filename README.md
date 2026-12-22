@@ -1,7 +1,7 @@
 # CleanSky (Milestone 23: Dungeon-Werkzeuge & Terminals)
 
 Kleine, selbst geschriebene Hypixel-SkyBlock-QoL-Mod für Fabric / Minecraft 26.2.
-Reines Java, **kein Stealer- oder Schadcode: keine Netzwerkzugriffe, kein Zugriff auf Account-/Session-Daten,
+Reines Java, **kein Stealer- oder Schadcode: keine Netzwerkzugriffe außer den zwei freigegebenen (`/pv` und Croesus-Preise), kein Zugriff auf Account-/Session-Daten,
 keine Dateizugriffe außer der eigenen Config**. Mixins werden genutzt, aber nur für Spielfunktionen.
 
 ## Paritäts-Checkliste gegenüber dem Original (Stand Milestone 24)
@@ -256,6 +256,10 @@ Vereinfachung gegenüber dem Original: Der Timer steht fest oben mittig, nicht p
 
 ## Eigener Wunsch: Spieler-Optik (nicht im Original)
 
+- **Hide Tia / healer fairy** (`features/TiaHider`, General, aus; nicht im Original): die Fee, die dem Healer im Dungeon
+  folgt (erkannt am Skin des Kopfes), und Tia the Fairy im Hub (Name, Skin oder Platz) werden nicht gezeichnet, man klickt
+  durch sie hindurch. `/cs nearby` listet NPC-Teile im Umkreis, falls etwas übrig bleibt. Nur auf deinem Bildschirm
+  (`EntityRendererMixin`, `LocalPlayerPickMixin`).
 - **Hide other players** (`features/PlayerHider`, Kategorie „Players“, standardmäßig aus): andere echte Spieler
   werden nicht gezeichnet (über `EntityRendererMixin`); Hypixel-NPCs bleiben (erkannt an UUID-Version 2 statt
   4). Immer sichtbar: Namen aus „Always show“, der Spieler von `/cs show boss` und Carry-Kunden. Optional nur
@@ -312,7 +316,7 @@ Vereinfachung gegenüber dem Original: Der Timer steht fest oben mittig, nicht p
   Powder, Slayer-Level/XP/Kills pro Tier). Hypixels Item-Daten (Base64 + gzip-NBT) werden nur gelesen
   (`features/pv/ItemData`, das Audit erlaubt den Base64-*Decoder* nur dort). Pet-XP-Tabellen aus dem NEU-Repo. Braucht deinen eigenen
   **Hypixel API key** (`/cs gui` → Settings; von developer.hypixel.net). Ohne Networth (bräuchte Live-Preise).
-  **Einzige Netzwerk-Ausnahme der Mod** (vom Nutzer genehmigt): `net/HypixelApi.java` fragt nur
+  **Netzwerk-Ausnahme** (vom Nutzer genehmigt; die zweite sind die Croesus-Preise, siehe „Croesus: live prices“): `net/HypixelApi.java` fragt nur
   `api.hypixel.net` (mit deinem Key) und `api.mojang.com` (Name → UUID) ab, nur bei `/pv`; nie Session, Token oder
   Account-Dateien. Das Audit (`tools/audit.sh`) erlaubt Netzwerkcode nur in dieser Datei und prüft die Hosts.
 - **NPCs** (`features/NpcWaypoints`, Daten: NEU-Repo, MIT): 538 NPCs mit Insel und Position. In der Item-Liste
@@ -419,7 +423,7 @@ Alles in diesem Abschnitt ist **nicht im Original** und auf Wunsch des Nutzers e
     Beide lesen nur Items, senden nichts.
 - **Dungeons:**
   - **Score HUD** (`DungeonScore`): geschätzter Score (S/S+) nach der öffentlichen Hypixel-Formel aus Tab-Liste
-    und Sidebar, Secrets gefunden/noch nötig, Crypts, Tode, fehlgeschlagene Puzzles, Mimic. Zeitabzug und Paul
+    und Sidebar, Secrets gefunden/noch nötig, Crypts, Tode, fehlgeschlagene Puzzles, Mimic. Zeitabzug (und Paul, siehe „Paul bonus“)
     sind dem Client unbekannt (Speed als 100 angenommen) – eine Schätzung.
   - **Spirit Leap overlay** (`LeapOverlay`): Köpfe im Leap-Menü in Klassenfarbe mit Buchstabe, Tote grau.
   - **Blood room timer** (`BloodTimer`): von der ersten Watcher-Zeile bis „You have proven yourself“.
@@ -948,8 +952,10 @@ aktuellen Regeln ab – das Risiko trägst du.
   (rein optisch, bricht nur das Zeichnen ab).
 - **No Fire** (General): das Feuer-Overlay vor den Augen beim Brennen wird nicht gezeichnet (Schaden bleibt).
   Neuer Mixin `ScreenEffectRendererMixin` (rein optisch, bricht nur das Zeichnen ab).
-- **Held Item** (eigene Kategorie): X/Y/Z-Verschiebung (in 1/100 Block, links gespiegelt) und Größe von Hand + Item in
-  der Ich-Perspektive. Neuer Mixin `ItemInHandRendererMixin` (rein optisch, nur der lokale Pose-Stack).
+- **Held Item** (eigene Kategorie): X/Y/Z-Verschiebung (in 1/100 Block, links gespiegelt) der ganzen Hand (auch leer)
+  und Größe des gehaltenen Items in der Ich-Perspektive. Seit 21.12.2026 wirkt die Größe erst direkt vor dem Zeichnen
+  des Items (skaliert um den Griff); vorher skalierte sie Minecrafts Arm-Verschiebung, Schwung und Laufen mit, sodass
+  sich das Item beim Vergrößern verschob. Mixin `ItemInHandRendererMixin` (rein optisch, nur der lokale Pose-Stack).
 - **Swing speed** (Held Item): Geschwindigkeit der eigenen Schwung-Animation in Prozent. Nur die Animation; das
   Swing-Paket schickt `LocalPlayer.swing` unverändert, Angriffe und Cooldowns bleiben gleich. Neuer Mixin
   `LivingEntitySwingMixin` (gilt nur für den eigenen Spieler).
@@ -963,7 +969,8 @@ aktuellen Regeln ab – das Risiko trägst du.
   der lokalen Chat-Liste auf).
 - **Menü-Umbau** (`gui/CleanSkyScreen`): Startseite mit Kacheln pro Gruppe (General, Chat, Visuals, Inventory,
   Dungeons, Combat, Islands; unbekannte Kategorien unter „Other“). Ein Klick öffnet die Gruppe: links ihre
-  Unterpunkte (z. B. Dungeons → Dungeons, Dungeon Map, Terminals, Puzzles) mit „« Back“, rechts die Settings.
+  Unterpunkte (z. B. Dungeons → Dungeons, Dungeon Map, Terminals, Puzzles), rechts die Settings; „« Back“ (nur in den Gruppen, nicht
+  auf der Startseite) oder ein Klick auf den Titel „CleanSky“ führt zur Startseite.
   Die Suche oben rechts durchsucht weiter alles. Titelzeile „CleanSky » Gruppe » Unterpunkt“.
 
 ## Eigener Wunsch: Chat-Extras, Zoom, Hide Armor, Cooldowns (nicht im Original)
@@ -976,7 +983,7 @@ aktuellen Regeln ab – das Risiko trägst du.
   `features/chat/ChatExtras`; Mixins: `ChatComponentMixin` (Limit, Uhrzeit, Zusammenfassen – nur die lokale
   Chat-Liste) und `ChatComponentAccessor` (liest nur die sichtbaren Chatzeilen).
 - **Zoom** (General → „Zoom factor“ 2–10x): Taste „Zoom (hold)“, Standard C wie OptiFine. Neuer Mixin
-  `GameRendererZoomMixin` (rein optisch, teilt nur das Sichtfeld).
+  `CameraZoomMixin` (rein optisch, teilt nur das Sichtfeld).
 - **Hide own armor** (Player Model, aus): eigene Rüstung und Kopf-Helme werden auf deinem Modell nicht gezeichnet;
   andere sehen sie weiter. Neue Mixins `HideArmorMixin` und `HideHeadItemMixin` (rein optisch, nur dein Spieler).
 - **Ability cooldown HUD** (General, an; verschiebbar in `/cs huds`): nach „-50 Mana (Fähigkeit)“ in der
@@ -1033,3 +1040,51 @@ Alles in diesem Abschnitt ist **nicht im Original** und auf Wunsch des Nutzers e
   bzw. `/msg <letzter Gesprächspartner>` raus statt in den allgemeinen Chat (Partner = Name aus der letzten
   „From …:“/„To …:“-Zeile; ohne Partner normal). Befehle mit „/“ bleiben unverändert. Über Fabrics
   `ClientSendMessageEvents.ALLOW_CHAT` + `sendCommand`, wie die anderen Befehls-Features; kein Mixin.
+
+## Dungeon-Update vom 22.12.2026 (eigene Wünsche, nicht im Original)
+
+- **Blood Door ESP** (Dungeons, an): Die Blood-Tür hat eine eigene Farbe (`Blood Door ESP Color`), einen dicken Rahmen,
+  ein Schild mit Entfernung und ist unabhängig von „Wither Door Highlight“ immer sichtbar. Mit Blood-Key wird sie
+  grün und bekommt eine Linie. Die Position kommt notfalls von der Dungeon-Karte, solange der Chunk nicht geladen ist.
+  Wither- und Blood-Keys werden getrennt gezählt (Original: ein gemeinsamer Zähler).
+- **Dungeon-Karte, Textfarben:** nicht gecleared = dunkel (`Uncleared room text`), gecleared = weiß, alle Secrets = grün,
+  fehlgeschlagen = rot, noch nicht geöffnete Räume = grau wie bisher.
+- **Dungeon-Karte, Spielerköpfe:** alle lebenden Mitspieler, auch außerhalb der Render-Distanz (Position und Blickrichtung
+  von der Vanilla-Karte). Hypixel schreibt keine Namen an die Marker; zugeordnet wird wie im Original nach der Reihenfolge
+  der Tab-Liste, geprüft an den geladenen Spielern. Zwei weit entfernte Spieler können dabei vertauscht sein.
+- **Spirit Leap map** (Dungeons, an): die Karte neben dem Leap-Menü; ein Klick auf einen Kopf klickt den Slot dieses
+  Spielers (ein normaler Klick). Im Bossraum gibt es keine Karte.
+- **Simon Says:** Lampen und Knöpfe kommen jetzt aus den Block-Paketen (wie im Original) statt aus einer Abfrage pro Tick.
+  Die Anzeige nutzt `SimonSaysSolver` und versteht den von Hand geklickten Skip (Regeln nach Odin). Eigene
+  Klicks zählen sofort. „Automatic Simon Says“ läuft weiter über den 1:1-Zustand des Originals.
+- **Terminals ohne Wartezeit:** Klick-Vorhersage wie im Original (ein geklickter Slot ist sofort erledigt, der nächste
+  sofort klickbar; ohne Antwort nach 500 ms zurückgesetzt), Neuberechnung direkt beim Slot-Paket. Behoben: In der eigenen
+  Terminal-GUI schickte Vanilla beim Loslassen der Maus einen zweiten Klick auf einen verdeckten Slot (Rubix).
+- **Terminal locations:** alle offenen Terminals, Devices und Hebel des aktuellen Goldor-Abschnitts auf jede Entfernung,
+  nicht mehr nur Armor-Stands in der Nähe. Grenze: Erledigt jemand außer Sicht ein Terminal, bleibt es markiert, bis du in
+  die Nähe kommst oder alle dieser Art fertig sind (die Chatzeile nennt nicht, welches es war).
+- **Sharp Shooter (Device 4):** schon getroffene Blöcke blau, der aktuelle grün.
+- **Croesus** (Dungeons, an; `features/dungeons/CroesusHelper`): Läufe ohne geöffnete Chest grün, eine geöffnet = gold, fertig =
+  dunkel. In der Chest-Auswahl und in einer Belohnungs-Chest steht links Wert, Kosten und Gewinn; beste Chest grün,
+  zweitbeste gelb. Items ohne Preis zeigen „?“ und zählen als 0.
+- **Croesus: live prices** (Dungeons, an; `features/dungeons/LivePrices`): aktuelle Preise von `api.hypixel.net`, ohne
+  API-Key und ohne Daten über dich. Bazaar (Sofortverkauf, ca. 0,5 MB) höchstens jede Minute, solange ein Croesus-Menü
+  offen ist; Auktionshaus (niedrigster BIN, ca. 50 MB) nur, wenn eine Chest ein Item enthält, das es nicht im Bazaar gibt,
+  höchstens alle 10 Minuten. Uhrzeiten stehen unten im Fenster. „~“ vor einem Preis = mitgelieferter Stand
+  (`dungeons/prices.json`, `tools/build-prices.py`), weil noch geladen wird oder gerade niemand das Item verkauft.
+  Auktionen werden über den Item-Namen zugeordnet, nicht über die gepackten Item-Daten.
+- **Key doors: until walked through** (Dungeons, an): alle Wither-Türen, die Fairy-Tür und die Blood-Tür bleiben markiert,
+  auch wenn sie schon offen sind (dann blau), bis du selbst auf beiden Seiten warst. Türen, die Mitspieler öffnen, bevor
+  du in der Nähe bist, kommen von der Dungeon-Karte. Ist nicht bekannt, welche Tür des Fairy-Raums die Key-Tür war,
+  sind alle seine Türen markiert, bis du durch eine durch bist. Aus = Verhalten wie im Original.
+- **Score HUD: Paul bonus** (Dungeons, aus): +10 Score für Pauls Perk EZPZ, von Hand einschalten, solange Paul Mayor ist.
+- **Chat Tabs** wechseln nur noch per Mausklick; Pfeiltasten und Tab bleiben beim Eingabefeld (`ThemedButton.mouseOnly`).
+- **Profile Viewer neu gestaltet** (`ProfileViewerScreen`): Kopfzeile mit Profilen, Tabs mit Icons, Karten. Overview mit
+  drehbarem Spielermodell, Rüstung und Equipment; Backpacks mit eigenem Icon und Nummer; Slots und Pets in
+  Seltenheitsfarbe, Mausrad blättert; Fortschritt bis zum nächsten Slayer-Level; Secrets pro Run. Passt sich der Fenstergröße an.
+- **Welt-Texte:** Farbcodes werden angewendet statt als „§6“ angezeigt.
+- `ClientPacketListenerMixin` liest zusätzlich (nur lesend, am Ende) Slot- und Inhalts-Pakete für den Terminal-Solver.
+
+### Auf Hypixel zu testen
+Im Test-Client nachgestellt (Menüs, Klicks mit Verzögerung, Block-Updates, Chatzeilen), aber noch nicht auf Hypixel geprüft:
+SS-Skip mit echtem Timing, Reihenfolge der Köpfe, Terminals mit echtem Ping, Titel und Lore der Croesus-Menüs, Device 4.

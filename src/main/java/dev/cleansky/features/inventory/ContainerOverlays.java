@@ -70,6 +70,11 @@ public final class ContainerOverlays {
             g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0xA0000000 | leap);
             return;
         }
+        int croesus = dev.cleansky.features.dungeons.CroesusHelper.slotColor(screen, slot);
+        if (croesus != 0) {
+            g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, croesus);
+            return;
+        }
         if (Config.get().rarityBackground && !stack.isEmpty()) {
             int rgb = ItemInfo.rarityColor(stack);
             if (rgb != -1) {

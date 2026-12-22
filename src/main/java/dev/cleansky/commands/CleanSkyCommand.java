@@ -42,6 +42,7 @@ public final class CleanSkyCommand {
                 .then(ClientCommands.literal("gui").executes(ctx -> run(GuiOpener::request)))
                 .then(ClientCommands.literal("huds").executes(ctx -> run(GuiOpener::requestHudEditor)))
                 .then(ClientCommands.literal("ping").executes(ctx -> run(CleanSkyCommand::ping)))
+                .then(ClientCommands.literal("nearby").executes(ctx -> run(dev.cleansky.features.TiaHider::listNearby)))
                 .then(ClientCommands.literal("drops")
                         .then(ClientCommands.literal("reset").executes(ctx -> run(dev.cleansky.features.DropTracker::reset))))
                 .then(ClientCommands.literal("pv")

@@ -17,7 +17,8 @@ import java.util.regex.Pattern;
  * input. A tab only changes which messages your chat window shows (vanilla's own
  * ChatComponent.setVisibleMessageFilter); nothing is deleted, "All" shows everything again. A tab with new
  * messages you haven't seen gets a dot. Hypixel formats: "Party > ...", "Guild > ..." / "Officer > ...",
- * "From ..." / "To ..."; Party and Guild also take their system lines (invites, joins, leaves).
+ * "From ..." / "To ..."; Party and Guild also take their system lines (invites, joins, leaves). Tabs change by mouse
+ * click only; the arrow keys stay with the chat history.
  *
  * <p>"Send in tab channel" (on by default): a normal chat line typed while the Party / Guild / Private tab is
  * open is sent as /pc, /gc or /msg (last private partner, from the latest "From X:"/"To X:" line) instead of to
@@ -63,7 +64,7 @@ public final class ChatTabs {
                 buttons[tab.ordinal()] = ThemedButton.of(x, h - 28, width, 12, label(tab), btn -> {
                     select(tab);
                     relabel(buttons);
-                });
+                }).mouseOnly();
                 Screens.getWidgets(screen).add(buttons[tab.ordinal()]);
                 x += width + 2;
             }

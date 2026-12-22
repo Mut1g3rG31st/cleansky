@@ -218,7 +218,7 @@ public final class Settings {
                 "Your own armor (and head helmets) isn't drawn on your model; others still see it. Purely visual. Not in the original.", false,
                 () -> cfg.hideOwnArmor, v -> cfg.hideOwnArmor = v));
         register("Held Item", new Toggle("Custom held item position",
-                "Moves and scales the item in your first-person hand. Purely visual. Not in the original.", false,
+                "Moves your first-person hand (also when empty) and scales the held item. Purely visual. Not in the original.", false,
                 () -> cfg.heldItemCustom, v -> cfg.heldItemCustom = v));
         register("Held Item", new IntValue("X (left/right)", "Sideways offset in 1/100 block (mirrored for the left hand).", false,
                 () -> cfg.heldItemX, v -> cfg.heldItemX = v, -150, 150, 5, ""));
@@ -226,7 +226,7 @@ public final class Settings {
                 () -> cfg.heldItemY, v -> cfg.heldItemY = v, -150, 150, 5, ""));
         register("Held Item", new IntValue("Z (forward/back)", "Depth offset in 1/100 block (negative = further away).", false,
                 () -> cfg.heldItemZ, v -> cfg.heldItemZ = v, -150, 150, 5, ""));
-        register("Held Item", new IntValue("Size", "Size of hand and item in percent.", false,
+        register("Held Item", new IntValue("Size", "Size of the held item in percent (scales around the grip; position and swing stay as set).", false,
                 () -> cfg.heldItemScale, v -> cfg.heldItemScale = v, 20, 200, 5, "%"));
         register("Held Item", new IntValue("Swing speed",
                 "Speed of your own arm-swing animation in percent (100 = normal). Only the animation; attacks, packets and cooldowns are unchanged. Not in the original.", false,
@@ -584,6 +584,19 @@ public final class Settings {
         register("Dungeons", new Toggle("Wither Door: all doors",
                 "Off = only the first unopened door (default), on = every unopened door.", false,
                 () -> cfg.witherDoorHighlightAllDoors, v -> cfg.witherDoorHighlightAllDoors = v));
+        register("Dungeons", new Toggle("Key doors: until walked through",
+                "Every Wither, Fairy and Blood door stays marked, also once it's open (blue), until you went through it "
+                        + "yourself. Needs the two door highlights. Not in the original.", false,
+                () -> cfg.keyDoorsUntilPassed, v -> cfg.keyDoorsUntilPassed = v));
+        register("Dungeons", new Toggle("Blood Door ESP",
+                "Own colour, label and distance for the Blood door, always shown through walls (green = your team has the "
+                        + "Blood key). Not in the original.", false,
+                () -> cfg.bloodDoorHighlight, v -> cfg.bloodDoorHighlight = v));
+        register("Dungeons", new Toggle("Blood Door ESP: tracer",
+                "Line to the Blood door once your team has the Blood key. Not in the original.", false,
+                () -> cfg.bloodDoorTracer, v -> cfg.bloodDoorTracer = v));
+        register("Dungeons", new Text("Blood Door ESP Color", "Hex colour without a key, e.g. #FF1E78.", false,
+                () -> cfg.bloodDoorColor, v -> cfg.bloodDoorColor = v, 7, dev.cleansky.render.EspColor::valid));
         register("Dungeons", new Toggle("Enable Dungeon ESP",
                 "Highlight Starred Mobs, Shadow Assassins, and Bats while in Dungeons.", false,
                 () -> cfg.dungeonESPEnabled, v -> cfg.dungeonESPEnabled = v));
@@ -788,7 +801,7 @@ public final class Settings {
                 "Ignores clicks on terminal slots that aren't part of the solution; hold sneak to click anyway. Not in the original.", false,
                 () -> cfg.terminalBlockWrongClicks, v -> cfg.terminalBlockWrongClicks = v));
         register("Terminals", new Toggle("Terminal locations",
-                "F7 P3: boxes and labels on inactive terminals, devices and levers, through walls. Not in the original.", false,
+                "F7 P3: every terminal, device and lever of the current section that isn't done yet, through walls. Not in the original.", false,
                 () -> cfg.terminalWaypoints, v -> cfg.terminalWaypoints = v));
         register("Terminals", new Toggle("Device: Arrow Align solver",
                 "Shows how many right-clicks each arrow frame still needs. Not in the original.", false,
@@ -797,7 +810,7 @@ public final class Settings {
                 "Ignores clicks on frames that are already right; sneak to click anyway. Not in the original.", false,
                 () -> cfg.arrowAlignBlockWrong, v -> cfg.arrowAlignBlockWrong = v));
         register("Terminals", new Toggle("Device: Sharp Shooter solver",
-                "Boxes the emerald block to shoot in the 3x3 target. Not in the original.", false,
+                "Green = block to shoot now, blue = already hit, in the 3x3 target. Not in the original.", false,
                 () -> cfg.sharpShooterSolver, v -> cfg.sharpShooterSolver = v));
         register("Terminals", new Toggle("Device: Lights (lever) solver",
                 "F7 S2 lights device: boxes every one of the six levers that is still off. Not in the original.", false,
@@ -825,9 +838,27 @@ public final class Settings {
         register("Dungeons", new Toggle("Score HUD",
                 "Estimated score (S/S+), secrets found and still needed, crypts, deaths, Mimic. Not in the original.", false,
                 () -> cfg.dungeonScoreHud, v -> cfg.dungeonScoreHud = v));
+        register("Dungeons", new Toggle("Score HUD: Paul bonus",
+                "Turn on while Paul is mayor with EZPZ: adds his +10 to the estimated score. Not in the original.", false,
+                () -> cfg.dungeonScorePaul, v -> cfg.dungeonScorePaul = v));
         register("Dungeons", new Toggle("Spirit Leap overlay",
                 "Colours the heads in the Spirit Leap menu by class and shows the class letter. Not in the original.", false,
                 () -> cfg.leapOverlay, v -> cfg.leapOverlay = v));
+        register("Dungeons", new Toggle("Spirit Leap map",
+                "Shows the dungeon map next to the Spirit Leap menu; click a teammate's head on it to leap to them. "
+                        + "Not in the original.", false,
+                () -> cfg.leapMap, v -> cfg.leapMap = v));
+        register("Dungeons", new Toggle("Croesus: highlight unopened chests",
+                "Croesus menu: green = nothing opened yet, gold = one chest opened, dark = done. Not in the original.", false,
+                () -> cfg.croesusHighlight, v -> cfg.croesusHighlight = v));
+        register("Dungeons", new Toggle("Croesus: chest profit",
+                "Value, cost and profit of each dungeon chest, best one green. Not in the original.", false,
+                () -> cfg.croesusProfit, v -> cfg.croesusProfit = v));
+        register("Dungeons", new Toggle("Croesus: live prices",
+                "Loads the public bazaar and auction prices from api.hypixel.net while a Croesus menu is open. No API key, sends "
+                        + "nothing about you. The auction list is about 50 MB, at most every 10 minutes. Off = bundled "
+                        + "snapshot. Not in the original.", false,
+                () -> cfg.croesusLivePrices, v -> cfg.croesusLivePrices = v));
         register("Dungeons", new Toggle("Teammate highlight",
                 "Outlines your dungeon teammates in their class colour (Healer pink, Mage aqua, Berserk red, Archer gold, "
                         + "Tank green). Not in the original.", false,
@@ -879,6 +910,9 @@ public final class Settings {
         register("General", new Toggle("NPC labels",
                 "Names over the NPCs of your island (48 blocks). /cs npc <name> sets a waypoint. Not in the original.", false,
                 () -> cfg.npcLabels, v -> cfg.npcLabels = v));
+        register("General", new Toggle("Hide Tia / healer fairy",
+                "The fairy that follows the Healer in dungeons and Tia the Fairy in the Hub are gone; you click through them. Only on your screen. Not in the original.", false,
+                () -> cfg.hideTia, v -> cfg.hideTia = v));
         register("Crimson Isle", new Toggle("Faction quest HUD",
                 "Today's faction quests (dailies) from the tab list, done ones green. Not in the original.", false,
                 () -> cfg.crimsonQuestHud, v -> cfg.crimsonQuestHud = v));
@@ -921,11 +955,14 @@ public final class Settings {
         register("Dungeon Map", new IntValue("Hidden room brightness",
                 "How bright not-yet-explored rooms are drawn (original: 70 %). Not in the original.", false,
                 () -> cfg.dungeonMapHiddenBrightness, v -> cfg.dungeonMapHiddenBrightness = v, 30, 100, 5, "%"));
+        register("Dungeon Map", new Text("Uncleared room text",
+                "Text colour of rooms that aren't cleared yet; cleared = white, all secrets = green. Not in the original.", false,
+                () -> cfg.dungeonMapUnclearedColor, v -> cfg.dungeonMapUnclearedColor = v, 7, dev.cleansky.render.EspColor::valid));
         register("Dungeon Map", new Toggle("Player heads",
-                "Draws players as their skin's face, turned by where they look. Not in the original.", false,
+                "Draws you and your living teammates as faces, also out of render distance. Not in the original.", false,
                 () -> cfg.dungeonMapPlayerHeads, v -> cfg.dungeonMapPlayerHeads = v));
         register("Dungeon Map", new Toggle("Room names",
-                "Writes room names and secrets (found/total) on the map: white = not cleared, green = cleared, red = failed. Not in the original.", false,
+                "Writes room names and secrets (found/total) on the map: dark = not cleared, white = cleared, green = all secrets, red = failed. Not in the original.", false,
                 () -> cfg.dungeonMapRoomNames, v -> cfg.dungeonMapRoomNames = v));
         register("Dungeon Map", new Toggle("Show all hidden rooms",
                 "Shows every room scanned in the world, also unexplored ones (darkened, grey name). Not in the original.", false,

@@ -5,6 +5,11 @@ import com.google.gson.JsonParser;
 import dev.cleansky.Config;
 import net.minecraft.client.Minecraft;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -12,25 +17,33 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import java.util.regex.Pattern;
+import java.util.zip.GZIPInputStream;
 
 /**
- * THE ONLY NETWORK CODE IN CLEANSKY (exception approved by the user on 20.12.2026, for the Profile Viewer only).
+ * THE ONLY NETWORK CODE IN CLEANSKY (exceptions approved by the user: Profile Viewer on 20.12.2026,
+ * public prices for Croesus on 22.12.2026).
  *
  * <p>Talks to exactly two hosts, both read-only GET requests:
  * <ul>
  *   <li>{@code api.mojang.com} – player name to UUID (public, no key, nothing about you is sent).</li>
  *   <li>{@code api.hypixel.net} – SkyBlock profiles of a UUID, with the Hypixel API key you entered in the
  *       settings ("Hypixel API key"), sent only in the {@code API-Key} header to api.hypixel.net.</li>
+ *   <li>{@code api.hypixel.net} – the public bazaar and auction lists, without key and without any parameter except the
+ *       page number.</li>
  * </ul>
  * Never sends anything else: no session, no token, no account or launcher files, no data about your game.
- * Requests only run when you use {@code /pv}. The audit allows network classes in this file only and checks
+ * Requests only run when you use {@code /pv}, or while a Croesus menu is open (setting "Croesus: live prices"). The audit allows network classes in this file only and checks
  * that it contains no other hosts.
  */
 public final class HypixelApi {
     private static final String MOJANG = "https://api.mojang.com/users/profiles/minecraft/";
     private static final String HYPIXEL = "https://api.hypixel.net/v2/skyblock/profiles?uuid=";
+    private static final String BAZAAR = "https://api.hypixel.net/v2/skyblock/bazaar";
+    private static final String AUCTIONS = "https://api.hypixel.net/v2/skyblock/auctions?page=";
     private static final Pattern KEY = Pattern.compile("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
     private static final Pattern NAME = Pattern.compile("^[A-Za-z0-9_]{1,16}$");
     private static final HttpClient CLIENT = HttpClient.newBuilder()
@@ -39,6 +52,41 @@ public final class HypixelApi {
             .build();
 
     private HypixelApi() {}
+
+    /** Reads an answer; may throw if it's broken. */
+    @FunctionalInterface
+    public interface Body {
+        void read(Reader in) throws IOException;
+    }
+
+    /** Public bazaar list. Callbacks run on a network thread, not the game thread. */
+    public static void bazaar(Body ok, IntConsumer fail) {
+        publicList(BAZAAR, ok, fail);
+    }
+
+    /** One page of the public auction list. Callbacks run on a network thread, not the game thread. */
+    public static void auctions(int page, Body ok, IntConsumer fail) {
+        publicList(AUCTIONS + page, ok, fail);
+    }
+
+    /** GET without key; {@code fail} gets the HTTP status, 0 = no or broken answer. */
+    private static void publicList(String url, Body ok, IntConsumer fail) {
+        HttpRequest req = HttpRequest.newBuilder(URI.create(url))
+                .timeout(Duration.ofSeconds(20)).header("Accept-Encoding", "gzip").GET().build();
+        CLIENT.sendAsync(req, HttpResponse.BodyHandlers.ofByteArray()).orTimeout(40, TimeUnit.SECONDS).whenCompleteAsync((res, err) -> {
+            if (err != null || res.statusCode() != 200) {
+                fail.accept(err != null ? 0 : res.statusCode());
+                return;
+            }
+            boolean gzip = res.headers().firstValue("Content-Encoding").orElse("").equalsIgnoreCase("gzip");
+            try (InputStream raw = new ByteArrayInputStream(res.body());
+                 Reader in = new InputStreamReader(gzip ? new GZIPInputStream(raw) : raw, StandardCharsets.UTF_8)) {
+                ok.read(in);
+            } catch (IOException | RuntimeException e) {
+                fail.accept(0);
+            }
+        });
+    }
 
     public static boolean validKey(String key) {
         return key != null && KEY.matcher(key.trim()).matches();
