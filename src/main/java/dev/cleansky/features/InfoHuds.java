@@ -2,12 +2,12 @@ package dev.cleansky.features;
 
 import dev.cleansky.Config;
 import dev.cleansky.gui.MovableHud;
+import dev.cleansky.util.Ping;
 import dev.cleansky.util.ScoreboardUtil;
 import dev.cleansky.util.ServerTicks;
 import dev.cleansky.util.TabList;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.PlayerInfo;
 
 import java.util.List;
 import java.util.regex.Matcher;
@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
  *       two lines below it). Islands whose tab list has no pet widget keep the last known pet (also saved over
  *       restarts); the chat lines "You summoned your …" / "Autopet equipped your …" / "You despawned your …" /
  *       "… leveled up to level N!" update it there (the XP line is then unknown until the widget is seen again).</li>
- *   <li>Ping / TPS HUD: your latency from the tab list and the server TPS counted from Hypixel's tick pings
+ *   <li>Ping / TPS HUD: your measured latency ({@link Ping}; Hypixel's tab list only says about 1 ms) and the server TPS counted from Hypixel's tick pings
  *       ({@link ServerTicks}).</li>
  * </ul>
  */
@@ -71,8 +71,7 @@ public final class InfoHuds {
             if (!Config.get().pingTpsHud || mc.player == null || mc.getConnection() == null) {
                 return;
             }
-            PlayerInfo info = mc.getConnection().getPlayerInfo(mc.player.getUUID());
-            int ping = info == null ? -1 : info.getLatency();
+            int ping = Ping.ms();
             double tps = ServerTicks.tps();
             String p = ping < 0 ? "?" : (ping < 80 ? "\u00a7a" : ping < 180 ? "\u00a7e" : "\u00a7c") + ping + "ms";
             String t = tps < 0 ? "\u00a78?" : (tps >= 19 ? "\u00a7a" : tps >= 15 ? "\u00a7e" : "\u00a7c") + String.format("%.1f", tps);

@@ -161,6 +161,12 @@ public final class Settings {
         register("General", new Toggle("No Fire",
                 "Hides the fire overlay in front of your eyes while burning. Purely visual. Not in the original.", false,
                 () -> cfg.noFire, v -> cfg.noFire = v));
+        register("General", new Toggle("No Hurt Cam",
+                "The camera no longer shakes when you take damage. Purely visual. Not in the original.", false,
+                () -> cfg.noHurtCam, v -> cfg.noHurtCam = v));
+        register("General", new Toggle("No View Bobbing",
+                "Camera and hand no longer sway while walking. Purely visual. Not in the original.", false,
+                () -> cfg.noViewBobbing, v -> cfg.noViewBobbing = v));
         register("General", new IntValue("Zoom factor",
                 "How far the Zoom key (hold, C by default; Options > Controls > CleanSky) zooms in. Not in the original.", false,
                 () -> cfg.zoomFactor, v -> cfg.zoomFactor = v, 2, 10, 1, "x"));
@@ -214,6 +220,36 @@ public final class Settings {
                         + "crosshair instead (adds up quick casts). Not in the original.", false,
                 () -> cfg.implosionDisplay, v -> cfg.implosionDisplay = v));
 
+        register("Player Model", new Toggle("Spin",
+                "Your model spins like crazy, only on your screen (F5). Your real view, aim and what others and the server see stay "
+                        + "the same. Also /cs spin or a key (Controls > CleanSky). Not in the original.", false,
+                () -> cfg.modelSpin, v -> cfg.modelSpin = v));
+        register("Player Model", new IntValue("Spin speed", "Degrees per second (360 = one turn).", false,
+                () -> cfg.modelSpinSpeed, v -> cfg.modelSpinSpeed = v, 90, 3600, 90, "\u00b0/s"));
+        register("Player Model", new Toggle("Spin: jitter", "Jumps between directions and shakes instead of turning smoothly.", false,
+                () -> cfg.modelSpinJitter, v -> cfg.modelSpinJitter = v));
+        register("Player Model", new Toggle("Spin: look down", "The head of your spinning model looks at the ground.", false,
+                () -> cfg.modelSpinLookDown, v -> cfg.modelSpinLookDown = v));
+        register("Player Model", new Action("Choose skin",
+                "Wear any skin file or 3D model (.glb, or Bedrock Geometry from Blockbench; also /cs skin). Only you see it. Not in the original.", false,
+                dev.cleansky.gui.SkinScreen::request));
+        register("Player Model", new IntValue("3D model detail", "Most triangles of a .glb model; bigger ones are simplified while loading. "
+                + "Less = more FPS.", false, () -> cfg.customModelDetail, v -> {
+                    cfg.customModelDetail = v;
+                    dev.cleansky.features.CustomSkin.reload();
+                }, 10, 300, 10, "k"));
+        register("Player Model", new Toggle("Move 3D models without a skeleton",
+                "Legs and head of an upright .glb model without bones move by body height. Off = it stands still.", false,
+                () -> cfg.customModelAutoMove, v -> {
+                    cfg.customModelAutoMove = v;
+                    dev.cleansky.features.CustomSkin.reload();
+                }));
+        register("Auto Walk", new Toggle("Auto Walk",
+                "/cs walk <x> <y> <z>, /cs walk npc <name>, /cs walk stop: finds a way and walks it. Any movement key stops it. "
+                        + "Automation can get you banned. As a command not in the original.", true,
+                () -> cfg.autoWalk, v -> cfg.autoWalk = v));
+        register("Auto Walk", new Toggle("Show path", "Draws the way that is being walked.", false,
+                () -> cfg.autoWalkShowPath, v -> cfg.autoWalkShowPath = v));
         register("Player Model", new Toggle("Hide own armor",
                 "Your own armor (and head helmets) isn't drawn on your model; others still see it. Purely visual. Not in the original.", false,
                 () -> cfg.hideOwnArmor, v -> cfg.hideOwnArmor = v));
@@ -848,6 +884,10 @@ public final class Settings {
                 "Shows the dungeon map next to the Spirit Leap menu; click a teammate's head on it to leap to them. "
                         + "Not in the original.", false,
                 () -> cfg.leapMap, v -> cfg.leapMap = v));
+        register("Dungeons", new Toggle("Leap menu in boss rooms",
+                "Big cards with head, name and class instead of the Spirit Leap window once you are in the boss room. "
+                        + "Click one or press 1-4. Not in the original.", false,
+                () -> cfg.leapMenu, v -> cfg.leapMenu = v));
         register("Dungeons", new Toggle("Croesus: highlight unopened chests",
                 "Croesus menu: green = nothing opened yet, gold = one chest opened, dark = done. Not in the original.", false,
                 () -> cfg.croesusHighlight, v -> cfg.croesusHighlight = v));
@@ -875,12 +915,55 @@ public final class Settings {
                 () -> cfg.runSplits, v -> cfg.runSplits = v));
         register("General", new Toggle("Drop tracker",
                 "Counts this session's RARE / VERY RARE / CRAZY RARE / PET drops per item in a movable HUD. "
-                        + "/cs drops reset clears it. No prices. Not in the original.", false,
+                        + "/cs drops reset clears it. Not in the original.", false,
                 () -> cfg.dropTracker, v -> cfg.dropTracker = v));
         register("Inventory", new Toggle("Reforge info",
                 "Tooltip line with the item's reforge and its reforge stone (or Blacksmith), from NEU data. "
                         + "Not in the original.", false,
                 () -> cfg.reforgeInfo, v -> cfg.reforgeInfo = v));
+        register("Inventory", new Toggle("Item prices",
+                "Tooltip on SkyBlock: bazaar buy/sell and NPC price. Loads the public bazaar list from api.hypixel.net while prices are shown (no API key, nothing about you). Not in the original.", false,
+                () -> cfg.itemPrices, v -> cfg.itemPrices = v));
+        register("Inventory", new Toggle("Item prices: lowest BIN",
+                "Lowest BIN for items the bazaar does not have. Loads the public auction list (about 50 MB), at most every 10 minutes. Not in the original.", false,
+                () -> cfg.itemPricesAuctions, v -> cfg.itemPricesAuctions = v));
+        register("Inventory", new Toggle("Item prices: raw craft cost",
+                "What the materials cost right now (bazaar instant buy / lowest BIN, or crafted themselves if cheaper). Not in the original.", false,
+                () -> cfg.itemPricesCraft, v -> cfg.itemPricesCraft = v));
+        register("Inventory", new Toggle("Item prices: enchants & upgrades",
+                "Value of enchants, recombobulator, potato books, stars, reforge stone, gems, scrolls and more, and the total. Not in the original.", false,
+                () -> cfg.itemPricesExtras, v -> cfg.itemPricesExtras = v));
+        register("Inventory", new Toggle("Container value",
+                "Panel next to chests, backpacks and the ender chest with the total value and the most valuable items. Uses the same prices. Not in the original.", false,
+                () -> cfg.containerValue, v -> cfg.containerValue = v));
+        register("Inventory", new Toggle("Obtained date",
+                "Tooltip line with the date you got the item. Not in the original.", false,
+                () -> cfg.itemObtained, v -> cfg.itemObtained = v));
+        register("Inventory", new Toggle("Scroll long tooltips",
+                "Tooltips taller than the screen start at the top and scroll with the mouse wheel. Not in the original.", false,
+                () -> cfg.tooltipScroll, v -> cfg.tooltipScroll = v));
+        register("Inventory", new Toggle("Inventory full alert",
+                "Banner and ping when your inventory gets full on SkyBlock. Not in the original.", false,
+                () -> cfg.inventoryFullAlert, v -> cfg.inventoryFullAlert = v));
+        register("Inventory", new Toggle("Storage search",
+                "Remembers what is in your ender chest, backpacks and island chests when you open them. /cs find <item> shows where it is, /cs storage the total value. Not in the original.", false,
+                () -> cfg.storageSearch, v -> cfg.storageSearch = v));
+        register("Inventory", new Toggle("Protect valuable items",
+                "Dropping (Q) or selling to an NPC needs a second click within 3 seconds for items above the value below. Not for Q in dungeons (class ability). Not in the original.", false,
+                () -> cfg.protectItems, v -> cfg.protectItems = v));
+        register("Inventory", new IntValue("Protect from", "Value from which items are protected.", false,
+                () -> cfg.protectItemsFrom, v -> cfg.protectItemsFrom = v, 1, 500, 1, "M"));
+        register("Inventory", new Toggle("Auction price warning",
+                "Warns when your BIN price is far below the lowest BIN; creating the auction then needs a second click. Not in the original.", false,
+                () -> cfg.auctionWarning, v -> cfg.auctionWarning = v));
+        register("Inventory", new IntValue("Auction warning below", "Percent of the lowest BIN.", false,
+                () -> cfg.auctionWarningBelow, v -> cfg.auctionWarningBelow = v, 10, 100, 5, "%"));
+        register("Inventory", new Toggle("Missing enchants",
+                "Tooltip: how many enchants are missing or not maxed; hold Shift for the list with prices. Not in the original.", false,
+                () -> cfg.missingEnchants, v -> cfg.missingEnchants = v));
+        register("Inventory", new Toggle("Compare items",
+                "Hold the \"Compare item\" key (V) over armor or a weapon: stat difference to what you wear or hold. Not in the original.", false,
+                () -> cfg.itemCompare, v -> cfg.itemCompare = v));
         register("Inventory", new Toggle("Rarity background",
                 "Coloured square behind items by SkyBlock rarity. Not in the original.", false,
                 () -> cfg.rarityBackground, v -> cfg.rarityBackground = v));
@@ -901,12 +984,21 @@ public final class Settings {
             Config.save();
             dev.cleansky.Chat.info("\u00a77All slot binds removed.");
         }));
-        register("Inventory", new Action("List locked hotbar slots",
-                "Lock with /cs lock <1-9> or the \"Lock hotbar slot\" key: no Q-drop, can't be moved. Not in the original.", false,
+        register("Inventory", new Action("List locked slots",
+                "Lock any slot, also in chests and backpacks: \"Lock slot\" key over it (L while unbound). Hotbar also with /cs lock <1-9>. Not in the original.", false,
                 dev.cleansky.features.inventory.ContainerOverlays::listLocks));
         register("Settings", new Text("Hypixel API key",
                 "Only for /pv (Profile Viewer). Sent only to api.hypixel.net. Get one at developer.hypixel.net. Not in the original.", false,
                 () -> cfg.hypixelApiKey, v -> cfg.hypixelApiKey = v, 36, v -> v.isBlank() || dev.cleansky.net.HypixelApi.validKey(v)));
+        register("General", new Toggle("Drop tracker: coins",
+                "Value of each drop, total and coins per hour, plus profit of opened dungeon chests. Not in the original.", false,
+                () -> cfg.dropTrackerCoins, v -> cfg.dropTrackerCoins = v));
+        register("General", new Toggle("Etherwarp preview",
+                "While sneaking with an Etherwarp item: target block in green, red if you can not warp there. Not in the original.", false,
+                () -> cfg.etherwarpPreview, v -> cfg.etherwarpPreview = v));
+        register("General", new Toggle("Spring Boots height",
+                "Shows how high your charged Spring Boots jump, as a HUD and a box in the world. Not in the original.", false,
+                () -> cfg.springBoots, v -> cfg.springBoots = v));
         register("General", new Toggle("NPC labels",
                 "Names over the NPCs of your island (48 blocks). /cs npc <name> sets a waypoint. Not in the original.", false,
                 () -> cfg.npcLabels, v -> cfg.npcLabels = v));

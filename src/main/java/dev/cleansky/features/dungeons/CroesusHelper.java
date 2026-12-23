@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.cleansky.Config;
 import dev.cleansky.features.inventory.ItemInfo;
+import dev.cleansky.features.prices.LivePrices;
 import dev.cleansky.gui.Theme;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
@@ -74,6 +75,7 @@ public final class CroesusHelper {
 
     private static Map<String, Double> prices;
     private static Map<String, String> ids;
+    private static boolean quiet;
     private static String date = "?";
     private static Screen readScreen;
     private static int readTick = Integer.MIN_VALUE;
@@ -342,9 +344,9 @@ public final class CroesusHelper {
         load();
         boolean live = Config.get().croesusLivePrices;
         if (live) {
-            if (LivePrices.bazaarLoaded() && !LivePrices.inBazaar(id) && !id.startsWith("ENCHANTMENT_")
+            if (!quiet && LivePrices.bazaarLoaded() && !LivePrices.inBazaar(id) && !id.startsWith("ENCHANTMENT_")
                     && !id.startsWith("ESSENCE_") && !id.startsWith("SHARD_")) {
-                LivePrices.refreshAuctions(ids);
+                LivePrices.refreshAuctions();
             }
             Double p = LivePrices.get(id);
             if (p != null) {
@@ -355,12 +357,41 @@ public final class CroesusHelper {
         return p == null ? null : new Price(p, live);
     }
 
-    private static Map<String, String> ids() {
+    /** Value of a drop or reward by its text, from the prices loaded so far (starts no download); null = unknown. */
+    public static Double worth(String text, Component line) {
+        quiet = true;
+        try {
+            Item i = value(text, line);
+            return i.price == null ? null : i.price.value;
+        } finally {
+            quiet = false;
+        }
+    }
+
+    /** "Open Reward Chest" was clicked: hands the chest's profit to the drop tracker. */
+    public static void onClick(Screen screen, Slot slot) {
+        if (screen instanceof AbstractContainerScreen<?> s && slot != null && CHEST.matcher(title(screen)).matches()
+                && !(slot.container instanceof net.minecraft.world.entity.player.Inventory)
+                && ItemInfo.name(slot.getItem()).equals("Open Reward Chest")) {
+            for (Chest c : chests(s)) {
+                dev.cleansky.features.DropTracker.onChest(screen, c.name, c.profit());
+            }
+        }
+    }
+
+    /** Price from the bundled snapshot, or null. */
+    public static Double snapshot(String id) {
+        load();
+        return prices.get(id);
+    }
+
+    /** Item name in lower case to SkyBlock ID, only items with a price. */
+    public static Map<String, String> ids() {
         load();
         return ids;
     }
 
-    static String coins(double v) {
+    public static String coins(double v) {
         double a = Math.abs(v);
         String s = a >= 1e6 ? String.format(Locale.ROOT, "%.2fM", a / 1e6) : a >= 1e3 ? String.format(Locale.ROOT, "%.0fk", a / 1e3)
                 : String.format(Locale.ROOT, "%.0f", a);

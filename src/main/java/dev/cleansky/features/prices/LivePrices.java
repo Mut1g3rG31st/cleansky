@@ -1,4 +1,4 @@
-package dev.cleansky.features.dungeons;
+package dev.cleansky.features.prices;
 
 import com.google.gson.stream.JsonReader;
 import dev.cleansky.net.HypixelApi;
@@ -18,28 +18,32 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Live prices for {@link CroesusHelper} (user request, <b>not in the original</b>). Loads Hypixel's public price lists
+ * Live prices for the Croesus helper and the item prices ({@link ItemPrices}) (user request, <b>not in the original</b>). Loads Hypixel's public price lists
  * through {@link HypixelApi}: no API key, no name, nothing about you or your chests is sent; always the whole list.
  * <ul>
- *   <li><b>Bazaar</b> (instant sell, about 0.5 MB): at most once a minute while a Croesus menu is open.</li>
- *   <li><b>Auction house</b> (lowest BIN, about 50 MB in some 45 pages): only if a chest holds an item the bazaar
- *       doesn't have, at most every ten minutes.</li>
+ *   <li><b>Bazaar</b> (instant buy and sell, about 0.5 MB): at most once a minute, only while a Croesus menu is open or
+ *       a price is being shown.</li>
+ *   <li><b>Auction house</b> (lowest BIN, about 50 MB in some 45 pages): only if an item is shown that the
+ *       bazaar doesn't have, at most every ten minutes.</li>
  * </ul>
  * Auctions are matched by item name (reforge and stars cut off), not by the packed item data. If a download fails, the
  * last prices stay and it's tried again after a minute. All parsing runs off the game thread.
  */
-final class LivePrices {
+public final class LivePrices {
     private static final long BAZAAR_MS = 60_000;
     private static final long AUCTION_MS = 600_000;
     private static final long RETRY_MS = 60_000;
     private static final int LANES = 4;
-    private static final Pattern PET = Pattern.compile("^\\[Lvl \\d+] (.+)$");
+    private static final Pattern PET = Pattern.compile("^\\[Lvl (\\d+)] (.+)$");
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault());
 
     private static final AtomicBoolean BAZAAR_BUSY = new AtomicBoolean();
     private static final AtomicBoolean AUCTION_BUSY = new AtomicBoolean();
-    private static volatile Map<String, Double> bazaar = Map.of();
+    /** ID to {instant sell, instant buy, instantly bought per week}. */
+    private static volatile Map<String, double[]> bazaar = Map.of();
     private static volatile Map<String, Double> auctions = Map.of();
+    /** Number of BINs per ID. */
+    private static volatile Map<String, Integer> offers = Map.of();
     private static volatile long bazaarTime;
     private static volatile long auctionTime;
     private static volatile long bazaarNext;
@@ -48,21 +52,48 @@ final class LivePrices {
     private LivePrices() {}
 
     /** Live price, or null if not loaded or not on sale. */
-    static Double get(String id) {
-        Double p = bazaar.get(id);
-        return p != null ? p : auctions.get(id);
+    public static Double get(String id) {
+        double[] p = bazaar.get(id);
+        return p != null ? (Double) p[0] : auctions.get(id);
     }
 
-    static boolean bazaarLoaded() {
+    /** {instant sell, instant buy, instantly bought per week} (0 = no orders / offers), or null if not in the bazaar. */
+    static double[] bazaar(String id) {
+        return bazaar.get(id);
+    }
+
+    /** Lowest BIN, or null. Pets: any level, or level 100 and up with "+100" after the ID. */
+    static Double lowestBin(String id) {
+        return auctions.get(id);
+    }
+
+    static int offers(String id) {
+        return offers.getOrDefault(id, 0);
+    }
+
+    static boolean auctionsLoaded() {
+        return auctionTime != 0;
+    }
+
+    /** Changes whenever new prices arrived. */
+    static long version() {
+        return bazaarTime * 31 + auctionTime;
+    }
+
+    static boolean auctionsLoading() {
+        return auctionTime == 0 && AUCTION_BUSY.get();
+    }
+
+    public static boolean bazaarLoaded() {
         return bazaarTime != 0;
     }
 
-    static boolean inBazaar(String id) {
+    public static boolean inBazaar(String id) {
         return bazaar.containsKey(id);
     }
 
     /** For the panel: "BZ 20:41 AH 20:39". */
-    static String status() {
+    public static String status() {
         return "BZ " + state(bazaarTime, BAZAAR_BUSY) + (auctionTime == 0 && !AUCTION_BUSY.get() ? "" : "  AH " + state(auctionTime, AUCTION_BUSY));
     }
 
@@ -70,13 +101,13 @@ final class LivePrices {
         return time != 0 ? TIME.format(Instant.ofEpochMilli(time)) : busy.get() ? "loading..." : "offline";
     }
 
-    static void refreshBazaar() {
+    public static void refreshBazaar() {
         long now = System.currentTimeMillis();
         if (now < bazaarNext || !BAZAAR_BUSY.compareAndSet(false, true)) {
             return;
         }
         HypixelApi.bazaar(in -> {
-            Map<String, Double> map = new HashMap<>();
+            Map<String, double[]> map = new HashMap<>();
             long updated = readBazaar(in, map);
             if (map.isEmpty()) {
                 throw new IOException("empty");
@@ -91,48 +122,50 @@ final class LivePrices {
         });
     }
 
-    /** @param names item name in lower case to SkyBlock id */
-    static void refreshAuctions(Map<String, String> names) {
+    public static void refreshAuctions() {
         if (System.currentTimeMillis() < auctionNext || !AUCTION_BUSY.compareAndSet(false, true)) {
             return;
         }
+        Map<String, String> names = ItemPrices.names(); // item name in lower case to SkyBlock id
         Map<String, Double> map = new ConcurrentHashMap<>();
+        Map<String, Integer> count = new ConcurrentHashMap<>();
         HypixelApi.auctions(0, in -> {
-            int pages = readAuctions(in, names, map);
+            int pages = readAuctions(in, names, map, count);
             AtomicInteger next = new AtomicInteger(1);
             AtomicInteger open = new AtomicInteger(LANES);
             AtomicBoolean failed = new AtomicBoolean();
             for (int i = 0; i < LANES; i++) {
-                lane(next, pages, open, failed, names, map);
+                lane(next, pages, open, failed, names, map, count);
             }
-        }, status -> auctionsDone(null));
+        }, status -> auctionsDone(null, null));
     }
 
     /** One of the parallel downloads: takes the next page until none is left. */
     private static void lane(AtomicInteger next, int pages, AtomicInteger open, AtomicBoolean failed,
-                             Map<String, String> names, Map<String, Double> map) {
+                             Map<String, String> names, Map<String, Double> map, Map<String, Integer> count) {
         int page = failed.get() ? pages : next.getAndIncrement();
         if (page >= pages) {
             if (open.decrementAndGet() == 0) {
-                auctionsDone(failed.get() ? null : map);
+                auctionsDone(failed.get() ? null : map, count);
             }
             return;
         }
         HypixelApi.auctions(page, in -> {
-            readAuctions(in, names, map);
-            lane(next, pages, open, failed, names, map);
+            readAuctions(in, names, map, count);
+            lane(next, pages, open, failed, names, map, count);
         }, status -> {
             // 404: the list got shorter meanwhile. Anything else: a page is missing, its lowest prices would be wrong.
             if (status != 404) {
                 failed.set(true);
             }
-            lane(next, pages, open, failed, names, map);
+            lane(next, pages, open, failed, names, map, count);
         });
     }
 
-    private static void auctionsDone(Map<String, Double> map) {
+    private static void auctionsDone(Map<String, Double> map, Map<String, Integer> count) {
         long now = System.currentTimeMillis();
         if (map != null && !map.isEmpty()) {
+            offers = count;
             auctions = map;
             auctionTime = now;
             auctionNext = now + AUCTION_MS;
@@ -144,7 +177,7 @@ final class LivePrices {
 
     // ---- reading ----
 
-    private static long readBazaar(Reader in, Map<String, Double> out) throws IOException {
+    private static long readBazaar(Reader in, Map<String, double[]> out) throws IOException {
         long updated = System.currentTimeMillis();
         JsonReader r = new JsonReader(in);
         r.beginObject();
@@ -162,15 +195,18 @@ final class LivePrices {
                             r.skipValue();
                             continue;
                         }
+                        double[] price = new double[3];
                         r.beginObject();
                         while (r.hasNext()) {
-                            if (r.nextName().equals("sellPrice")) {
-                                out.put(id, r.nextDouble());
-                            } else {
-                                r.skipValue();
+                            switch (r.nextName()) {
+                                case "sellPrice" -> price[0] = r.nextDouble();
+                                case "buyPrice" -> price[1] = r.nextDouble();
+                                case "buyMovingWeek" -> price[2] = r.nextDouble();
+                                default -> r.skipValue();
                             }
                         }
                         r.endObject();
+                        out.put(id, price);
                     }
                     r.endObject();
                 }
@@ -184,7 +220,8 @@ final class LivePrices {
     }
 
     /** Adds the page's lowest BINs, returns the number of pages. */
-    private static int readAuctions(Reader in, Map<String, String> names, Map<String, Double> out) throws IOException {
+    private static int readAuctions(Reader in, Map<String, String> names, Map<String, Double> out,
+                                    Map<String, Integer> count) throws IOException {
         int pages = 0;
         JsonReader r = new JsonReader(in);
         r.beginObject();
@@ -195,7 +232,7 @@ final class LivePrices {
             } else if (key.equals("auctions")) {
                 r.beginArray();
                 while (r.hasNext()) {
-                    readAuction(r, names, out);
+                    readAuction(r, names, out, count);
                 }
                 r.endArray();
             } else {
@@ -206,7 +243,8 @@ final class LivePrices {
         return pages;
     }
 
-    private static void readAuction(JsonReader r, Map<String, String> names, Map<String, Double> out) throws IOException {
+    private static void readAuction(JsonReader r, Map<String, String> names, Map<String, Double> out,
+                                    Map<String, Integer> count) throws IOException {
         String name = "";
         String tier = "";
         double price = 0;
@@ -227,14 +265,24 @@ final class LivePrices {
         String id = bin && !claimed ? id(name, tier, names) : null;
         if (id != null) {
             out.merge(id, price, Math::min);
+            count.merge(id, 1, Integer::sum);
+            Matcher pet = PET.matcher(name);
+            if (pet.matches() && Integer.parseInt(pet.group(1)) >= 100) {
+                out.merge(id + "+100", price, Math::min);
+            }
         }
+    }
+
+    /** "Golden Dragon", "LEGENDARY" -> PET_GOLDEN_DRAGON_LEGENDARY. */
+    static String petId(String name, String tier) {
+        return "PET_" + name.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9 ]", "").trim().replace(' ', '_') + "_" + tier;
     }
 
     /** "Ancient Necron's Chestplate \u272a\u272a" -> POWER_WITHER_CHESTPLATE: longest end of the name that is a known item. */
     private static String id(String name, String tier, Map<String, String> names) {
         Matcher pet = PET.matcher(name);
         if (pet.matches()) {
-            return "PET_" + pet.group(1).toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9 ]", "").trim().replace(' ', '_') + "_" + tier;
+            return petId(pet.group(2), tier);
         }
         String rest = name.replaceAll("[^A-Za-z0-9'\\- ]", "").trim().replaceAll(" +", " ").toLowerCase(Locale.ROOT);
         if (rest.endsWith(" dye")) {

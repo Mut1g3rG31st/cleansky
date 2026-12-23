@@ -114,7 +114,7 @@ Keine – die Paritäts-Checkliste ist abgeschlossen.
 | Discipline Schwert-Assistent | Tauscht bei falschem Schwertmaterial automatisch, du greifst weiter selbst an |
 | Discipline Vollautomatik | Läuft selbst zu Zombies, rüstet das passende Schwert, greift an — ⚠ UAYOR |
 | Fullbright | `/cs fullbright` (Nachtsicht-Effekt, unsichtbar) |
-| Ping | `/cs ping` (Latenz laut Tab-Liste) |
+| Ping | `/cs ping` (gemessen, siehe `util/Ping`; das Original nimmt die Tab-Liste) |
 | Pet-Tasten | Im Pets-Menü Tasten `1`-`9` klicken Pet-Slots · `/cs pets` an/aus |
 | Wardrobe-Tasten | Tasten unter *Optionen > Steuerung > CleanSky* belegen · sendet `/wardrobe`, klickt den Slot, schließt das Menü · `/cs wardrobe` an/aus · `/cs delay <ticks>` |
 
@@ -853,7 +853,7 @@ Das betrifft auch die Vollautomatiken für Discipline und Force.
 ## SimpleNavigator + Vollautomatik Discipline (Milestone 15)
 Das Original braucht fürs Hinlaufen ein eigenes Pfadfindungssystem (`WalkingPathfinder` + mehrere
 Begleitklassen, zusammen 7.864 Zeilen: Eckenerkennung, Verbindungssprünge, Boden-Material-Straf-Kosten).
-`SimpleNavigator` ersetzt das durch simples Geradeaus-Laufen: zum Ziel drehen, vorwärts halten, bei
+(Stand damals; seit 23.12.2026 mit eigenem Wegfinder, siehe „Pathfinding und Custom Skins“.) `SimpleNavigator` ersetzt das durch simples Geradeaus-Laufen: zum Ziel drehen, vorwärts halten, bei
 Bedarf sprinten, bei Stillstand über 600ms springen. Reicht für die offenen Dojo-Arenen, navigiert aber
 nicht so geschickt um komplexes Gelände wie das Original.
 
@@ -952,6 +952,9 @@ aktuellen Regeln ab – das Risiko trägst du.
   (rein optisch, bricht nur das Zeichnen ab).
 - **No Fire** (General): das Feuer-Overlay vor den Augen beim Brennen wird nicht gezeichnet (Schaden bleibt).
   Neuer Mixin `ScreenEffectRendererMixin` (rein optisch, bricht nur das Zeichnen ab).
+- **No Hurt Cam** / **No View Bobbing** (General, 23.12.2026, standardmäßig aus): kein Kamerawackeln bei Schaden (auch
+  die Neigung beim Tod entfällt, gleiche Spielmethode) bzw. kein Schwanken von Kamera und Hand beim Laufen. Neuer Mixin
+  `GameRendererBobMixin` (rein optisch, überspringt nur `bobHurt`/`bobView`).
 - **Held Item** (eigene Kategorie): X/Y/Z-Verschiebung (in 1/100 Block, links gespiegelt) der ganzen Hand (auch leer)
   und Größe des gehaltenen Items in der Ich-Perspektive. Seit 21.12.2026 wirkt die Größe erst direkt vor dem Zeichnen
   des Items (skaliert um den Griff); vorher skalierte sie Minecrafts Arm-Verschiebung, Schwung und Laufen mit, sodass
@@ -1041,6 +1044,94 @@ Alles in diesem Abschnitt ist **nicht im Original** und auf Wunsch des Nutzers e
   „From …:“/„To …:“-Zeile; ohne Partner normal). Befehle mit „/“ bleiben unverändert. Über Fabrics
   `ClientSendMessageEvents.ALLOW_CHAT` + `sendCommand`, wie die anderen Befehls-Features; kein Mixin.
 
+## Pathfinding und Custom Skins, 23.12.2026 (eigene Wünsche)
+
+- **Wegfinder** (`dojo/PathFinder`): eigene Version des Original-`WalkingPathfinder` (A*, gleiche Gehzeiten als Kosten).
+  Zusätzlich: echte Bodenhöhen (Halbblöcke, Teppiche), Treppen ohne Springen, Sprünge über 1–2 Blöcke Lücke, Umwege um
+  Lava/Feuer/Kakteen, Teilwege bei weit entfernten oder nicht geladenen Zielen, gerade Linien statt 45°-Zickzack. Fehlt: Leitern,
+  Ranken, Türen, Schwimmen, Blöcke abbauen/setzen.
+- **Läufer** (`dojo/PathWalker`): folgt dem Weg, rundet Kurven, springt, plant neu, wenn er hängt oder herunterfällt. Die Suche läuft
+  im Hintergrund. `SimpleNavigator` nutzt ihn; damit laufen **Discipline**, **Force** (mit Kantenschutz) und
+  **Fruit Digging** um Hindernisse. Nicht umgestellt: Swiftness, Control, Beach Baller, Dance Room, Ice Fill und Carnival Fishing
+  (eigene, feste Bewegungen aus dem Original, kein Laufen zu einem Ziel).
+- **Auto Walk** (Risiko-Badge, Standard aus): `/cs walk <x> <y> <z>`, `/cs walk npc <Name>`, `/cs walk stop`. Zeichnet den Weg.
+  Jede Bewegungstaste bricht ab, Menüs pausieren. Als Befehl nicht im Original.
+- **Custom Skins** (`/cs skin` oder Player Model → Choose skin; nicht im Original): Skin-PNGs aufs Fenster ziehen oder in
+  `config/cleansky-skins` legen, dann anklicken. 64x64, alte 64x32 und HD-Skins; Arme auto/slim/wide. **Nur du siehst ihn**: Den
+  echten Skin zu ändern bräuchte das Login-Token, das CleanSky nie anfasst. Neuer, rein optischer Mixin `PlayerInfoSkinMixin`
+  (vergleicht nur die eigene Spieler-ID).
+- **3D-Modelle** (nicht im Original, nur für dich sichtbar), im selben Fenster:
+  - `.glb` (`features/GlbModel`): Texturen müssen in der Datei stecken (PNG/JPEG). Wird auf Spielergröße skaliert und nach vorn gedreht; Knochen-
+    oder Objektnamen (Mixamo, Blender, VRoid, Unreal …) werden auf Kopf, Körper, Arme, Beine verteilt, T-Pose-Arme nach unten gedreht.
+    Ohne erkennbare Namen: Aufrechte Figuren werden nach vorn gedreht, Beine und Kopf bewegen sich geschätzt nach Körperhöhe
+    („Move 3D models without a skeleton“), Arme bleiben starr, First Person zeigt die normale Hand; alles andere steht starr.
+    Große Modelle werden beim Laden (im Hintergrund) auf „3D model detail“ (Standard 60.000 Dreiecke) vereinfacht; Dateien bis 256 MB,
+    6 Mio. Dreiecke. „Turn .glb“ dreht um 90°. Fehlt: eigene Animationen, Ellbogen/Knie, Morphs, Draco/meshopt.
+  - Bedrock (`features/BedrockModel`): `name.geo.json` + `name.png` (Blockbench: Export Bedrock Geometry). Keine Animationen.
+  - Rüstung sitzt weiter an den normalen Stellen; bei Bedarf „Hide own armor“ einschalten.
+  - Mixins (rein optisch, nur eigenes Modell): `LivingEntityRendererModelMixin` (tauscht das Modell beim Zeichnen), `AvatarRendererSpinMixin`
+    (Textur, Hand, Spin).
+- **Spin** (`features/ModelSpin`, nicht im Original): eigenes Modell dreht sich schnell, **nur auf deinem Bildschirm** (F5). `/cs spin`, Taste oder
+  Player Model → Spin; Tempo, Jitter, Kopf nach unten. Ändert nur die Kopie der Winkel im Renderer, nie die echte Blickrichtung; es geht nichts an den Server.
+
+## Drops, Storage-Suche, Flips, Schutz, Leap-Menü und Fehlerbehebungen, 23.12.2026 (eigene Wünsche, nicht im Original)
+
+**Behoben**
+- **Ping:** Hypixel schreibt für alle etwa 1 ms in die Tab-Liste. `util/Ping` misst jetzt selbst: das normale Ping-Paket von
+  Minecraft (wie bei F3+3, enthält nur einen Zeitstempel) an den Server, auf dem du bist, alle 2 s und nur solange etwas den
+  Ping anzeigt oder braucht. `ClientPacketListenerMixin` liest die Antwort (nur lesend). Median der letzten fünf. Auch der
+  Vorhalt in Dojo „Control“ nutzt ihn.
+- **Terminal-Simulator** benutzt dieselbe Oberfläche wie echte Terminals (Custom terminal GUI, Terminal size) und „Block wrong clicks“.
+- **Custom terminal GUI** und **Block wrong clicks** hingen am Schalter „Terminal Solvers“ und laufen jetzt auch ohne ihn (dann ohne Lösungsfarben).
+
+**Neu**
+- **Drop tracker: coins:** Wert pro Drop, Summe, Coins/Stunde (nur SkyBlock-Zeit) und Gewinn geöffneter Dungeon-Truhen.
+  Slayer-Drops zählen über die Chat-Zeile; Quest-Kosten werden nicht abgezogen. „?“ = kein Preis bekannt.
+- **Storage search:** `/cs find <Item>`, `/cs storage`. Merkt sich Ender Chest, Backpacks, Taschen und Insel-Truhen beim Öffnen
+  (pro Profil, `config/cleansky-storage.json`, nur lokal). Zeigt den Stand vom letzten Öffnen.
+- **Craft flips:** `/cs flips`, Verkaufspreis nach Gebühren minus Rohkosten. Nur Anzeige; Klick = `/viewrecipe`. Nicht geprüft:
+  Rezept-Voraussetzungen, Forge-Zeit, wie schnell sich etwas verkauft.
+- **Protect valuable items** und **Auction price warning** (`features/prices/ItemProtection`): halten den eigenen Klick einmal
+  auf, derselbe Klick binnen 3 s geht durch. Q in Dungeons ist ausgenommen (Klassen-Fähigkeit). Items ohne Preis sind nicht geschützt.
+- **Missing enchants** (Shift = Liste mit Preisen) und **Compare items** (Taste V halten; vergleicht die Werte aus der Lore, keine Set-Boni).
+- **Etherwarp preview:** Zielblock grün/rot, Regeln wie `SecretEtherwarp` im Original.
+- **Spring Boots height:** Sprunghöhe als HUD und Kasten (Tonhöhen und Tabelle nach Odin).
+- **Leap menu in boss rooms** (Dungeons, an; `features/dungeons/LeapMenu`): im Bossraum statt des Spirit-Leap-Fensters bis zu vier
+  große Karten (Kopf, Name, Klasse, tot; bei geladenen Spielern Entfernung und in der Terminal-Phase der ungefähre Abschnitt S1–S4).
+  Klick auf das Viertel oder Tasten 1–4 = ein normaler Klick. Reihenfolge nach Klasse, bleibt den ganzen Run gleich.
+  Außerhalb des Bossraums bleibt es bei der Leap-Karte. Köpfe werden jetzt auch mit Rang im Namen erkannt, ebenso das Menü „Teleport to Player“.
+- **Simon Says behoben:** Die Anzeige liest echte Block-Änderungen (`LevelChunkMixin`, nur lesend, wie Odin) statt Pakete. Der Server
+  schickt einen angeklickten Block bei jedem Klick erneut; der noch gedrückte Startknopf sah dadurch beim Skip wie ein Neustart aus und
+  die Reihenfolge ging verloren.
+- Der Storm-Säulen-Timer (P2) ist auf Wunsch wieder entfernt. Nicht gebaut: Timer-HUD und Garden-HUD (waren optional).
+
+## Item-Preise, Slot-Locking überall und mehr, 23.12.2026 (eigene Wünsche, nicht im Original)
+
+- **Slot lock überall** (`features/inventory/ContainerOverlays`): Taste „Lock slot“ über einem beliebigen Slot, auch in Truhen,
+  Backpacks, Ender Chest und anderen Menüs. Solange die Taste nicht belegt ist, geht in Inventaren **L**. Menü-Slots werden
+  über den Menü-Titel gemerkt, normale Truhen über ihre Position. Blockiert jetzt auch Offhand-Tausch, Doppelklick-Einsammeln
+  und Slot-Binds auf gesperrte Slots; Auto Sell (Dungeon) lässt gesperrte Slots aus. Grenze: Knöpfe, die auf dem Server
+  mehrere Items auf einmal verkaufen oder verschieben („Sell Inventory Now“), kann die Sperre nicht aufhalten.
+- **Item prices** (Inventory, an; `features/prices/ItemPrices`): Tooltip mit Bazaar-Preis (Sofortkauf/-verkauf, auch für den
+  ganzen Stack), sonst niedrigstem BIN, dazu NPC-Preis. Auch in der Item-Liste. „~“ = mitgelieferter Stand, solange geladen wird
+  oder gerade niemand verkauft. Der BIN wird über den Namen zugeordnet und gilt fürs günstigste, meist nackte Item; Pets ab
+  Level 100 werden getrennt gesucht.
+- **Raw craft cost** (an): Materialkosten des Rezepts, jedes Material auf dem günstigsten Weg (kaufen oder selbst craften).
+  „+ ?“ = mindestens ein Teil hat keinen Preis (z. B. Rift- oder Quest-Items).
+- **Enchants & upgrades** (an): Enchants (Bazaar-Bücher), Recombobulator, Potato Books, Sterne und Master Stars, Reforge-Stein,
+  Gems und Gem-Slots, Scrolls, Drill-Teile, Dye, Skin, Pet-Item und die Summe. Zaubertisch-Stufen, die niemand handelt,
+  zählen 0; nicht gezählt werden Reforge-Gebühr, Kat-Upgrades und Pet-XP.
+- **Container value** (an; `features/prices/ContainerValue`): Gesamtwert und teuerste Items links neben Truhen, Backpacks, Ender
+  Chest, Accessory Bag, Wardrobe usw. Eine Schätzung.
+- **Look up price** (Taste, Standard B): über einem Item `/bz <Name>` bzw. `/ahs <Name>`, ein Befehl pro Tastendruck.
+- **Scroll long tooltips** (an; `features/inventory/TooltipScroll`): zu hohe Tooltips beginnen oben und scrollen mit dem Mausrad.
+  Neuer Mixin `TooltipPositionMixin` (rein optisch, ändert nur die Y-Position).
+- **Obtained date** (aus): Datum, an dem du das Item bekommen hast. **Inventory full alert** (aus): Banner mit Ping.
+- **Netzwerk:** dieselben zwei öffentlichen Listen wie bei Croesus (`skyblock/bazaar`, `skyblock/auctions`), ohne API-Key und ohne
+  Daten über dich, nur auf SkyBlock und nur, während Preise angezeigt werden: Bazaar höchstens jede Minute, Auktionshaus (ca. 50 MB)
+  höchstens alle 10 Minuten und abschaltbar („Item prices: lowest BIN“). `LivePrices` liegt jetzt in `features/prices/`.
+- Daten: `item-prices.json`, neu erzeugen mit `tools/build-item-prices.py` (NEU-REPO + Hypixels Item-Liste).
+
 ## Dungeon-Update vom 22.12.2026 (eigene Wünsche, nicht im Original)
 
 - **Blood Door ESP** (Dungeons, an): Die Blood-Tür hat eine eigene Farbe (`Blood Door ESP Color`), einen dicken Rahmen,
@@ -1067,7 +1158,7 @@ Alles in diesem Abschnitt ist **nicht im Original** und auf Wunsch des Nutzers e
 - **Croesus** (Dungeons, an; `features/dungeons/CroesusHelper`): Läufe ohne geöffnete Chest grün, eine geöffnet = gold, fertig =
   dunkel. In der Chest-Auswahl und in einer Belohnungs-Chest steht links Wert, Kosten und Gewinn; beste Chest grün,
   zweitbeste gelb. Items ohne Preis zeigen „?“ und zählen als 0.
-- **Croesus: live prices** (Dungeons, an; `features/dungeons/LivePrices`): aktuelle Preise von `api.hypixel.net`, ohne
+- **Croesus: live prices** (Dungeons, an; `features/prices/LivePrices`): aktuelle Preise von `api.hypixel.net`, ohne
   API-Key und ohne Daten über dich. Bazaar (Sofortverkauf, ca. 0,5 MB) höchstens jede Minute, solange ein Croesus-Menü
   offen ist; Auktionshaus (niedrigster BIN, ca. 50 MB) nur, wenn eine Chest ein Item enthält, das es nicht im Bazaar gibt,
   höchstens alle 10 Minuten. Uhrzeiten stehen unten im Fenster. „~“ vor einem Preis = mitgelieferter Stand

@@ -31,7 +31,8 @@ import java.util.concurrent.ThreadLocalRandom;
  * Simon Says" (UAYOR) looks at and presses the buttons itself, with the original's click delay
  * (120–240 ms) and the optional start-button skip.
  *
- * <p>Lamp and button changes come from the block-update packets ({@code util/BlockUpdates}) like in the original.
+ * <p>Lamp and button changes come from {@code util/BlockUpdates}: packets like in the original for the automation, real
+ * block changes for the highlight.
  * The highlight uses {@link SimonSaysSolver} (<b>not in the original</b>), which also understands a skip clicked by
  * hand; {@link SimonSaysState} stays 1:1 and only drives "Automatic Simon Says".
  */
@@ -45,8 +46,6 @@ public final class SimonSaysHelper {
     private static final PlayerController.Feature control =
             PlayerController.feature("SimonSaysHelper", () -> canAutomate() && state.running, 0);
     private static final SimonSaysSolver solver = new SimonSaysSolver();
-    private static final java.util.Set<SimonSaysState.Button> lit = new java.util.HashSet<>();
-    private static final java.util.Set<SimonSaysState.Button> down = new java.util.HashSet<>();
     private static long ticks;
 
     private static ClientLevel world;
@@ -84,6 +83,7 @@ public final class SimonSaysHelper {
             return InteractionResult.PASS;
         });
         BlockUpdates.register(SimonSaysHelper::onBlockUpdate);
+        BlockUpdates.registerChange(SimonSaysHelper::onBlockChange);
         WorldRender.register(frame -> {
             Minecraft mc = Minecraft.getInstance();
             if (!Config.get().simonSaysHelperEnabled || solver.order.isEmpty() || !inDeviceWorld()
@@ -112,8 +112,6 @@ public final class SimonSaysHelper {
             stopAutomation();
             state.worldChanged();
             automaticClick = null;
-            lit.clear();
-            down.clear();
             solver.worldChanged(now20());
             world = mc.level;
         }
@@ -184,7 +182,29 @@ public final class SimonSaysHelper {
         return n;
     }
 
+    /** Packets, like the original: only for the 1:1 state of "Automatic Simon Says". */
     private static void onBlockUpdate(BlockPos pos, BlockState block) {
+        if (pos.getX() != 110 && pos.getX() != 111 || !enabled() || !inDeviceWorld()) {
+            return;
+        }
+        synchronizeWorld();
+        SimonSaysState.Button b = new SimonSaysState.Button(pos.getY(), pos.getZ());
+        if (onPanel(pos, 111) && block.getBlock() == Blocks.SEA_LANTERN) {
+            state.lamp(b);
+        } else if (onPanel(pos, 110) && powered(block)) {
+            state.powered(b);
+        }
+    }
+
+    private static boolean powered(BlockState block) {
+        return block.getBlock() == Blocks.STONE_BUTTON && block.getValue(BlockStateProperties.POWERED);
+    }
+
+    /**
+     * Real changes, for the highlight. Packets won't do here: the server sends a clicked block again with every click, so
+     * the start button, still pressed, looked like a new start during a skip and the order was thrown away.
+     */
+    private static void onBlockChange(BlockPos pos, BlockState old, BlockState block) {
         if (pos.getX() != 110 && pos.getX() != 111 || !enabled() || !inDeviceWorld()) {
             return;
         }
@@ -192,33 +212,22 @@ public final class SimonSaysHelper {
         if (world == null) {
             return;
         }
-        boolean button = block.getBlock() == Blocks.STONE_BUTTON;
-        boolean powered = button && block.getValue(BlockStateProperties.POWERED);
+        SimonSaysState.Button b = new SimonSaysState.Button(pos.getY(), pos.getZ());
         if (pos.equals(START)) {
-            if (powered) {
+            if (powered(block)) {
                 solver.started(now20());
             }
-            return;
-        }
-        SimonSaysState.Button b = new SimonSaysState.Button(pos.getY(), pos.getZ());
-        if (onPanel(pos, 111)) {
-            if (block.getBlock() == Blocks.SEA_LANTERN) {
-                lit.add(b);
-                state.lamp(b);
-            } else if (lit.remove(b) && block.getBlock() == Blocks.OBSIDIAN) {
+        } else if (onPanel(pos, 111)) {
+            if (old.getBlock() == Blocks.SEA_LANTERN && block.getBlock() == Blocks.OBSIDIAN) {
                 solver.lampShown(b, now20());
             }
         } else if (onPanel(pos, 110)) {
-            if (powered) {
-                state.powered(b);
-                if (down.add(b)) {
-                    solver.pressed(b, now20());
-                }
-            } else {
-                down.remove(b);
-                if (block.isAir() && buttons() < 8) {
+            if (block.isAir()) {
+                if (buttons() < 8) {
                     solver.buttonsGone(now20());
                 }
+            } else if (old.getBlock() == Blocks.STONE_BUTTON && powered(block)) {
+                solver.pressed(b, now20());
             }
         }
     }

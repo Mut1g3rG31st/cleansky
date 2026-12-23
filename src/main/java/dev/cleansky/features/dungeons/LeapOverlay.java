@@ -29,7 +29,7 @@ import java.util.regex.Pattern;
  *
  * <p>"Spirit Leap map" (user request, <b>not in the original</b>): the dungeon map next to that menu, with the living
  * teammates' heads and names. A click on a head clicks that player's slot in the menu (one normal click, like
- * clicking the slot yourself). In the boss room there is no map.
+ * clicking the slot yourself). In the boss room there is no map; there {@link LeapMenu} takes over.
  */
 public final class LeapOverlay {
     private static final Pattern PLAYER = Pattern.compile(
@@ -46,6 +46,7 @@ public final class LeapOverlay {
     private LeapOverlay() {}
 
     public static void init() {
+        LeapMenu.init();
         ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
             if (!(screen instanceof AbstractContainerScreen<?> container) || !leapTitle(screen)) {
                 return;
@@ -118,14 +119,36 @@ public final class LeapOverlay {
 
     /** This player's head in the leap menu itself (not in your inventory), or -1. */
     private static int slotOf(AbstractContainerScreen<?> s, String name) {
+        return heads(s).getOrDefault(name.toLowerCase(), -1);
+    }
+
+    /** Lower-case name on a head, without the rank in front ("[MVP+] Name"). */
+    private static String playerName(ItemStack stack) {
+        String name = stack.getHoverName().getString().replaceAll("\u00a7.", "").trim().toLowerCase();
+        return name.substring(name.lastIndexOf(' ') + 1);
+    }
+
+    /** Lower-case player name -> slot of the heads in the leap menu itself. */
+    static Map<String, Integer> heads(AbstractContainerScreen<?> s) {
+        Map<String, Integer> out = new LinkedHashMap<>();
         List<Slot> slots = s.getMenu().slots;
         for (int i = 0; i < slots.size() - 36; i++) {
             ItemStack stack = slots.get(i).getItem();
-            if (stack.is(Items.PLAYER_HEAD) && stack.getHoverName().getString().replaceAll("\u00a7.", "").trim().equalsIgnoreCase(name)) {
-                return i;
+            if (stack.is(Items.PLAYER_HEAD)) {
+                out.putIfAbsent(playerName(stack), i);
             }
         }
-        return -1;
+        return out;
+    }
+
+    /** One normal left click on this slot. */
+    static void click(AbstractContainerScreen<?> s, int slot) {
+        Minecraft mc = Minecraft.getInstance();
+        long now = System.currentTimeMillis();
+        if (slot >= 0 && mc.gameMode != null && mc.player != null && now - lastLeapClick > 250) {
+            lastLeapClick = now;
+            mc.gameMode.handleContainerInput(s.getMenu().containerId, slot, 0, ContainerInput.PICKUP, mc.player);
+        }
     }
 
     /** True = the click was on a head of the map. */
@@ -134,13 +157,7 @@ public final class LeapOverlay {
         if (h == null) {
             return false;
         }
-        int slot = slotOf(s, h.name());
-        Minecraft mc = Minecraft.getInstance();
-        long now = System.currentTimeMillis();
-        if (slot >= 0 && mc.gameMode != null && mc.player != null && now - lastLeapClick > 250) {
-            lastLeapClick = now;
-            mc.gameMode.handleContainerInput(s.getMenu().containerId, slot, 0, ContainerInput.PICKUP, mc.player);
-        }
+        click(s, slotOf(s, h.name()));
         return true;
     }
 
@@ -148,20 +165,19 @@ public final class LeapOverlay {
         return Config.get().leapOverlay && leapTitle(screen);
     }
 
-    private static boolean leapTitle(Screen screen) {
+    static boolean leapTitle(Screen screen) {
         if (screen == null) {
             return false;
         }
         String title = screen.getTitle().getString();
-        return title.contains("Spirit Leap") || title.contains("Infinileap");
+        return title.contains("Spirit Leap") || title.contains("Infinileap") || title.contains("Teleport to Player");
     }
 
     private static String classOf(ItemStack stack) {
         if (!stack.is(Items.PLAYER_HEAD)) {
             return null;
         }
-        String name = stack.getHoverName().getString().replaceAll("\u00a7.", "").trim().toLowerCase();
-        return classes().get(name);
+        return classes().get(playerName(stack));
     }
 
     /** Lower-case player name -> dungeon class ("Healer", ..., "DEAD") from the tab list, cached 500 ms. */

@@ -65,7 +65,8 @@ public final class NpcWaypoints {
                 + (here ? "" : " \u00a7e\u2013 go to " + npc.island() + " first."));
     }
 
-    public static void find(String query) {
+    /** The NPC with this name, else the first whose name contains it, else null. */
+    public static Npc match(String query) {
         String q = query.trim().toLowerCase(Locale.ROOT);
         Npc best = null;
         for (Npc n : all()) {
@@ -78,6 +79,11 @@ public final class NpcWaypoints {
                 best = n;
             }
         }
+        return best;
+    }
+
+    public static void find(String query) {
+        Npc best = match(query);
         if (best == null) {
             Chat.info("\u00a7cNo NPC matches \"" + query + "\".");
         } else {

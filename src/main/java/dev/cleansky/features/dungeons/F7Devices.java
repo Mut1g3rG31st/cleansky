@@ -295,6 +295,22 @@ public final class F7Devices {
         }
     }
 
+    /** "S1" to "S4" by the nearest goal within 20 blocks, null outside the terminal phase. */
+    static String sectionAt(Vec3 p) {
+        int best = -1;
+        double distance = 20 * 20;
+        for (int i = 0; section >= 0 && i < SECTIONS.size(); i++) {
+            for (Goal g : SECTIONS.get(i)) {
+                double d = Vec3.atCenterOf(g.pos).distanceToSqr(p);
+                if (d < distance) {
+                    distance = d;
+                    best = i;
+                }
+            }
+        }
+        return best < 0 ? null : "S" + (best + 1);
+    }
+
     private static void startSection(int s) {
         section = s;
         done.clear();

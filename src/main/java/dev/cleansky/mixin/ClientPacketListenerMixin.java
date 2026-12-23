@@ -15,6 +15,7 @@ import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.network.protocol.ping.ClientboundPongResponsePacket;
 import net.minecraft.sounds.SoundEvents;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -64,6 +65,7 @@ public abstract class ClientPacketListenerMixin {
     private void cleanSky$secretWaypointSound(ClientboundSoundPacket packet, CallbackInfo ci) {
         SecretWaypoints.onSound(packet);
         DanceRoomSolver.onSoundPacket(packet);
+        dev.cleansky.features.SpringBoots.onSound(packet);
     }
 
     @Inject(method = "handleContainerSetSlot", at = @At("HEAD"))
@@ -84,6 +86,12 @@ public abstract class ClientPacketListenerMixin {
     @Inject(method = "handleSetTime", at = @At("HEAD"))
     private void cleanSky$melodyTime(ClientboundSetTimePacket packet, CallbackInfo ci) {
         Melody.onSetTimePacket(packet);
+    }
+
+    /** Answer to the game's own ping request (util/Ping). Read-only. */
+    @Inject(method = "handlePongResponse", at = @At("TAIL"))
+    private void cleanSky$pong(ClientboundPongResponsePacket packet, CallbackInfo ci) {
+        dev.cleansky.util.Ping.onPong(packet.time());
     }
 
     @Inject(method = "handleMovePlayer", at = @At("TAIL"))

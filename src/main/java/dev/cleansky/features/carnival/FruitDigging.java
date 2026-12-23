@@ -36,8 +36,8 @@ import java.util.regex.Pattern;
  * block that doesn't break within 5 s, stops when "You earned … Carnival Tokens!" arrives or you
  * leave the board area. The current target is outlined. Pause with the Carnival HUD.
  *
- * <p>Simplified: walks straight toward the target with the original's 8-direction movement keys
- * instead of the original's walking pathfinder (the board is flat).
+ * <p>Walks with the original's 8-direction movement keys along the way found by {@link dev.cleansky.dojo.PathWalker}
+ * (CleanSky's own pathfinder; the original uses its WalkingPathfinder here), straight at the target if there is none.
  */
 public final class FruitDigging {
     private static final String OWNER = "carnival_automatic_fruit_digging";
@@ -285,6 +285,8 @@ public final class FruitDigging {
         }
     }
 
+    private static final dev.cleansky.dojo.PathWalker walker = new dev.cleansky.dojo.PathWalker();
+
     private static void navigate(Minecraft mc, ClientLevel level, LocalPlayer p) {
         if (currentTarget == null) {
             currentTarget = chooseNext();
@@ -309,7 +311,13 @@ public final class FruitDigging {
         float[] yp = CarnivalRules.yawPitch(aim, p.getEyePosition());
         control.rotateTo(yp[0], yp[1], 100, 240.0F, 0.35F, 0.0F);
         if (Math.hypot(p.getX() - aim.x, p.getZ() - aim.z) > 1.05) {
-            moveToward(mc, p, aim);
+            var step = walker.steer(new Vec3(aim.x, target.getY() + 1.0, aim.z), 1.05, dev.cleansky.dojo.PathFinder.Options.NORMAL);
+            switch (step.status()) {
+                case MOVING -> moveToward(mc, p, step.aim());
+                case FAILED -> moveToward(mc, p, aim);
+                default -> stopMovement(mc);
+            }
+            control.setKeyDown(mc.options.keyJump, step.jump());
         } else {
             stopMovement(mc);
         }
@@ -358,6 +366,7 @@ public final class FruitDigging {
         control.setKeyDown(mc.options.keyDown, false);
         control.setKeyDown(mc.options.keyLeft, false);
         control.setKeyDown(mc.options.keyRight, false);
+        control.setKeyDown(mc.options.keyJump, false);
     }
 
     private static void stopMining(Minecraft mc) {

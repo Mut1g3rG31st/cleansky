@@ -42,6 +42,10 @@ public final class CleanSkyCommand {
                 .then(ClientCommands.literal("gui").executes(ctx -> run(GuiOpener::request)))
                 .then(ClientCommands.literal("huds").executes(ctx -> run(GuiOpener::requestHudEditor)))
                 .then(ClientCommands.literal("ping").executes(ctx -> run(CleanSkyCommand::ping)))
+                .then(ClientCommands.literal("flips").executes(ctx -> run(dev.cleansky.features.prices.FlipScreen::request)))
+                .then(ClientCommands.literal("storage").executes(ctx -> run(dev.cleansky.features.inventory.StorageSearch::summary)))
+                .then(ClientCommands.literal("find").then(ClientCommands.argument("item", StringArgumentType.greedyString())
+                        .executes(ctx -> run(() -> dev.cleansky.features.inventory.StorageSearch.find(StringArgumentType.getString(ctx, "item"))))))
                 .then(ClientCommands.literal("nearby").executes(ctx -> run(dev.cleansky.features.TiaHider::listNearby)))
                 .then(ClientCommands.literal("drops")
                         .then(ClientCommands.literal("reset").executes(ctx -> run(dev.cleansky.features.DropTracker::reset))))
@@ -49,18 +53,25 @@ public final class CleanSkyCommand {
                         .executes(ctx -> run(() -> dev.cleansky.features.pv.ProfileViewer.open(null)))
                         .then(playerArg().executes(ctx -> run(() -> dev.cleansky.features.pv.ProfileViewer.open(
                                 StringArgumentType.getString(ctx, "player"))))))
+                .then(ClientCommands.literal("spin").executes(ctx -> run(dev.cleansky.features.ModelSpin::toggle)))
+                .then(ClientCommands.literal("skin").executes(ctx -> run(dev.cleansky.gui.SkinScreen::request)))
+                .then(ClientCommands.literal("walk")
+                        .executes(ctx -> run(() -> Chat.info("\u00a77/cs walk <x> <y> <z> | npc <name> | stop")))
+                        .then(ClientCommands.literal("stop").executes(ctx -> run(dev.cleansky.features.AutoWalk::stop)))
+                        .then(ClientCommands.literal("npc").then(ClientCommands.argument("name", StringArgumentType.greedyString())
+                                .suggests(CleanSkyCommand::npcSuggestions)
+                                .executes(ctx -> run(() -> dev.cleansky.features.AutoWalk.toNpc(StringArgumentType.getString(ctx, "name"))))))
+                        .then(ClientCommands.argument("x", IntegerArgumentType.integer()).then(ClientCommands.argument("y", IntegerArgumentType.integer())
+                                .then(ClientCommands.argument("z", IntegerArgumentType.integer()).executes(ctx -> run(() -> {
+                                    int x = IntegerArgumentType.getInteger(ctx, "x");
+                                    int y = IntegerArgumentType.getInteger(ctx, "y");
+                                    int z = IntegerArgumentType.getInteger(ctx, "z");
+                                    dev.cleansky.features.AutoWalk.start(x + 0.5, y, z + 0.5, x + " " + y + " " + z);
+                                }))))))
                 .then(ClientCommands.literal("npc")
                         .then(ClientCommands.literal("clear").executes(ctx -> run(dev.cleansky.features.NpcWaypoints::clear)))
                         .then(ClientCommands.argument("name", StringArgumentType.greedyString())
-                                .suggests((c, b) -> {
-                                    String rem = b.getRemainingLowerCase();
-                                    for (String n : dev.cleansky.features.NpcWaypoints.names()) {
-                                        if (n.toLowerCase().startsWith(rem)) {
-                                            b.suggest(n);
-                                        }
-                                    }
-                                    return b.buildFuture();
-                                })
+                                .suggests(CleanSkyCommand::npcSuggestions)
                                 .executes(ctx -> run(() -> dev.cleansky.features.NpcWaypoints.find(StringArgumentType.getString(ctx, "name"))))))
                 .then(ClientCommands.literal("rescue")
                         .then(ClientCommands.literal("off").executes(ctx -> run(dev.cleansky.features.crimson.CrimsonQuests::rescueOff)))
@@ -321,8 +332,19 @@ public final class CleanSkyCommand {
         Chat.info("\u00a77" + feature + ": " + (enabled ? "\u00a7aON" : "\u00a7cOFF"));
     }
 
+    private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> npcSuggestions(
+            com.mojang.brigadier.context.CommandContext<FabricClientCommandSource> c, com.mojang.brigadier.suggestion.SuggestionsBuilder b) {
+        String rem = b.getRemainingLowerCase();
+        for (String n : dev.cleansky.features.NpcWaypoints.names()) {
+            if (n.toLowerCase().startsWith(rem)) {
+                b.suggest(n);
+            }
+        }
+        return b.buildFuture();
+    }
+
     private static void help() {
-        Chat.info("\u00a77Commands: \u00a7a/cs gui\u00a77, \u00a7a/cs huds\u00a77, \u00a7a/cs ping\u00a77, \u00a7a/cs drops reset\u00a77, \u00a7a/cs pv [player]\u00a77 (also /pv), \u00a7a/cs npc <name|clear>\u00a77, \u00a7a/cs rescue <barb|mage> <tier|off>\u00a77, \u00a7a/cs lock <1-9>\u00a77, \u00a7a/cs alias [add <alias> <command> | remove <alias> | list]\u00a77, \u00a7a/cs autosell\u00a77, \u00a7a/cs terminalsim\u00a77, \u00a7a/cs fullbright\u00a77, \u00a7a/cs pets\u00a77, "
+        Chat.info("\u00a77Commands: \u00a7a/cs gui\u00a77, \u00a7a/cs huds\u00a77, \u00a7a/cs ping\u00a77, \u00a7a/cs drops reset\u00a77, \u00a7a/cs find <item>\u00a77, \u00a7a/cs storage\u00a77, \u00a7a/cs flips\u00a77, \u00a7a/cs walk <x y z|npc name|stop>\u00a77, \u00a7a/cs skin\u00a77, \u00a7a/cs spin\u00a77, \u00a7a/cs pv [player]\u00a77 (also /pv), \u00a7a/cs npc <name|clear>\u00a77, \u00a7a/cs rescue <barb|mage> <tier|off>\u00a77, \u00a7a/cs lock <1-9>\u00a77, \u00a7a/cs alias [add <alias> <command> | remove <alias> | list]\u00a77, \u00a7a/cs autosell\u00a77, \u00a7a/cs terminalsim\u00a77, \u00a7a/cs fullbright\u00a77, \u00a7a/cs pets\u00a77, "
                 + "\u00a7a/cs wardrobe\u00a77, \u00a7a/cs delay <ticks>\u00a77, \u00a7a/cs bz ...\u00a77, "
                 + "\u00a7a/cs jerryopener\u00a77, \u00a7a/cs rotate <yaw> <pitch> [step] [deadzone]\u00a77, \u00a7a/cs pack vanilla|hypixel\u00a77, "
                 + "\u00a7a/cs highlight [x y z | list | clear | pos1 | pos2 | area | color <#hex> | label <text>]\u00a77, "
@@ -334,16 +356,11 @@ public final class CleanSkyCommand {
     }
 
     private static void ping() {
-        Minecraft mc = Minecraft.getInstance();
-        ClientPacketListener connection = mc.getConnection();
-        if (mc.player == null || connection == null) {
+        int ms = dev.cleansky.util.Ping.ms();
+        if (ms < 0) {
+            Chat.info("\u00a77Measuring... run \u00a7a/cs ping\u00a77 again in 2 seconds.");
             return;
         }
-        PlayerInfo info = connection.getPlayerInfo(mc.player.getUUID());
-        if (info == null) {
-            Chat.info("\u00a7cNo ping data available yet.");
-            return;
-        }
-        Chat.info("\u00a7aPing: \u00a77" + info.getLatency() + "ms");
+        Chat.info("\u00a7aPing: \u00a77" + ms + "ms");
     }
 }

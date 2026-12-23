@@ -25,7 +25,7 @@ import java.util.zip.GZIPInputStream;
 
 /**
  * THE ONLY NETWORK CODE IN CLEANSKY (exceptions approved by the user: Profile Viewer on 20.12.2026,
- * public prices for Croesus on 22.12.2026).
+ * public prices for Croesus on 22.12.2026 and for the item prices on 23.12.2026).
  *
  * <p>Talks to exactly two hosts, both read-only GET requests:
  * <ul>
@@ -36,7 +36,8 @@ import java.util.zip.GZIPInputStream;
  *       page number.</li>
  * </ul>
  * Never sends anything else: no session, no token, no account or launcher files, no data about your game.
- * Requests only run when you use {@code /pv}, or while a Croesus menu is open (setting "Croesus: live prices"). The audit allows network classes in this file only and checks
+ * Requests only run when you use {@code /pv}, while a Croesus menu is open (setting "Croesus: live prices"),
+ * or while item prices are shown on SkyBlock (settings "Item prices" / "Container value"). The audit allows network classes in this file only and checks
  * that it contains no other hosts.
  */
 public final class HypixelApi {

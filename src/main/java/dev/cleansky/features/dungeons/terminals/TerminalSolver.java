@@ -35,7 +35,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * 100–300 %, {@link TerminalGui}); otherwise the solution is drawn over the normal window.
  * "Block wrong clicks" (user request, <b>not in the original</b>) ignores clicks on slots that aren't part of
  * the solution (order terminals: only the next number; Melody: only the current button); hold sneak to click
- * anyway.
+ * anyway. Both also work while "Terminal Solvers" is off (then without the solution colours).
  *
  * <p>Like the original, your clicks are predicted: a clicked slot leaves the solution at once, so the next one is shown
  * and clickable without waiting for the server. The server's slot updates confirm the clicks in order; without an answer
@@ -106,7 +106,7 @@ public final class TerminalSolver {
             }
             ScreenEvents.afterExtract(screen).register((s, g, mx, my, delta) -> {
                 if (customGui(container)) {
-                    TerminalGui.render(g, session, mx, my);
+                    TerminalGui.render(g, view(session), mx, my);
                 } else {
                     render(g, container);
                 }
@@ -115,7 +115,7 @@ public final class TerminalSolver {
                 if (!customGui(container)) {
                     return true;
                 }
-                Integer slot = TerminalGui.slotAt(session, event.x(), event.y());
+                Integer slot = TerminalGui.slotAt(view(session), event.x(), event.y());
                 if (slot != null && !blockWrongClick(container, slot)) {
                     manualClick(mc, session, slot, event.button());
                     int button = session.match.type() == TerminalLogic.Type.RUBIX && event.button() == 1 ? 1 : 2;
@@ -133,9 +133,9 @@ public final class TerminalSolver {
             if (session != null && mc.gui.screen() != session.screen) {
                 session = null;
             }
-            if (session != null && Config.get().terminalSolverEnabled && typeEnabled(session.match.type())) {
+            if (session != null && active(session)) {
                 update(session);
-                if (Config.get().automaticTerminals) {
+                if (Config.get().automaticTerminals && Config.get().terminalSolverEnabled) {
                     runAutomatic(mc, session);
                 }
             }
@@ -145,8 +145,7 @@ public final class TerminalSolver {
     /** True while the custom terminal GUI replaces this window. */
     static boolean customGui(AbstractContainerScreen<?> screen) {
         Session s = session;
-        return s != null && s.screen == screen && Config.get().terminalSolverEnabled && Config.get().terminalCustomGui
-                && typeEnabled(s.match.type());
+        return s != null && s.screen == screen && Config.get().terminalCustomGui;
     }
 
     /** A terminal window (by title), whether or not the solver is on. */
@@ -161,18 +160,38 @@ public final class TerminalSolver {
     /** "Block wrong clicks": true = ignore this click on {@code slot} (sneak overrides). */
     public static boolean blockWrongClick(net.minecraft.client.gui.screens.Screen screen, int slot) {
         Session s = session;
-        if (s == null || s.screen != screen || !Config.get().terminalSolverEnabled || !Config.get().terminalBlockWrongClicks
-                || !typeEnabled(s.match.type()) || dev.cleansky.util.PhysicalKeys.sneak()) {
+        if (s == null || s.screen != screen || !Config.get().terminalBlockWrongClicks || dev.cleansky.util.PhysicalKeys.sneak()) {
             return false;
         }
         if (slot < 0 || slot >= containerRows(s.screen) * 9) {
             return false;
         }
-        return switch (s.match.type()) {
-            case NUMBERS -> s.solution.isEmpty() || s.solution.get(0) != slot;
-            case MELODY -> s.melody == null || s.melody.buttonSlot() == null || s.melody.buttonSlot() != slot;
-            default -> !s.solution.contains(slot);
+        return wrong(s.match.type(), s.solution, s.melody, slot);
+    }
+
+    /** Whether {@code slot} is not what the terminal wants next. */
+    static boolean wrong(TerminalLogic.Type type, List<Integer> solution, TerminalLogic.Melody melody, int slot) {
+        return switch (type) {
+            case NUMBERS -> solution.isEmpty() || solution.get(0) != slot;
+            case MELODY -> melody == null || melody.buttonSlot() == null || melody.buttonSlot() != slot;
+            default -> !solution.contains(slot);
         };
+    }
+
+    /** Solution colours for this terminal type are on. */
+    static boolean showsSolution(TerminalLogic.Type t) {
+        return Config.get().terminalSolverEnabled && typeEnabled(t);
+    }
+
+    /** Something needs the solution: the colours, the custom GUI or "Block wrong clicks" (each works on its own). */
+    private static boolean active(Session s) {
+        return showsSolution(s.match.type()) || Config.get().terminalCustomGui || Config.get().terminalBlockWrongClicks;
+    }
+
+    private static TerminalGui.View view(Session s) {
+        List<Slot> slots = s.screen.getMenu().slots;
+        return new TerminalGui.View(s.match.type(), s.screen.getTitle().getString(), containerRows(s.screen), s.screen.width, s.screen.height,
+                20, i -> i < slots.size() ? slots.get(i).getItem() : ItemStack.EMPTY, s.cells, s.solution, s.melody);
     }
 
     /** A click in the custom GUI: a middle click like in the original, a right click for the way back in Rubix. */
@@ -205,8 +224,7 @@ public final class TerminalSolver {
     /** Your click in the normal terminal window (called right before vanilla sends it). */
     public static void onVanillaClick(net.minecraft.client.gui.screens.Screen screen, int slot, int button) {
         Session s = session;
-        if (s != null && s.screen == screen && !customGui(s.screen) && Config.get().terminalSolverEnabled
-                && typeEnabled(s.match.type()) && slot >= 0 && slot < containerRows(s.screen) * 9) {
+        if (s != null && s.screen == screen && !customGui(s.screen) && active(s) && slot >= 0 && slot < containerRows(s.screen) * 9) {
             predict(s, slot, button);
         }
     }
@@ -241,7 +259,7 @@ public final class TerminalSolver {
     public static void onServerSlots(int containerId, int slot) {
         Session s = session;
         if (s == null || s.screen.getMenu().containerId != containerId || !Minecraft.getInstance().isSameThread()
-                || !Config.get().terminalSolverEnabled || !typeEnabled(s.match.type())) {
+                || !active(s)) {
             return;
         }
         List<Slot> slots = s.screen.getMenu().slots;
@@ -323,7 +341,7 @@ public final class TerminalSolver {
 
     private static void render(net.minecraft.client.gui.GuiGraphicsExtractor g, AbstractContainerScreen<?> screen) {
         Session s = session;
-        if (s == null || s.screen != screen || !Config.get().terminalSolverEnabled || !typeEnabled(s.match.type())) {
+        if (s == null || s.screen != screen || !showsSolution(s.match.type())) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();

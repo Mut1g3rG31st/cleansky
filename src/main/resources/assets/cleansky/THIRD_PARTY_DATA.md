@@ -7,6 +7,8 @@
 - Run split chat lines in features/RunSplits.java: from Odin's SplitsManager (github.com/odtheking/OdinFabric), BSD 3-Clause, Copyright (c) 2025, odtheking. Only the split names and chat-line patterns are used.
 - Arrow Align solution table in features/dungeons/F7Devices.java: from Odin (github.com/odtheking/OdinFabric), BSD 3-Clause. The jar has no LICENSE file; author per its fabric.mod.json: Odtheking.
 - Skin ID of the healer fairy in features/TiaHider.java: from the SkyHanni-REPO (github.com/hannibal002/SkyHanni-REPO, constants/Skulls.json); only this one ID.
+- features/SpringBoots.java (note pitches and height table): from Odin's SpringBoots module (github.com/odtheking/Odin), BSD 3-Clause, license text below; own code.
+- item-prices.json: crafting and forge recipes, reforge stones and the enchant lists per item type from the NotEnoughUpdates-REPO; names, NPC prices, star and gem slot costs from Hypixel's public item list. Built with tools/build-item-prices.py.
 - dungeons/prices.json: price snapshot from Hypixel's public API (bazaar, auctions, item list), built with tools/build-prices.py.
 - features/dungeons/simonsays/SimonSaysSolver.java (order rules for the skipped first round) and the menu titles / lore patterns in features/dungeons/CroesusHelper.java: after Odin's SimonSays and Croesus modules (github.com/odtheking/Odin), BSD 3-Clause, license text below; own code.
 

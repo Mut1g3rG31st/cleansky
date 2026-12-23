@@ -91,10 +91,17 @@ public final class ItemList {
         });
     }
 
+    /** Mouse over the list (the wheel turns pages there). */
+    public static boolean over(Screen s, double mx, double my) {
+        int[] p = panel(s);
+        return enabled(s) && mx >= p[0] && mx < p[0] + p[2] && my >= p[1] - 14 && my < p[1] + p[3];
+    }
+
     /** True when the list is on and there's room right of the container. */
     public static boolean enabled(Screen screen) {
         return Config.get().itemList && panel(screen)[2] >= CELL * 3
-                && !dev.cleansky.features.dungeons.terminals.TerminalSolver.isTerminal(screen);
+                && !dev.cleansky.features.dungeons.terminals.TerminalSolver.isTerminal(screen)
+                && !dev.cleansky.features.dungeons.LeapMenu.shown(screen);
     }
 
     /** {x, y, w, h} of the grid (columns/rows rounded to whole cells). */
@@ -194,14 +201,32 @@ public final class ItemList {
         };
     }
 
+    private static java.util.Map<String, Entry> byId;
+
+    private static Entry entry(String id) {
+        if (byId == null) {
+            byId = new java.util.HashMap<>();
+            all().stream().filter(e -> e.npc() == null).forEach(e -> byId.putIfAbsent(e.id(), e));
+        }
+        return byId.get(id);
+    }
+
+    /** Category of an item (SWORD, HELMET ...), or "". */
+    public static String category(String id) {
+        Entry e = entry(id);
+        return e == null ? "" : e.category();
+    }
+
+    /** Display name of an item, or null. */
+    public static Component displayName(String id) {
+        Entry e = entry(id);
+        return e == null ? null : Component.literal(e.name()).withColor(tierColor(e.tier()));
+    }
+
     /** Icon of a SkyBlock item by ID (a copy), or null if unknown. Used by the Profile Viewer. */
     public static ItemStack stackFor(String id) {
-        for (Entry e : all()) {
-            if (e.npc() == null && e.id().equals(id)) {
-                return stack(e).copy();
-            }
-        }
-        return null;
+        Entry e = entry(id);
+        return e == null ? null : stack(e).copy();
     }
 
     private static ItemStack stack(Entry e) {
@@ -292,6 +317,7 @@ public final class ItemList {
         }
         if (e.fullLore()) {
             // NEU lore already ends with the rarity line
+            tip.addAll(dev.cleansky.features.prices.ItemPrices.lines(e.id()));
             tip.add(Component.literal("\u00a78" + e.id()));
             tip.add(Component.literal("\u00a7eClick: view recipe"));
             return tip;
@@ -304,6 +330,7 @@ public final class ItemList {
             }
             tip.add(Component.literal("\u00a7l" + rarity).withColor(tierColor(e.tier())));
         }
+        tip.addAll(dev.cleansky.features.prices.ItemPrices.lines(e.id()));
         tip.add(Component.literal("\u00a78" + e.id()));
         tip.add(Component.literal("\u00a7eClick: view recipe"));
         return tip;

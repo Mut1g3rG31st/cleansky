@@ -266,6 +266,7 @@ public final class DungeonAutoSell {
         Slot match = null;
         for (Slot s : screen.getMenu().slots) {
             if (s.container == mc.player.getInventory() && !s.getItem().isEmpty()
+                    && !dev.cleansky.features.inventory.ContainerOverlays.isLocked(screen, s)
                     && matches(s.getItem().getHoverName().getString(), skyblockId(s.getItem()))) {
                 match = s;
                 break;
