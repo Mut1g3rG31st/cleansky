@@ -40,9 +40,10 @@ public final class CleanSkyScreen extends Screen {
     private static final java.util.LinkedHashMap<String, List<String>> GROUPS = new java.util.LinkedHashMap<>();
 
     static {
-        GROUPS.put("General", List.of("General", "Settings", "Skyblock Pack"));
+        GROUPS.put("General", List.of("General", "Settings", "Profiles", "Timers", "Auto Walk", "Skyblock Pack"));
         GROUPS.put("Chat", List.of("Chat", "Chat Filter"));
-        GROUPS.put("Visuals", List.of("Particles", "Held Item", "Player Model", "Players", "Block Highlight", "Custom Mob ESP"));
+        GROUPS.put("Visuals", List.of("Particles", "Held Item", "Players", "Block Highlight", "Custom Mob ESP"));
+        GROUPS.put("Skins & Camo", List.of("Player Model", "Emotes", "Model Swap", "Kill Effects", "Trails & Aura"));
         GROUPS.put("Inventory", List.of("Inventory", "Menus", "Bazaar"));
         GROUPS.put("Dungeons", List.of("Dungeons", "Dungeon Map", "Terminals", "Puzzles"));
         GROUPS.put("Combat", List.of("Slayer", "Healing"));

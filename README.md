@@ -1044,6 +1044,25 @@ Alles in diesem Abschnitt ist **nicht im Original** und auf Wunsch des Nutzers e
   „From …:“/„To …:“-Zeile; ohne Partner normal). Befehle mit „/“ bleiben unverändert. Über Fabrics
   `ClientSendMessageEvents.ALLOW_CHAT` + `sendCommand`, wie die anderen Befehls-Features; kein Mixin.
 
+## Skins & Camo und Extras, 23.12.2026 (Nutzerwünsche, nicht im Original)
+
+Alles unter „Skins & Camo“ ist nur auf dem eigenen Bildschirm zu sehen, es wird nichts gesendet.
+
+- **Emotes** (`features/camo/Emotes`, `/cs emote`, Taste): Dab, Griddy, Floss, T-Pose, Sit, Wave, Helicopter. Einfache eigene Bewegungen, ohne Ellbogen/Knie.
+- **Model Swap** (`features/camo/ModelSwap`, Skin-Fenster „For: …“): Dungeon-Party, andere Spieler, Mobs nach Namen, eigenes Pet als Skin/3D-Modell.
+  F7-Wither auch über den letzten `[BOSS]`-Sprecher. Unsichtbare Mobs bleiben unsichtbar.
+- **Kill Effects** (`KillEffects`, `Ragdolls`, `Jackpot`): Blitz, Konfetti, +1, Sounds. Kill = Tod innerhalb 3 s nach eigenem Schlag; Pfeile/Fähigkeiten
+  nur mit „Every death nearby“. Ragdolls vereinfacht: der ganze Mob taumelt, Gliedmaßen sind steif. Jackpot nutzt nur schon geladene Preise.
+- **Trails & Aura** (`Trails`): Regenbogen, Flammen, Herzen, Aura, Heiligenschein, Flügel.
+- **Set arms (.glb)** (`gui/ArmScreen`): Schultern und Hände anklicken, dann bewegt ein Modell ohne Skelett auch die Arme (Kleidung daran dehnt sich mit).
+- **Timer HUD** (`features/Timers`): Cookie, God Potion (Text unter der Tab-Liste), Forge (Tab-Widget, wird gemerkt), Events aus dem SkyBlock-Kalender.
+- **Run statistics** (`features/RunStats`, `/cs runs`): jeder Dungeon-/Kuudra-Run in `config/cleansky-runs.json`; Secrets/Tode sind Team-Werte,
+  Truhen zählen zum letzten Run.
+- **Profiles** (`features/Profiles`, `/cs profile`): Default, Dungeon, Slayer, Farming mit eigenen Schaltern, Zahlen und HUD-Plätzen, optional automatisch.
+  Gilt auch für Automatiken, die im jeweiligen Profil an sind.
+- Neue Mixins, rein optisch bzw. nur lesend: `HumanoidModelEmoteMixin`, `PlayerTabOverlayAccessor`; `LivingEntityRendererModelMixin` zeichnet jetzt auch
+  getauschte Mobs, `EntityRendererMixin` blendet Mobs aus, die gerade als Ragdoll fliegen.
+
 ## Pathfinding und Custom Skins, 23.12.2026 (eigene Wünsche)
 
 - **Wegfinder** (`dojo/PathFinder`): eigene Version des Original-`WalkingPathfinder` (A*, gleiche Gehzeiten als Kosten).

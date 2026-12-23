@@ -38,7 +38,8 @@ import java.util.regex.Pattern;
  * height and put on the ground. Bones (or, without a skeleton, objects) are sorted into head, body, arms and legs by their
  * names, and the skin weights blend between those six, so the model walks, looks and swings like the normal player. Arms that stick
  * out (T or A pose) are turned down. Models with more triangles than wanted are simplified: close vertices are merged, texture
- * seams stay. An upright model without any known names gets legs and head by height ({@link #autoRig}), its arms stay still. All base color textures go into one atlas.
+ * seams stay. An upright model without any known names gets legs and head by height ({@link #autoRig}), its arms stay still
+ * unless the user shows where they are ({@link #armRig}). All base color textures go into one atlas.
  * Left out: the file's own animations, bending elbows and knees, morph targets, other material maps, Draco/meshopt
  * compression, files outside the .glb. The file is only data; nothing in it is run or loaded from anywhere else.
  */
@@ -72,7 +73,7 @@ final class GlbModel {
     private boolean automatic;
 
     /** @param turn extra turn around the y axis in degrees @param detail most triangles to draw @param autoMove see autoRig */
-    GlbModel(byte[] file, int turn, int detail, boolean autoMove) throws IOException {
+    GlbModel(byte[] file, int turn, int detail, boolean autoMove, float[] arms) throws IOException {
         this.turn = turn;
         ByteBuffer in = ByteBuffer.wrap(file).order(ByteOrder.LITTLE_ENDIAN);
         if (file.length < 20 || in.getInt() != 0x46546C67 || in.getInt() != 2) {
@@ -131,6 +132,10 @@ final class GlbModel {
             boolean standing = face();
             if (standing && autoMove) {
                 autoRig();
+            }
+            if (arms != null && arms.length == 8) {
+                armRig(Part.LEFT_ARM, Part.RIGHT_ARM, arms, 0);
+                armRig(Part.LEFT_ARM, Part.RIGHT_ARM, arms, 4);
             }
         }
         reduce(detail);
@@ -521,6 +526,65 @@ final class GlbModel {
             weight[i * PARTS + Part.LEFT_LEG.ordinal()] = leg * left;
             weight[i * PARTS + Part.RIGHT_LEG.ordinal()] = leg * (1 - left);
             weight[i * PARTS + Part.BODY.ordinal()] = 1 - head - leg;
+        }
+    }
+
+    /**
+     * An arm the user showed by shoulder and hand (seen from the front, so without a depth): everything around that line moves
+     * with the arm, fading out towards the body. @param at where in {@code points} this arm starts: x, y of the shoulder, x, y of the hand
+     */
+    private void armRig(Part left, Part right, float[] points, int at) {
+        float sx = points[at];
+        float sy = points[at + 1];
+        float hx = points[at + 2];
+        float hy = points[at + 3];
+        Part arm = sx >= 0 ? left : right;
+        int steps = 8;
+        float[] front = new float[steps + 1];
+        for (int s = 0; s <= steps; s++) {
+            float x = sx + (hx - sx) * s / steps;
+            float y = sy + (hy - sy) * s / steps;
+            front[s] = Float.MAX_VALUE;
+            for (int i = 0; i < count; i++) {
+                float dx = pos[i * 3] - x;
+                float dy = pos[i * 3 + 1] - y;
+                if (dx * dx + dy * dy < 0.36F) {
+                    front[s] = Math.min(front[s], pos[i * 3 + 2]);
+                }
+            }
+        }
+        for (int s = 1; s <= steps; s++) {
+            front[s] = front[s] == Float.MAX_VALUE ? front[s - 1] : front[s];
+        }
+        for (int s = steps - 1; s >= 0; s--) {
+            front[s] = front[s] == Float.MAX_VALUE ? front[s + 1] : front[s];
+        }
+        if (front[0] == Float.MAX_VALUE) {
+            return; // clicked beside the model
+        }
+        float length = (float) Math.hypot(hx - sx, hy - sy);
+        for (int i = 0; i < count; i++) {
+            float x = pos[i * 3];
+            float y = pos[i * 3 + 1];
+            // up to 4 px past the hand, for what it holds
+            float t = Math.max(0, Math.min(1 + 4 / Math.max(1, length), ((x - sx) * (hx - sx) + (y - sy) * (hy - sy)) / Math.max(1, length * length)));
+            float z = front[Math.min(steps, Math.round(t * steps))] + 1;
+            float dx = x - sx - (hx - sx) * t;
+            float dy = y - sy - (hy - sy) * t;
+            float dz = pos[i * 3 + 2] - z;
+            float w = 1 - smooth(1.7F, 2.9F, (float) Math.sqrt(dx * dx + dy * dy + dz * dz));
+            if (w > 0) {
+                for (int k = 0; k < PARTS; k++) {
+                    weight[i * PARTS + k] *= 1 - w;
+                }
+                weight[i * PARTS + arm.ordinal()] += w;
+            }
+        }
+        Vector3f shoulder = new Vector3f(sx, sy, front[0] + 1);
+        pivots.put(arm, shoulder);
+        Vector3f way = new Vector3f(hx, hy, front[steps] + 1).sub(shoulder);
+        if (way.length() > 0.5F && way.angle(new Vector3f(0, 1, 0)) > Math.toRadians(35)) {
+            down.put(arm, new Quaternionf().rotationTo(way.normalize(), new Vector3f(0, 1, 0)));
         }
     }
 

@@ -124,6 +124,16 @@ public final class CleanSkyClient implements ClientModInitializer {
         dev.cleansky.features.AutoWalk.init();
         dev.cleansky.gui.SkinScreen.init0();
         dev.cleansky.features.ModelSpin.init();
+        dev.cleansky.features.camo.Emotes.init();
+        dev.cleansky.features.camo.ModelSwap.init();
+        dev.cleansky.features.camo.KillEffects.init();
+        dev.cleansky.features.camo.Ragdolls.init();
+        dev.cleansky.features.camo.Trails.init();
+        dev.cleansky.features.camo.Jackpot.init();
+        dev.cleansky.features.Timers.init();
+        dev.cleansky.features.RunStats.init();
+        dev.cleansky.gui.RunStatsScreen.init0();
+        dev.cleansky.features.Profiles.init();
         dev.cleansky.features.pv.ProfileViewer.init();
         dev.cleansky.features.crimson.CrimsonQuests.init();
         dev.cleansky.features.kuudra.KuudraHelper.init();

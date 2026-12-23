@@ -94,14 +94,26 @@ public final class CustomSkin {
     }
 
     public static Model model(String name) {
+        return model(name, Config.get().customModelDetail);
+    }
+
+    /** Where the arm points of a file are stored; turning the model makes them useless. */
+    public static String armKey(String name) {
+        return name + "@" + Config.get().customModelTurn;
+    }
+
+    /** @param thousand most triangles, in thousands; each detail is loaded once */
+    public static Model model(String file, int thousand) {
+        String name = file + "|" + thousand;
         Optional<Model> m = MODELS.get(name);
         if (m == null) {
             CompletableFuture<Finish> work = LOADING.get(name);
             if (work == null) {
                 int turn = Config.get().customModelTurn;
-                int detail = Config.get().customModelDetail * 1000;
+                int detail = thousand * 1000;
+                float[] arms = Config.get().modelArms.get(armKey(file));
                 boolean auto = Config.get().customModelAutoMove;
-                LOADING.put(name, CompletableFuture.supplyAsync(() -> read(name, turn, detail, auto), Util.backgroundExecutor()));
+                LOADING.put(name, CompletableFuture.supplyAsync(() -> read(file, turn, detail, auto, arms), Util.backgroundExecutor()));
                 return null;
             }
             if (!work.isDone()) {
@@ -116,15 +128,15 @@ public final class CustomSkin {
 
     /** Still being read in the background. */
     public static boolean loading(String name) {
-        return isModel(name) && !MODELS.containsKey(name);
+        return isModel(name) && !MODELS.containsKey(name + "|" + Config.get().customModelDetail);
     }
 
     /** Reads the file; big ones take a few seconds, so not on the game thread. Never throws. */
-    private static Finish read(String name, int turn, int detail, boolean auto) {
+    private static Finish read(String name, int turn, int detail, boolean auto, float[] arms) {
         String texture = Config.skinBase(name) + ".png";
         try {
             if (isGlb(name)) {
-                GlbModel file = new GlbModel(Config.readSkin(name), turn, detail, auto);
+                GlbModel file = new GlbModel(Config.readSkin(name), turn, detail, auto, arms);
                 return () -> new Model(file.player(), new net.minecraft.client.model.Model.Simple(file.preview(), RenderTypes::entityTranslucent),
                         file.arm(ModelParts.Part.LEFT_ARM), file.arm(ModelParts.Part.RIGHT_ARM), register(file.texture()));
             }
@@ -156,9 +168,12 @@ public final class CustomSkin {
 
     /** The skin to draw instead of {@code real} for this player, or real. */
     public static PlayerSkin replace(UUID id, PlayerSkin real) {
-        String name = Config.get().customSkin;
         Minecraft mc = Minecraft.getInstance();
-        if (name.isEmpty() || isModel(name) || mc.player == null || !mc.player.getUUID().equals(id) || !mc.isSameThread() || bypass) {
+        if (mc.player == null || !mc.isSameThread() || bypass) {
+            return real;
+        }
+        String name = mc.player.getUUID().equals(id) ? Config.get().customSkin : dev.cleansky.features.camo.ModelSwap.skinFor(id);
+        if (name.isEmpty() || isModel(name)) {
             return real;
         }
         return with(name, real);

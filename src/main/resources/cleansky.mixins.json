@@ -9,6 +9,8 @@
     "PlayerInfoSkinMixin",
     "AvatarRendererSpinMixin",
     "LivingEntityRendererModelMixin",
+    "HumanoidModelEmoteMixin",
+    "PlayerTabOverlayAccessor",
     "SoundManagerMixin",
     "SkyblockItemModelMixin",
     "SkyblockHeadMixin",

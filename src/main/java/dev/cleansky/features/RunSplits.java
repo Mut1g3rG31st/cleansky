@@ -90,7 +90,7 @@ public final class RunSplits {
 
     public static void init() {
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
-            if (overlay || !Config.get().runSplits) {
+            if (overlay || !Config.get().runSplits && !Config.get().runStats) {
                 return;
             }
             String text = message.getString().replaceAll("\u00a7.", "").trim();
@@ -144,6 +144,7 @@ public final class RunSplits {
         } else {
             return;
         }
+        RunStats.start();
         splits.clear();
         for (Def def : defs) {
             splits.add(new Split(def));
@@ -176,6 +177,7 @@ public final class RunSplits {
             }
             if (i == splits.size() - 1 && splits.get(0).at != 0) {
                 announce(s.def.name(), s.at - splits.get(0).at);
+                RunStats.finish(runKey, s.at - splits.get(0).at);
             }
             return;
         }
@@ -183,6 +185,10 @@ public final class RunSplits {
 
     /** Chat line for one finished segment, with a new personal best marked. */
     private static void announce(String name, long ms) {
+        RunStats.split(name, ms);
+        if (!Config.get().runSplits) {
+            return;
+        }
         String key = runKey + " " + name.replaceAll("\u00a7.", "");
         java.util.Map<String, Long> bests = Config.get().splitBests;
         Long best = bests.get(key);

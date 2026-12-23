@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Purely visual (user requests, not in the original), only for your own model: turns the renderer's copy of the angles
+ * Purely visual (user requests, not in the original), for your own model and swapped players ({@link dev.cleansky.features.camo.ModelSwap}): turns the renderer's copy of the angles
  * ({@link ModelSpin}) and uses the texture and arms of a chosen 3D model ({@link CustomSkin}). The real
  * player, hitbox and rotation packets are untouched; sends nothing.
  */
@@ -27,13 +27,14 @@ public abstract class AvatarRendererSpinMixin {
     @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V",
             at = @At("TAIL"))
     private void cleanSky$spin(Avatar entity, AvatarRenderState state, float partialTick, CallbackInfo ci) {
+        dev.cleansky.features.camo.ModelSwap.mark((net.minecraft.world.entity.LivingEntity) entity, state);
         ModelSpin.apply(state);
     }
 
     @Inject(method = "getTextureLocation(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)Lnet/minecraft/resources/Identifier;",
             at = @At("HEAD"), cancellable = true)
     private void cleanSky$modelTexture(AvatarRenderState state, CallbackInfoReturnable<Identifier> cir) {
-        CustomSkin.Model model = CustomSkin.modelFor(state.id);
+        CustomSkin.Model model = dev.cleansky.features.camo.ModelSwap.modelOf(state);
         if (model != null) {
             cir.setReturnValue(model.texture());
         }

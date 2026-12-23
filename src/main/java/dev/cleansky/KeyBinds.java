@@ -67,6 +67,14 @@ public final class KeyBinds {
             CATEGORY,
             155);
 
+    /** Plays the last emote again or stops it (only visible to you). Unbound by default. */
+    public static final KeyMapping EMOTE = new KeyMapping(
+            "key." + CleanSkyClient.MOD_ID + ".emote",
+            InputConstants.Type.KEYSYM,
+            InputConstants.UNKNOWN.getValue(),
+            CATEGORY,
+            156);
+
     /** Toggles the Jerry Box Opener. J by default, like the reference mod. */
     public static final KeyMapping JERRY_BOX_OPENER = new KeyMapping(
             "key." + CleanSkyClient.MOD_ID + ".jerry_box_opener",
@@ -144,6 +152,7 @@ public final class KeyBinds {
         KeyMappingHelper.registerKeyMapping(PRICE_LOOKUP);
         KeyMappingHelper.registerKeyMapping(COMPARE_ITEM);
         KeyMappingHelper.registerKeyMapping(MODEL_SPIN);
+        KeyMappingHelper.registerKeyMapping(EMOTE);
         for (KeyMapping mapping : WARDROBE) {
             KeyMappingHelper.registerKeyMapping(mapping);
         }

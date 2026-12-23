@@ -129,6 +129,18 @@ public final class DungeonScore {
         };
     }
 
+    public static int score() {
+        return score;
+    }
+
+    public static int secrets() {
+        return secretsFound;
+    }
+
+    public static int deaths() {
+        return deaths;
+    }
+
     /** "12 more" / "done" for the map footer, or null if unknown. */
     public static String secretsNeededText() {
         return secretsNeeded < 0 ? null : secretsNeeded == 0 ? "done" : secretsNeeded + " more";

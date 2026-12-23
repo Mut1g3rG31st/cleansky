@@ -374,6 +374,7 @@ public final class CroesusHelper {
                 && !(slot.container instanceof net.minecraft.world.entity.player.Inventory)
                 && ItemInfo.name(slot.getItem()).equals("Open Reward Chest")) {
             for (Chest c : chests(s)) {
+                dev.cleansky.features.RunStats.onChest(screen, c.profit());
                 dev.cleansky.features.DropTracker.onChest(screen, c.name, c.profit());
             }
         }

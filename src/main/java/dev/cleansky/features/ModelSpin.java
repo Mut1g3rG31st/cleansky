@@ -31,19 +31,25 @@ public final class ModelSpin {
         Chat.info("\u00a77Spin: " + (c.modelSpin ? "\u00a7aON \u00a77(only you see it, F5)" : "\u00a7cOFF"));
     }
 
-    public static void apply(AvatarRenderState state) {
+    /** Degrees the drawn model is turned by right now, for things drawn at its back. */
+    public static float turn() {
         Config c = Config.get();
-        Minecraft mc = Minecraft.getInstance();
-        if (!c.modelSpin || mc.player == null || state.id != mc.player.getId() || state.bedOrientation != null || state.isFallFlying) {
-            return;
+        if (!c.modelSpin) {
+            return 0;
         }
         double seconds = System.nanoTime() / 1.0E9;
         double turned = seconds * c.modelSpinSpeed % 360.0;
-        if (c.modelSpinJitter) {
-            turned = Math.floor(turned / 90.0) * 90.0 + ((long) (seconds * 20) % 2 == 0 ? 35.0 : -35.0);
+        return (float) (c.modelSpinJitter ? Math.floor(turned / 90.0) * 90.0 + ((long) (seconds * 20) % 2 == 0 ? 35.0 : -35.0) : turned);
+    }
+
+    public static void apply(AvatarRenderState state) {
+        Config c = Config.get();
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || state.id != mc.player.getId() || state.bedOrientation != null || state.isFallFlying) {
+            return;
         }
-        state.bodyRot = Mth.wrapDegrees((float) (state.bodyRot + turned));
-        if (c.modelSpinLookDown) {
+        state.bodyRot = Mth.wrapDegrees(state.bodyRot + turn() + dev.cleansky.features.camo.Emotes.turn());
+        if (c.modelSpin && c.modelSpinLookDown) {
             state.xRot = 89.0F;
         }
     }

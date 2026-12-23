@@ -94,6 +94,19 @@ public final class Esp {
                 0, 1, 0, r, g, b, 1.0F));
     }
 
+    /** Coloured quads without shading, hidden behind blocks: always {r, g, b, a} followed by four {x, y, z} relative to the camera. */
+    public static void quads(WorldRender.Frame f, java.util.List<float[]> q) {
+        f.collector().submitCustomGeometry(f.poseStack(), net.minecraft.client.renderer.rendertype.RenderTypes.debugQuads(), (pose, c) -> {
+            for (int i = 0; i + 4 < q.size(); i += 5) {
+                float[] k = q.get(i);
+                for (int j = 1; j <= 4; j++) {
+                    float[] p = q.get(i + j);
+                    c.addVertex(pose.pose(), p[0], p[1], p[2]).setColor(k[0], k[1], k[2], k[3]);
+                }
+            }
+        });
+    }
+
     // ------------------------------------------------------------------ geometry
 
     private static void filled(VertexConsumer c, PoseStack.Pose pose, Vec3 cam, AABB in, float r, float g, float b, float a,

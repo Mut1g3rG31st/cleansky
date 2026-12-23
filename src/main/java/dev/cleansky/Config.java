@@ -17,6 +17,8 @@ public final class Config {
     private static final long MAX_GLB_BYTES = 256_000_000;
     private static final Path STORAGE_FILE = FabricLoader.getInstance().getConfigDir().resolve("cleansky-storage.json");
 
+    private static final Path RUNS_FILE = FabricLoader.getInstance().getConfigDir().resolve("cleansky-runs.json");
+
     private static final class StorageFile {
         java.util.TreeMap<String, java.util.List<StoredItem>> containers = new java.util.TreeMap<>();
     }
@@ -420,6 +422,50 @@ public final class Config {
     public java.util.Map<String, String> hudOffsets = new java.util.HashMap<>();
     public java.util.List<String> uiOnlyRestore = new java.util.ArrayList<>();
 
+    public boolean emotes = true;
+    public String emoteLast = "DAB";
+    public boolean emoteCamera = true;
+    public boolean emoteStopOnMove = true;
+    public boolean modelSwap = false;
+    public String swapParty = "";
+    public String swapPlayers = "";
+    public String swapMobs = "";
+    public String swapPet = "";
+    public String swapMobNames = "Necron";
+    /** Thousand triangles for everyone but you. */
+    public int swapDetail = 15;
+    public int swapPetSize = 45;
+    /** file@turn -> shoulder and hand of both arms, see gui/ArmScreen */
+    public java.util.Map<String, float[]> modelArms = new java.util.HashMap<>();
+    public boolean killEffects = false;
+    public boolean killAll = false;
+    public boolean killLightning = true;
+    public boolean killConfetti = true;
+    public boolean killPlusOne = true;
+    public String killSound = "minecraft:entity.experience_orb.pickup";
+    public String hitSound = "";
+    public boolean ragdolls = false;
+    public int ragdollForce = 100;
+    public String dropSound = "";
+    public boolean dropJackpot = false;
+    public int dropJackpotMillions = 10;
+    public boolean trailRainbow = false;
+    public boolean trailFlames = false;
+    public boolean trailHearts = false;
+    public boolean aura = false;
+    public boolean halo = false;
+    public boolean wings = false;
+    public String wingColor = "#9B5CFF";
+    public boolean timerHud = false;
+    public boolean timerEvents = true;
+    public boolean timerAlerts = false;
+    public java.util.Map<String, Long> timerEnds = new java.util.TreeMap<>();
+    public boolean runStats = false;
+    public boolean runStatsHud = false;
+    public boolean profilesAuto = false;
+    public String profile = "Default";
+    public java.util.Map<String, dev.cleansky.features.Profiles.Saved> profiles = new java.util.HashMap<>();
+
     private Config() {}
 
     public static Config get() {
@@ -485,6 +531,15 @@ public final class Config {
         }
         if (instance.customSkinArms == null) {
             instance.customSkinArms = "auto";
+        }
+        if (instance.modelArms == null) {
+            instance.modelArms = new java.util.HashMap<>();
+        }
+        if (instance.timerEnds == null) {
+            instance.timerEnds = new java.util.TreeMap<>();
+        }
+        if (instance.profiles == null) {
+            instance.profiles = new java.util.HashMap<>();
         }
         if (instance.uiOnlyRestore == null) {
             instance.uiOnlyRestore = new java.util.ArrayList<>();
@@ -576,6 +631,31 @@ public final class Config {
             Files.writeString(STORAGE_FILE, GSON.toJson(f));
         } catch (IOException e) {
             CleanSkyClient.LOGGER.warn("Could not write {}.", STORAGE_FILE, e);
+        }
+    }
+
+    /** Finished runs (features/RunStats), oldest first. */
+    public static java.util.List<dev.cleansky.features.RunStats.Run> loadRuns() {
+        if (Files.exists(RUNS_FILE)) {
+            try {
+                var read = GSON.fromJson(Files.readString(RUNS_FILE), dev.cleansky.features.RunStats.Run[].class);
+                if (read != null) {
+                    var list = new java.util.ArrayList<>(java.util.Arrays.asList(read));
+                    list.removeIf(r -> r == null || r.floor == null || r.splits == null);
+                    return list;
+                }
+            } catch (IOException | RuntimeException e) {
+                CleanSkyClient.LOGGER.warn("Could not read {}.", RUNS_FILE, e);
+            }
+        }
+        return new java.util.ArrayList<>();
+    }
+
+    public static void saveRuns(java.util.List<dev.cleansky.features.RunStats.Run> runs) {
+        try {
+            Files.writeString(RUNS_FILE, GSON.toJson(runs));
+        } catch (IOException e) {
+            CleanSkyClient.LOGGER.warn("Could not write {}.", RUNS_FILE, e);
         }
     }
 

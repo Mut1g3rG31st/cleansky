@@ -116,10 +116,14 @@ public final class DropTracker {
         }
     }
 
-    static void onMessage(String text, Component message) {
+    /** A rare-drop chat line. @param tier 0 rare, 1 very rare, 2 crazy rare, 3 insane, 4 RNGesus, 5 pet */
+    public record Drop(String title, int tier, String item, int amount) {}
+
+    /** The drop in this plain chat line, or null. */
+    public static Drop parse(String text) {
         Matcher m = DROP.matcher(text);
         if (!m.matches()) {
-            return;
+            return null;
         }
         int tier = java.util.Arrays.asList(TIERS).indexOf(m.group(1));
         String item = m.group(2).trim();
@@ -135,13 +139,22 @@ public final class DropTracker {
             amount = Integer.parseInt(a.group(2));
             item = a.group(1);
         }
+        return new Drop(m.group(1), tier, item, amount);
+    }
+
+    static void onMessage(String text, Component message) {
+        Drop d = parse(text);
+        if (d == null) {
+            return;
+        }
+        String item = d.item;
         texts.put(item, message);
         if (Config.get().dropTrackerCoins) {
             ItemPrices.refreshFor(item);
         }
         int[] entry = drops.computeIfAbsent(item, k -> new int[] {0, 0});
-        entry[0] += amount;
-        entry[1] = Math.max(entry[1], tier);
+        entry[0] += d.amount;
+        entry[1] = Math.max(entry[1], d.tier);
     }
 
     public static void reset() {

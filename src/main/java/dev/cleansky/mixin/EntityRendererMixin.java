@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * Purely visual: skips drawing other mobs while a slayer boss is focused ({@link SlayerFocus}) and other
  * players for Hide other players ({@link dev.cleansky.features.PlayerHider})
+ * and mobs flying as a ragdoll ({@link dev.cleansky.features.camo.Ragdolls})
  * and Tia the Fairy ({@link dev.cleansky.features.TiaHider}). Same hook as the reference mod's EntityRendererMixin ({@code shouldRender} at HEAD). Reads nothing, sends nothing.
  */
 @Mixin(EntityRenderer.class)
@@ -21,7 +22,8 @@ public abstract class EntityRendererMixin {
     private void cleanSky$hideForSlayerFocus(Entity entity, Frustum frustum, double x, double y, double z,
                                             CallbackInfoReturnable<Boolean> cir) {
         if (SlayerFocus.shouldHide(entity) || dev.cleansky.features.PlayerHider.shouldHide(entity)
-                || dev.cleansky.features.TiaHider.shouldHide(entity)) {
+                || dev.cleansky.features.TiaHider.shouldHide(entity)
+                || dev.cleansky.features.camo.Ragdolls.hides(entity)) {
             cir.setReturnValue(false);
         }
     }

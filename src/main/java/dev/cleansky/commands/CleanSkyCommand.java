@@ -54,6 +54,11 @@ public final class CleanSkyCommand {
                         .then(playerArg().executes(ctx -> run(() -> dev.cleansky.features.pv.ProfileViewer.open(
                                 StringArgumentType.getString(ctx, "player"))))))
                 .then(ClientCommands.literal("spin").executes(ctx -> run(dev.cleansky.features.ModelSpin::toggle)))
+                .then(ClientCommands.literal("emote").then(ClientCommands.argument("name", StringArgumentType.word())
+                        .executes(ctx -> run(() -> dev.cleansky.features.camo.Emotes.command(StringArgumentType.getString(ctx, "name"))))))
+                .then(ClientCommands.literal("profile").then(ClientCommands.argument("name", StringArgumentType.word())
+                        .executes(ctx -> run(() -> dev.cleansky.features.Profiles.command(StringArgumentType.getString(ctx, "name"))))))
+                .then(ClientCommands.literal("runs").executes(ctx -> run(dev.cleansky.gui.RunStatsScreen::request)))
                 .then(ClientCommands.literal("skin").executes(ctx -> run(dev.cleansky.gui.SkinScreen::request)))
                 .then(ClientCommands.literal("walk")
                         .executes(ctx -> run(() -> Chat.info("\u00a77/cs walk <x> <y> <z> | npc <name> | stop")))

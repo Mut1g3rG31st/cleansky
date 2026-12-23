@@ -1170,6 +1170,93 @@ public final class Settings {
                         + "Simpler movement than the original - less precise. Sneak to pause/resume.", true,
                 () -> cfg.fullyAutomaticSwiftness, v -> cfg.fullyAutomaticSwiftness = v));
 
+        // Skins & Camo and useful extras: user requests (23.12.2026), not in the original. All only on your screen.
+        register("Emotes", new Toggle("Emotes", "Poses for your own model, only you see them. Also /cs emote <name> and a key for the last one. Not in the original.", false,
+                () -> cfg.emotes, v -> cfg.emotes = v));
+        register("Emotes", new Toggle("Show emotes from outside", "Switches to the front camera while an emote plays, then back.", false,
+                () -> cfg.emoteCamera, v -> cfg.emoteCamera = v));
+        register("Emotes", new Toggle("Stop emote when moving", "Walking, jumping or sneaking ends the emote (except Griddy).", false,
+                () -> cfg.emoteStopOnMove, v -> cfg.emoteStopOnMove = v));
+        for (dev.cleansky.features.camo.Emotes.Emote e : dev.cleansky.features.camo.Emotes.Emote.values()) {
+            register("Emotes", new Action(e.title, "Closes the menu and plays the emote.", false, () -> {
+                Minecraft.getInstance().gui.setScreen(null);
+                dev.cleansky.features.camo.Emotes.play(e);
+            }));
+        }
+        register("Model Swap", new Toggle("Model swap", "Draws your dungeon party, other players, mobs or your pet as a skin or 3D model. Only you see it. Not in the original.", false,
+                () -> cfg.modelSwap, v -> cfg.modelSwap = v));
+        register("Model Swap", new Action("Choose models", "Opens the skin window (/cs skin); the button For: switches between you, party, players, mobs and pet.", false,
+                dev.cleansky.gui.SkinScreen::request));
+        register("Model Swap", new Text("Mob names", "Mobs whose name contains one of these get the model, separated by commas.", false,
+                () -> cfg.swapMobNames, v -> cfg.swapMobNames = v, 80, v -> true));
+        register("Model Swap", new IntValue("Detail for others", "Most triangles per swapped player, mob or pet. Less = more FPS.", false,
+                () -> cfg.swapDetail, v -> {
+                    cfg.swapDetail = v;
+                    dev.cleansky.features.CustomSkin.reload();
+                }, 5, 60, 5, "k"));
+        register("Model Swap", new IntValue("Pet size", "Size of the pet model, 100 = as big as a player.", false,
+                () -> cfg.swapPetSize, v -> cfg.swapPetSize = v, 10, 150, 5, "%"));
+        register("Kill Effects", new Toggle("Kill effects", "Effects when a mob dies within 3 s of your hit. Not in the original.", false,
+                () -> cfg.killEffects, v -> cfg.killEffects = v));
+        register("Kill Effects", new Toggle("Every death nearby", "Also mobs within 10 blocks you did not hit yourself (arrows, abilities, party).", false,
+                () -> cfg.killAll, v -> cfg.killAll = v));
+        register("Kill Effects", new Toggle("Lightning", "A harmless lightning bolt on every kill.", false,
+                () -> cfg.killLightning, v -> cfg.killLightning = v));
+        register("Kill Effects", new Toggle("Confetti", "Coloured particles on every kill.", false,
+                () -> cfg.killConfetti, v -> cfg.killConfetti = v));
+        register("Kill Effects", new Toggle("+1", "A floating +1 on every kill.", false,
+                () -> cfg.killPlusOne, v -> cfg.killPlusOne = v));
+        register("Kill Effects", new Text("Kill sound", "Sound id like minecraft:entity.experience_orb.pickup, empty = none.", false,
+                () -> cfg.killSound, v -> cfg.killSound = v, 80, dev.cleansky.features.camo.KillEffects::isSound));
+        register("Kill Effects", new Text("Hit sound", "Sound id played on every hit, empty = none. Needs Kill effects.", false,
+                () -> cfg.hitSound, v -> cfg.hitSound = v, 80, dev.cleansky.features.camo.KillEffects::isSound));
+        register("Kill Effects", new Toggle("Ragdolls", "Dying mobs fly off, tumble and bounce. Works on its own. Not in the original.", false,
+                () -> cfg.ragdolls, v -> cfg.ragdolls = v));
+        register("Kill Effects", new IntValue("Ragdoll force", "How far they fly.", false,
+                () -> cfg.ragdollForce, v -> cfg.ragdollForce = v, 50, 400, 25, "%"));
+        register("Kill Effects", new Text("Drop sound", "Sound id for rare drops, e.g. minecraft:ui.toast.challenge_complete, empty = none.", false,
+                () -> cfg.dropSound, v -> cfg.dropSound = v, 80, dev.cleansky.features.camo.KillEffects::isSound));
+        register("Kill Effects", new Toggle("Jackpot", "A screen full of confetti for INSANE and RNGesus drops or ones worth enough. Not in the original.", false,
+                () -> cfg.dropJackpot, v -> cfg.dropJackpot = v));
+        register("Kill Effects", new IntValue("Jackpot from", "Drops worth at least this much count too (only if prices are already loaded).", false,
+                () -> cfg.dropJackpotMillions, v -> cfg.dropJackpotMillions = v, 1, 500, 1, "M"));
+        register("Kill Effects", new Action("Test jackpot", "Closes the menu and shows it once.", false,
+                () -> {
+                    Minecraft.getInstance().gui.setScreen(null);
+                    dev.cleansky.features.camo.Jackpot.show("INSANE DROP!", "\u00a7dTest \u00a7e1.2B");
+                }));
+        register("Trails & Aura", new Toggle("Rainbow trail", "A rainbow behind you while you move. Only you see it. Not in the original.", false,
+                () -> cfg.trailRainbow, v -> cfg.trailRainbow = v));
+        register("Trails & Aura", new Toggle("Flame trail", "Small flames behind you.", false,
+                () -> cfg.trailFlames, v -> cfg.trailFlames = v));
+        register("Trails & Aura", new Toggle("Heart trail", "Hearts behind you.", false,
+                () -> cfg.trailHearts, v -> cfg.trailHearts = v));
+        register("Trails & Aura", new Toggle("Aura", "Particles circling around you (third person).", false,
+                () -> cfg.aura, v -> cfg.aura = v));
+        register("Trails & Aura", new Toggle("Halo", "A golden ring above your head (third person).", false,
+                () -> cfg.halo, v -> cfg.halo = v));
+        register("Trails & Aura", new Toggle("Wings", "Flapping wings on your back (third person).", false,
+                () -> cfg.wings, v -> cfg.wings = v));
+        register("Trails & Aura", new Text("Wing and aura color", "#RRGGBB", false,
+                () -> cfg.wingColor, v -> cfg.wingColor = v, 7, v -> v.matches("#[0-9a-fA-F]{6}")));
+        register("Timers", new Toggle("Timer HUD", "Time left on cookie, God Potion and forge, plus the next events. Movable in the HUD editor. Not in the original.", false,
+                () -> cfg.timerHud, v -> cfg.timerHud = v));
+        register("Timers", new Toggle("Timer HUD: events", "Dark Auction, Traveling Zoo, Spooky Festival, Season of Jerry and New Year.", false,
+                () -> cfg.timerEvents, v -> cfg.timerEvents = v));
+        register("Timers", new Toggle("Timer alerts", "Alert when a forge slot is ready or cookie / God Potion run out in 10 minutes.", false,
+                () -> cfg.timerAlerts, v -> cfg.timerAlerts = v));
+        register("Dungeons", new Toggle("Run statistics", "Remembers time, splits, score, secrets, deaths and chest profit of every dungeon and Kuudra run. Not in the original.", false,
+                () -> cfg.runStats, v -> cfg.runStats = v));
+        register("Dungeons", new Toggle("Run statistics HUD", "This session, shown in dungeons and the Dungeon Hub.", false,
+                () -> cfg.runStatsHud, v -> cfg.runStatsHud = v));
+        register("Dungeons", new Action("Show run statistics", "Averages per floor (/cs runs).", false,
+                dev.cleansky.gui.RunStatsScreen::request));
+        register("Profiles", new Toggle("Switch profiles by island", "Dungeon, Slayer, Farming or Default, 3 s after you arrive. Changes you make belong to the active profile. Not in the original.", false,
+                () -> cfg.profilesAuto, v -> cfg.profilesAuto = v));
+        for (String p : dev.cleansky.features.Profiles.NAMES) {
+            register("Profiles", new Action("Use " + p, "Saves the current switches, numbers and HUD places and loads this profile (/cs profile " + p.toLowerCase(java.util.Locale.ROOT)
+                    + "). A new one starts as a copy.", false, () -> dev.cleansky.features.Profiles.use(p)));
+        }
         register(SETTINGS_CATEGORY, new Action("Edit HUD positions",
                 "Drag every CleanSky HUD to where you want it (also /cs huds). Right-click resets one.", false,
                 () -> Minecraft.getInstance().gui.setScreen(new dev.cleansky.gui.HudEditorScreen(Minecraft.getInstance().gui.screen()))));

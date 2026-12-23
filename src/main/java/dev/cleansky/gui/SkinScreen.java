@@ -3,6 +3,7 @@ package dev.cleansky.gui;
 import dev.cleansky.Chat;
 import dev.cleansky.Config;
 import dev.cleansky.features.CustomSkin;
+import dev.cleansky.features.camo.ModelSwap;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -27,6 +28,7 @@ public final class SkinScreen extends Screen {
     private static final int CARD_H = 146;
     private static final int GAP = 8;
     private static boolean pending;
+    private static ModelSwap.Target target = ModelSwap.Target.YOU;
 
     private List<String> skins = List.of();
     private int page;
@@ -55,7 +57,7 @@ public final class SkinScreen extends Screen {
     }
 
     private int perPage() {
-        return columns() * Math.max(1, (this.height - 80) / (CARD_H + GAP));
+        return columns() * Math.max(1, (this.height - 104) / (CARD_H + GAP));
     }
 
     private int left() {
@@ -72,6 +74,11 @@ public final class SkinScreen extends Screen {
 
     private int shown() {
         return Math.min(perPage(), skins.size() - page * perPage());
+    }
+
+    /** Mobs and pets have other shapes than players, a skin file wouldn't fit. */
+    private static boolean onlyModels() {
+        return target == ModelSwap.Target.MOBS || target == ModelSwap.Target.PET;
     }
 
     /** Your real skin without the replacement. */
@@ -95,7 +102,7 @@ public final class SkinScreen extends Screen {
             }
         }
         for (String s : files) {
-            if (!textures.contains(s) && CustomSkin.usable(s)) {
+            if (!textures.contains(s) && (CustomSkin.isModel(s) || !onlyModels()) && CustomSkin.usable(s)) {
                 all.add(s);
             }
         }
@@ -112,6 +119,26 @@ public final class SkinScreen extends Screen {
             model.setY(cardY(i) + 4);
             this.addRenderableWidget(model);
         }
+        int top = this.height - 52;
+        this.addRenderableWidget(new ThemedButton(this.width / 2 - 155, top, 150, 20, Component.literal("For: " + switch (target) {
+            case YOU -> "You";
+            case PARTY -> "Dungeon party";
+            case PLAYERS -> "Other players";
+            case MOBS -> "Mobs (" + Config.get().swapMobNames + ")";
+            case PET -> "Your pet";
+        }), b -> {
+            target = ModelSwap.Target.values()[(target.ordinal() + 1) % ModelSwap.Target.values().length];
+            page = 0;
+            this.rebuildWidgets();
+        }));
+        this.addRenderableWidget(new ThemedButton(this.width / 2 + 5, top, 150, 20, Component.literal("Set arms (.glb)"), b -> {
+            String file = ModelSwap.file(target);
+            if (file.toLowerCase(java.util.Locale.ROOT).endsWith(".glb")) {
+                this.minecraft.gui.setScreen(new ArmScreen(this, file));
+            } else {
+                Chat.info("\u00a7cChoose a .glb model first.");
+            }
+        }));
         String arms = Config.get().customSkinArms;
         int y = this.height - 28;
         int x = this.width / 2 - 207;
@@ -159,8 +186,7 @@ public final class SkinScreen extends Screen {
             int x = cardX(i);
             int y = cardY(i) + CARD_H - 20;
             if (event.x() >= x && event.x() < x + CARD_W && event.y() >= y && event.y() < y + 20) {
-                Config.get().customSkin = skins.get(page * perPage() + i);
-                Config.save();
+                ModelSwap.choose(target, skins.get(page * perPage() + i));
                 return true;
             }
         }
@@ -169,7 +195,7 @@ public final class SkinScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
-        String chosen = Config.get().customSkin;
+        String chosen = ModelSwap.file(target);
         g.centeredText(this.font, "\u00a7lSkins \u00a7r\u00a77(only you see them)", this.width / 2, 12, 0xFFFFFFFF);
         g.centeredText(this.font, "\u00a77Drop .png skins or 3D models (.glb, .geo.json + .png) here, or put them in \u00a7fconfig/cleansky-skins", this.width / 2, 25, 0xFFFFFFFF);
         for (int i = 0; i < shown(); i++) {
@@ -193,7 +219,7 @@ public final class SkinScreen extends Screen {
             } else if (CustomSkin.isModel(name) && model == null) {
                 g.centeredText(this.font, "\u00a7cCan't load", x + CARD_W / 2, y + 55, 0xFFFFFFFF);
             }
-            String label = name.isEmpty() ? "Real skin" : Config.skinBase(name);
+            String label = name.isEmpty() ? target == ModelSwap.Target.YOU ? "Real skin" : "Unchanged" : Config.skinBase(name);
             g.centeredText(this.font, this.font.plainSubstrByWidth(label, CARD_W - 6), x + CARD_W / 2, bar + 6, 0xFFFFFFFF);
         }
         super.extractRenderState(g, mx, my, delta);
