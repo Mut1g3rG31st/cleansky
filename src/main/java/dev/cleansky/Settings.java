@@ -1152,6 +1152,10 @@ public final class Settings {
                         + "of the platform and hits zombies that get too close. Full auto-play. "
                         + "Sneak to pause/resume.", true,
                 () -> cfg.fullyAutomaticControl, v -> cfg.fullyAutomaticControl = v));
+        register("Dojo", new Toggle("Control: lead by ping",
+                "Aims ahead by your ping plus a value measured in the test arena. Off = like the original, always at least 430 ms. "
+                        + "Not in the original, not proven on Hypixel.", true,
+                () -> cfg.controlAdaptiveLead, v -> cfg.controlAdaptiveLead = v));
         register("Dojo", new Toggle("Dojo clicker",
                 "While you hold left click in Force (or Discipline without full auto), clicks for you "
                         + "at the CPS below. In Discipline it switches to the right sword first.", true,
@@ -1254,6 +1258,106 @@ public final class Settings {
                 () -> cfg.runStatsHud, v -> cfg.runStatsHud = v));
         register("Dungeons", new Action("Show run statistics", "Averages per floor (/cs runs).", false,
                 dev.cleansky.gui.RunStatsScreen::request));
+        register("Garden", new Toggle("Farming HUD", "Crops per hour (needs Cultivating on the tool), blocks per second and crop milestone. Movable in /cs huds. Not in the original.", false,
+                () -> cfg.farmingHud, v -> cfg.farmingHud = v));
+        register("Garden", new Toggle("Farming HUD: coins", "Coins per hour at bazaar instant sell or NPC price, whichever is higher.", false,
+                () -> cfg.farmingCoins, v -> cfg.farmingCoins = v));
+        register("Garden", new Toggle("Farming HUD: yaw and pitch", "Shows where you look, for lining up with the rows.", false,
+                () -> cfg.farmingAngle, v -> cfg.farmingAngle = v));
+        register("Garden", new Toggle("Visitor offers", "Next to a visitor: what the items cost, what the rewards are worth and coins per copper. Not in the original.", false,
+                () -> cfg.visitorHelper, v -> cfg.visitorHelper = v));
+        register("Garden", new Toggle("Visitor shopping list", "What all visitors you talked to want, on the Garden and the Hub. Counts your inventory, not your sacks.", false,
+                () -> cfg.visitorList, v -> cfg.visitorList = v));
+        register("Mining", new Toggle("Commission HUD", "Your commissions from the tab list. Not in the original.", false,
+                () -> cfg.commissionHud, v -> cfg.commissionHud = v));
+        register("Mining", new Toggle("Commission waypoints", "Marks the area of each commission in the Dwarven Mines and Glacite Tunnels, and the nearest emissary once one is done.", false,
+                () -> cfg.commissionWaypoints, v -> cfg.commissionWaypoints = v));
+        register("Mining", new Toggle("Commission alert", "Banner and sound when a commission is done.", false,
+                () -> cfg.commissionAlert, v -> cfg.commissionAlert = v));
+        register("Mining", new Toggle("Crystal Hollows map", "Small map with the places found in this lobby: where you entered them, or named with coordinates in chat. /cs ch add|remove <name>, /cs ch clear. Not in the original.", false,
+                () -> cfg.crystalHollowsMap, v -> cfg.crystalHollowsMap = v));
+        register("Mining", new Toggle("Crystal Hollows waypoints", "Shows the places on the map in the world too.", false,
+                () -> cfg.crystalHollowsWaypoints, v -> cfg.crystalHollowsWaypoints = v));
+        register("Diana", new Toggle("Burrow helper", "Marks Griffin burrows near you and guesses the next one when you use the spade. Hub only, with a spade in the hotbar. Not in the original.", false,
+                () -> cfg.dianaHelper, v -> cfg.dianaHelper = v));
+        register("Diana", new Toggle("Suggest warps", "Names the warp closest to the burrow. Your own key (Controls > CleanSky) then sends /warp.", false,
+                () -> cfg.dianaWarp, v -> cfg.dianaWarp = v));
+        register("Diana", new Toggle("Diana statistics", "Burrows per hour, creatures, feathers and coins of this session. /cs diana reset.", false,
+                () -> cfg.dianaStats, v -> cfg.dianaStats = v));
+        register("Diana", new Toggle("Rare creature alert", "Alert and waypoint for Inquisitor, Sphinx, King Minos and Manticore, also from coordinates in party chat.", false,
+                () -> cfg.dianaRare, v -> cfg.dianaRare = v));
+        register("Diana", new Toggle("Share rare creatures", "Writes the coordinates to party chat by itself when you dig up a rare creature.", true,
+                () -> cfg.dianaShare, v -> cfg.dianaShare = v));
+        register("Dungeons", new Toggle("Run splits: pace", "Below the run splits: how far ahead or behind your best segments you are.", false,
+                () -> cfg.splitPace, v -> cfg.splitPace = v));
+        for (int i = 0; i < 8; i++) {
+            int slot = i;
+            register("Quick Wheel", new Text("Command " + (i + 1) + (i == 0 ? " (top)" : ""), "Hold your key (Controls > CleanSky > Quick wheel), point at a command and let go. Slots run clockwise. Not in the original.", false,
+                    () -> cfg.wheel[slot], v -> cfg.wheel[slot] = v, 60, v -> true));
+        }
+        register("Waypoints", new Toggle("Own waypoints", "Saved per island: /cs wp add <name>, remove <name>, list, clear. Not in the original.", false,
+                () -> cfg.waypoints, v -> cfg.waypoints = v));
+        register("Waypoints", new Toggle("Waypoints from chat", "Marks coordinates others write (x: 1, y: 2, z: 3) for three minutes, for example mineshaft corpses.", false,
+                () -> cfg.waypointsChat, v -> cfg.waypointsChat = v));
+        register("Waypoints", new Toggle("Fairy souls", "Marks fairy souls on this island until you find them. Already had them? /cs souls island marks all here as found.", false,
+                () -> cfg.soulWaypoints, v -> cfg.soulWaypoints = v));
+        register("Waypoints", new Toggle("Spider's Den relics", "Marks the relics until you find them.", false,
+                () -> cfg.relicWaypoints, v -> cfg.relicWaypoints = v));
+        register("Waypoints", new Toggle("Hoppity egg places", "In spring: every known egg place on this island where you have not found an egg yet.", false,
+                () -> cfg.eggWaypoints, v -> cfg.eggWaypoints = v));
+        register("Waypoints", new Toggle("Hoppity egg HUD", "In spring: which of the six eggs is there and when the next one appears.", false,
+                () -> cfg.eggHud, v -> cfg.eggHud = v));
+        register("Waypoints", new Toggle("Hoppity egg alert", "Banner and sound when a new egg appears.", false,
+                () -> cfg.eggAlert, v -> cfg.eggAlert = v));
+        register("Tracker", new Toggle("Coins per hour", "Purse, picked up items, sacks (needs the sack messages in chat) and reward chests, per island. /cs session reset. Not in the original.", false,
+                () -> cfg.sessionHud, v -> cfg.sessionHud = v));
+        register("Tracker", new Toggle("Daily list", "What is still to do today. Tick it off with /cs daily.", false,
+                () -> cfg.dailyHud, v -> cfg.dailyHud = v));
+        register("Tracker", new Text("Daily list: entries", "Your tasks, separated by commas. Experiments, Commissions and Fetchur tick themselves.", false,
+                () -> cfg.dailyItems, v -> cfg.dailyItems = v, 300, v -> true));
+        register("Tracker", new IntValue("Daily list: reset hour", "Hour (UTC) at which the list starts again.", false,
+                () -> cfg.dailyResetHour, v -> cfg.dailyResetHour = v, 0, 23, 1, " UTC"));
+        register("Tracker", new Toggle("Achievements", "18 achievements just for fun, only on your computer: /cs achievements. Runs need Run statistics.", false,
+                () -> cfg.achievements, v -> cfg.achievements = v));
+        register("Tracker", new Toggle("Remember collections", "Remembers Bestiary, Trophy Fish and rabbit menus you open: /cs bestiary, /cs trophy, /cs rabbits.", false,
+                () -> cfg.collectionLists, v -> cfg.collectionLists = v));
+        register("Tracker", new Toggle("Craft plan HUD", "What is missing for /cs plan [amount] <item>. Uses what Storage search remembers. Not in the original.", false,
+                () -> cfg.planHud, v -> cfg.planHud = v));
+        register("Tracker", new Toggle("Minion income", "Measures what each minion earns between two visits: /cs minions.", false,
+                () -> cfg.minionIncome, v -> cfg.minionIncome = v));
+        register("Tracker", new Action("Craft plan", "The recipe tree of your plan (/cs plan).", false, dev.cleansky.features.prices.Planner::open));
+        register("Tracker", new Action("Forge profit", "Forge recipes by profit per hour (/cs forge).", false, dev.cleansky.features.prices.MoneyLists::openForge));
+        register("Tracker", new Action("Missing accessories", "By coins per Magical Power (/cs accessories).", false, dev.cleansky.features.prices.MoneyLists::openAccessories));
+        register("Bazaar", new Toggle("Mark outbid orders", "In your bazaar orders: green = best price, red = someone is ahead. Up to a minute old. Not in the original.", false,
+                () -> cfg.orderWatch, v -> cfg.orderWatch = v));
+        register("Chat", new Toggle("Own alarms", "Banner and sound when chat contains your text: /cs alarm add <text> | <banner>, list, remove <number>. Not in the original.", false,
+                () -> cfg.chatAlarms, v -> cfg.chatAlarms = v));
+        register("Chat", new Text("Own alarms: sound", "Sound ID, e.g. minecraft:block.bell.use. Empty = only the ping.", false,
+                () -> cfg.alarmSound, v -> cfg.alarmSound = v, 100, dev.cleansky.features.camo.KillEffects::isSound));
+        register("Garden", new Toggle("Pest HUD", "Pests, plots and cooldown from the tab list (/widgets).", false,
+                () -> cfg.pestHud, v -> cfg.pestHud = v));
+        register("Garden", new Toggle("Pest alert", "When a pest appears and when the cooldown is over.", false,
+                () -> cfg.pestAlert, v -> cfg.pestAlert = v));
+        register("Garden", new Toggle("Jacob's Contest HUD", "The contest from the tab list (/widgets), on every island.", false,
+                () -> cfg.contestHud, v -> cfg.contestHud = v));
+        register("Mining", new Toggle("Powder HUD", "Powder from the tab list (/widgets) with the amount per hour.", false,
+                () -> cfg.powderHud, v -> cfg.powderHud = v));
+        register("Mining", new Toggle("Mineshaft corpses", "Corpses still open in the mineshaft (/widgets), and an alert when you find a mineshaft.", false,
+                () -> cfg.corpseHud, v -> cfg.corpseHud = v));
+        register("Fishing", new Toggle("Sea creature HUD", "Caught this session, per hour and since the last rare one. /cs creatures reset. Not in the original.", false,
+                () -> cfg.creatureHud, v -> cfg.creatureHud = v));
+        register("Fishing", new Toggle("Rare sea creature alert", "Banner and sound for rare sea creatures.", false,
+                () -> cfg.creatureAlert, v -> cfg.creatureAlert = v));
+        register("Dungeons", new Toggle("M7 dragons", "Which dragon spawns, countdown, where to go, kill box and health. Not in the original.", false,
+                () -> cfg.m7Dragons, v -> cfg.m7Dragons = v));
+        register("Dungeons", new Text("M7 dragons: order", "If two spawn at once, the first of these is marked: O, R, B, P, G.", false,
+                () -> cfg.m7DragonOrder, v -> cfg.m7DragonOrder = v, 5, v -> v.matches("[ORBPGorbpg]{5}")));
+        register("Dungeons", new Toggle("Own routes", "Record points per room (key or /cs route add <text>) and see them again next time. /cs route undo, clear.", false,
+                () -> cfg.routes, v -> cfg.routes = v));
+        register("Dungeons", new Toggle("Run review", "After a run: compared with your average, and where the most time went. Needs Run statistics.", false,
+                () -> cfg.runReview, v -> cfg.runReview = v));
+        register("Dojo", new Toggle("Swiftness ghost", "Test arena: your best first 60 seconds run along as a ghost.", false,
+                () -> cfg.swiftnessGhost, v -> cfg.swiftnessGhost = v));
         register("Profiles", new Toggle("Switch profiles by island", "Dungeon, Slayer, Farming or Default, 3 s after you arrive. Changes you make belong to the active profile. Not in the original.", false,
                 () -> cfg.profilesAuto, v -> cfg.profilesAuto = v));
         for (String p : dev.cleansky.features.Profiles.NAMES) {

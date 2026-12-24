@@ -123,6 +123,20 @@ public final class KeyBinds {
             CATEGORY,
             152);
 
+    /** Diana helper: /warp to the suggested point. Unbound by default. */
+    public static final KeyMapping DIANA_WARP = new KeyMapping(
+            "key." + CleanSkyClient.MOD_ID + ".diana_warp",
+            InputConstants.Type.KEYSYM,
+            InputConstants.UNKNOWN.getValue(),
+            CATEGORY,
+            157);
+
+    /** Quick wheel (hold) and dungeon route point. Unbound by default. */
+    public static final KeyMapping WHEEL = new KeyMapping("key." + CleanSkyClient.MOD_ID + ".wheel", InputConstants.Type.KEYSYM,
+            InputConstants.UNKNOWN.getValue(), CATEGORY, 158);
+    public static final KeyMapping ROUTE_POINT = new KeyMapping("key." + CleanSkyClient.MOD_ID + ".route_point", InputConstants.Type.KEYSYM,
+            InputConstants.UNKNOWN.getValue(), CATEGORY, 159);
+
     public static final KeyMapping[] WARDROBE = new KeyMapping[9];
 
     static {
@@ -153,6 +167,9 @@ public final class KeyBinds {
         KeyMappingHelper.registerKeyMapping(COMPARE_ITEM);
         KeyMappingHelper.registerKeyMapping(MODEL_SPIN);
         KeyMappingHelper.registerKeyMapping(EMOTE);
+        KeyMappingHelper.registerKeyMapping(DIANA_WARP);
+        KeyMappingHelper.registerKeyMapping(WHEEL);
+        KeyMappingHelper.registerKeyMapping(ROUTE_POINT);
         for (KeyMapping mapping : WARDROBE) {
             KeyMappingHelper.registerKeyMapping(mapping);
         }

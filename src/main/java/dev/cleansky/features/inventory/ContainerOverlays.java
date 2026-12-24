@@ -84,6 +84,11 @@ public final class ContainerOverlays {
             g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, croesus);
             return;
         }
+        int order = dev.cleansky.features.prices.MoneyLists.orderColor(screen, slot);
+        if (order != 0) {
+            g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, order);
+            return;
+        }
         if (Config.get().rarityBackground && !stack.isEmpty()) {
             int rgb = ItemInfo.rarityColor(stack);
             if (rgb != -1) {

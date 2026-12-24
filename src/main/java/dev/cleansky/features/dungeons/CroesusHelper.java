@@ -48,7 +48,7 @@ import java.util.regex.Pattern;
 public final class CroesusHelper {
     private static final Pattern CROESUS = Pattern.compile("^(?:\\(\\d+/\\d+\\) )?(?:Croesus|Vesuvius)$");
     private static final Pattern RUN = Pattern.compile("^(?:Master (?:Mode )?)?(?:The )?Catacombs - .+$");
-    private static final Pattern CHEST = Pattern.compile("^(?:Wood|Iron|Gold|Diamond|Emerald|Obsidian|Bedrock)(?: Chest)?$");
+    private static final Pattern CHEST = Pattern.compile("^(?:Wood|Iron|Gold|Diamond|Emerald|Obsidian|Bedrock)(?: Chest)?$|^(?:Free|Paid) Chest(?: Chest)?$");
     private static final Pattern COST = Pattern.compile("^([\\d,]+) Coins$");
     private static final Pattern BOOK = Pattern.compile("^Enchanted Book \\(?([^()]+?) ([IVX]+|\\d+)\\)?$");
     private static final Pattern AMOUNT = Pattern.compile("^(.+?) x([\\d,]+)$");
@@ -376,6 +376,8 @@ public final class CroesusHelper {
             for (Chest c : chests(s)) {
                 dev.cleansky.features.RunStats.onChest(screen, c.profit());
                 dev.cleansky.features.DropTracker.onChest(screen, c.name, c.profit());
+                dev.cleansky.features.prices.SessionTracker.onChest(screen, c.profit());
+                dev.cleansky.features.tracker.Achievements.add("bigchest", c.profit() >= 10_000_000 ? 1 : 0);
             }
         }
     }

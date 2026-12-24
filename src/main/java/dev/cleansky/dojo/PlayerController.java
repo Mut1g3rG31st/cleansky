@@ -258,8 +258,9 @@ public final class PlayerController {
 
         /** Holds (true) or releases (false) the vanilla "use item" key, while this feature owns input. */
         public void pressUse(boolean down) {
+            boolean owns = getOwnsInput(); // first: losing the input here still has to release what was held
             usePressed = down;
-            if (!getOwnsInput()) {
+            if (!owns) {
                 return;
             }
             Minecraft.getInstance().options.keyUse.setDown(down);
@@ -363,12 +364,13 @@ public final class PlayerController {
         }
 
         public void setKeyDown(KeyMapping key, boolean down) {
+            boolean owns = getOwnsInput(); // first: losing the input here still has to release what was held
             if (down) {
                 heldKeys.add(key);
             } else {
                 heldKeys.remove(key);
             }
-            if (!getOwnsInput()) {
+            if (!owns) {
                 return;
             }
             key.setDown(down);

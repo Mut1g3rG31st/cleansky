@@ -58,11 +58,11 @@ public final class F7Devices {
     private static final Map<Integer, int[]> pending = new HashMap<>();
     private static final List<BlockPos> emeralds = new ArrayList<>();
     private static final List<BlockPos> offLevers = new ArrayList<>();
-    private static final BlockPos[] LIGHTS_LEVERS = {
+    static final BlockPos[] LIGHTS_LEVERS = {
             new BlockPos(62, 136, 142), new BlockPos(58, 136, 142), new BlockPos(60, 135, 142),
             new BlockPos(60, 134, 142), new BlockPos(62, 133, 142), new BlockPos(58, 133, 142)};
     /** Odin's Arrow Align solutions (BSD-3-Clause): target rotation per frame index, -1 = no arrow there. */
-    private static final int[][] SOLUTIONS = {
+    static final int[][] SOLUTIONS = {
             {7, 7, -1, -1, -1, 1, -1, -1, -1, -1, 1, 3, 3, 3, 3, -1, -1, -1, -1, 1, -1, -1, -1, 7, 1},
             {-1, -1, 7, 7, 5, -1, 7, 1, -1, 5, -1, -1, -1, -1, -1, -1, 7, 5, -1, 1, -1, -1, 7, 7, 1},
             {7, 7, -1, -1, -1, 1, -1, -1, -1, -1, 1, 3, -1, 7, 5, -1, -1, -1, -1, 5, -1, -1, -1, 3, 3},

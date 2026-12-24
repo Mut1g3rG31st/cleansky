@@ -19,6 +19,8 @@ public final class Config {
 
     private static final Path RUNS_FILE = FabricLoader.getInstance().getConfigDir().resolve("cleansky-runs.json");
 
+    private static final Path EXTRAS_FILE = FabricLoader.getInstance().getConfigDir().resolve("cleansky-extras.json");
+
     private static final class StorageFile {
         java.util.TreeMap<String, java.util.List<StoredItem>> containers = new java.util.TreeMap<>();
     }
@@ -461,8 +463,57 @@ public final class Config {
     public boolean timerAlerts = false;
     public java.util.Map<String, Long> timerEnds = new java.util.TreeMap<>();
     public boolean teamSummary = true;
+    public boolean controlAdaptiveLead = true;
     public boolean runStats = false;
     public boolean runStatsHud = false;
+    public boolean splitPace = true;
+    public String[] wheel = {"/warp hub", "/pets", "/wardrobe", "/ec", "/warp dungeon_hub", "/storage", "/bz", "/ah"};
+    public boolean waypoints = true;
+    public boolean waypointsChat = false;
+    public boolean chatAlarms = true;
+    public String alarmSound = "minecraft:block.bell.use";
+    public boolean dailyHud = false;
+    public String dailyItems = "Experiments, Commissions, Crimson quests, Fetchur, Puzzler";
+    public int dailyResetHour = 0;
+    public boolean achievements = true;
+    public boolean sessionHud = false;
+    public boolean planHud = false;
+    public boolean minionIncome = false;
+    public boolean orderWatch = true;
+    public boolean collectionLists = true;
+    public boolean pestHud = false;
+    public boolean pestAlert = false;
+    public boolean contestHud = false;
+    public boolean powderHud = false;
+    public boolean corpseHud = false;
+    public boolean creatureHud = false;
+    public boolean creatureAlert = false;
+    public boolean m7Dragons = false;
+    public String m7DragonOrder = "ORBPG";
+    public boolean routes = false;
+    public boolean runReview = true;
+    public boolean soulWaypoints = false;
+    public boolean relicWaypoints = false;
+    public boolean eggWaypoints = false;
+    public boolean eggHud = false;
+    public boolean eggAlert = false;
+    public boolean swiftnessGhost = true;
+    public boolean dianaHelper = false;
+    public boolean dianaWarp = true;
+    public boolean dianaStats = true;
+    public boolean dianaRare = true;
+    public boolean dianaShare = false;
+    public java.util.Set<String> dianaLockedWarps = new java.util.HashSet<>();
+    public boolean commissionHud = false;
+    public boolean commissionWaypoints = false;
+    public boolean commissionAlert = false;
+    public boolean crystalHollowsMap = false;
+    public boolean crystalHollowsWaypoints = true;
+    public boolean farmingHud = false;
+    public boolean farmingCoins = true;
+    public boolean farmingAngle = true;
+    public boolean visitorHelper = false;
+    public boolean visitorList = false;
     public boolean profilesAuto = false;
     public String profile = "Default";
     public java.util.Map<String, dev.cleansky.features.Profiles.Saved> profiles = new java.util.HashMap<>();
@@ -496,6 +547,15 @@ public final class Config {
         }
         if (instance.hidePlayersWhitelist == null) {
             instance.hidePlayersWhitelist = "";
+        }
+        if (instance.wheel == null || instance.wheel.length != 8) {
+            instance.wheel = java.util.Arrays.copyOf(instance.wheel == null ? new String[8] : instance.wheel, 8);
+        }
+        for (int i = 0; i < 8; i++) {
+            instance.wheel[i] = instance.wheel[i] == null ? "" : instance.wheel[i];
+        }
+        if (instance.dianaLockedWarps == null) {
+            instance.dianaLockedWarps = new java.util.HashSet<>();
         }
         if (instance.splitBests == null) {
             instance.splitBests = new java.util.HashMap<>();
@@ -657,6 +717,34 @@ public final class Config {
             Files.writeString(RUNS_FILE, GSON.toJson(runs));
         } catch (IOException e) {
             CleanSkyClient.LOGGER.warn("Could not write {}.", RUNS_FILE, e);
+        }
+    }
+
+    /** Waypoints, routes, alarms, found things ... (features/Extras). A file that can't be read is kept as .broken. */
+    public static dev.cleansky.features.Extras loadExtras() {
+        if (Files.exists(EXTRAS_FILE)) {
+            try {
+                var read = GSON.fromJson(Files.readString(EXTRAS_FILE), dev.cleansky.features.Extras.class);
+                if (read != null) {
+                    return read;
+                }
+            } catch (IOException | RuntimeException e) {
+                CleanSkyClient.LOGGER.warn("Could not read {}.", EXTRAS_FILE, e);
+                try {
+                    Files.move(EXTRAS_FILE, EXTRAS_FILE.resolveSibling("cleansky-extras.json.broken"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                } catch (IOException e2) {
+                    CleanSkyClient.LOGGER.warn("Could not keep {}.", EXTRAS_FILE, e2);
+                }
+            }
+        }
+        return new dev.cleansky.features.Extras();
+    }
+
+    public static void saveExtras(dev.cleansky.features.Extras extras) {
+        try {
+            Files.writeString(EXTRAS_FILE, GSON.toJson(extras));
+        } catch (IOException e) {
+            CleanSkyClient.LOGGER.warn("Could not write {}.", EXTRAS_FILE, e);
         }
     }
 

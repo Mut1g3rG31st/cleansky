@@ -85,6 +85,8 @@ public final class RunSplits {
     private static final List<Split> splits = new ArrayList<>();
     private static String runKey = "";
     private static Object world;
+    /** Best segments as they were when the run started. */
+    private static java.util.Map<String, Long> bestsAtStart = java.util.Map.of();
 
     private RunSplits() {}
 
@@ -120,7 +122,27 @@ public final class RunSplits {
                 ctx.text(font, splits.get(i).def.name() + "\u00a77: " + time, x, y, 0xFFFFFFFF);
                 y += 10;
             }
+            String pace = Config.get().splitPace ? pace(rows) : null;
+            if (pace != null) {
+                ctx.text(font, pace, x, y, 0xFFFFFFFF);
+            }
         });
+    }
+
+    /** Finished segments against their best times; the running one counts once it is over its best. Null = nothing to compare. */
+    private static String pace(List<long[]> rows) {
+        long diff = 0;
+        boolean any = false;
+        for (int i = 0; i < splits.size() - 1; i++) {
+            Long best = bestsAtStart.get(runKey + " " + splits.get(i).def.name().replaceAll("\u00a7.", ""));
+            long ms = rows.get(i)[0];
+            boolean running = rows.get(i)[1] == 1;
+            if (best != null && ms >= 0 && (!running || ms > best)) {
+                diff += ms - best;
+                any = true;
+            }
+        }
+        return !any ? null : "\u00a77Pace: " + (diff <= 0 ? "\u00a7a-" : "\u00a7c+") + format(Math.abs(diff));
     }
 
     private static void start() {
@@ -145,6 +167,7 @@ public final class RunSplits {
             return;
         }
         RunStats.start();
+        bestsAtStart = java.util.Map.copyOf(Config.get().splitBests);
         splits.clear();
         for (Def def : defs) {
             splits.add(new Split(def));

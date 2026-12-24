@@ -132,18 +132,29 @@ public final class SwiftnessTestArena {
         });
     }
 
-    private static void say(String message) {
+    /** Server thread: ends whichever test or practice arena is running. False if there was none. */
+    public static boolean endAll() {
+        boolean any = run != null || DojoTestArena.isRunning() || dev.cleansky.features.dungeons.PracticeArena.isRunning()
+                || dev.cleansky.features.dungeons.PracticeDevices.isRunning();
+        end();
+        DojoTestArena.end(null);
+        dev.cleansky.features.dungeons.PracticeArena.end();
+        dev.cleansky.features.dungeons.PracticeDevices.end();
+        return any;
+    }
+
+    public static void say(String message) {
         Minecraft.getInstance().execute(() -> Chat.info(message));
     }
 
     private static void begin(MinecraftServer server, UUID id, int maxGap, int lifeTicks, boolean heights) {
-        end();
+        endAll();
         ServerPlayer player = server.getPlayerList().getPlayer(id);
         if (player == null) {
             return;
         }
         ServerLevel level = player.level();
-        BlockPos center = findSpace(level, player.blockPosition());
+        BlockPos center = findSpace(level, player.blockPosition(), RADIUS);
         if (center == null) {
             say("\u00a7cNo free air above you for the arena. Try somewhere more open or lower.");
             return;
@@ -169,17 +180,20 @@ public final class SwiftnessTestArena {
         run = r;
         player.setGameMode(GameType.ADVENTURE);
         toStart(r, player);
-        Minecraft.getInstance().execute(() -> AutoDojo.startSimulation(AutoDojo.Challenge.SWIFTNESS));
+        Minecraft.getInstance().execute(() -> {
+            AutoDojo.startSimulation(AutoDojo.Challenge.SWIFTNESS);
+            SwiftnessGhost.start(center, maxGap + "," + lifeTicks + "," + heights);
+        });
         say("\u00a7aSwiftness test started\u00a77: gaps up to \u00a7f" + maxGap + "\u00a77, wool lasts \u00a7f" + lifeTicks / 20
                 + "s\u00a77. End it with \u00a7a/cs swiftness stop\u00a77.");
     }
 
     /** Lowest spot at least 20 blocks above the player whose whole box is air. */
-    private static BlockPos findSpace(ServerLevel level, BlockPos from) {
+    public static BlockPos findSpace(ServerLevel level, BlockPos from, int radius) {
         int clear = 0;
         int need = CLEAR_BELOW + CLEAR_ABOVE + 1;
         for (int y = Math.max(from.getY() + 20, level.getMinY()); y < level.getMaxY(); y++) {
-            clear = layerIsAir(level, from, y) ? clear + 1 : 0;
+            clear = layerIsAir(level, from, y, radius) ? clear + 1 : 0;
             if (clear >= need) {
                 return new BlockPos(from.getX(), y - CLEAR_ABOVE, from.getZ());
             }
@@ -187,9 +201,9 @@ public final class SwiftnessTestArena {
         return null;
     }
 
-    private static boolean layerIsAir(ServerLevel level, BlockPos from, int y) {
-        for (int dx = -RADIUS; dx <= RADIUS; dx++) {
-            for (int dz = -RADIUS; dz <= RADIUS; dz++) {
+    private static boolean layerIsAir(ServerLevel level, BlockPos from, int y, int radius) {
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
                 if (!level.getBlockState(new BlockPos(from.getX() + dx, y, from.getZ() + dz)).isAir()) {
                     return false;
                 }
@@ -243,7 +257,10 @@ public final class SwiftnessTestArena {
                 r.target = null;
                 r.delay = 0;
                 int points = ++r.points;
-                Minecraft.getInstance().execute(() -> AutoDojo.setSimulatedPoints(points));
+                Minecraft.getInstance().execute(() -> {
+                    AutoDojo.setSimulatedLines(List.of("Points: " + points));
+                    SwiftnessGhost.point();
+                });
             }
         }
         if (r.target == null && r.delay-- <= 0 && player.onGround()) {
@@ -374,9 +391,13 @@ public final class SwiftnessTestArena {
     }
 
     private static void toStart(Run r, ServerPlayer player) {
+        toStart(r.level, r.center, player);
+    }
+
+    static void toStart(ServerLevel level, BlockPos center, ServerPlayer player) {
         player.setDeltaMovement(Vec3.ZERO);
         player.resetFallDistance();
-        player.teleportTo(r.level, r.center.getX() + 0.5, r.center.getY() + 1.0, r.center.getZ() + 0.5, Set.of(),
+        player.teleportTo(level, center.getX() + 0.5, center.getY() + 1.0, center.getZ() + 0.5, Set.of(),
                 player.getYRot(), player.getXRot(), true);
     }
 
@@ -389,12 +410,22 @@ public final class SwiftnessTestArena {
         r.standing = null;
     }
 
-    private static void set(ServerLevel level, BlockPos pos, Block block) {
+    public static void set(ServerLevel level, BlockPos pos, Block block) {
         level.setBlockAndUpdate(pos, block.defaultBlockState());
     }
 
+    /** Game mode and place from before the test. */
+    public static void putBack(ServerPlayer player, ServerLevel level, GameType mode, Vec3 pos, float yaw, float pitch) {
+        player.setGameMode(mode);
+        if (player.level() == level && player.isAlive()) {
+            player.setDeltaMovement(Vec3.ZERO);
+            player.resetFallDistance();
+            player.teleportTo(level, pos.x, pos.y, pos.z, Set.of(), yaw, pitch, true);
+        }
+    }
+
     /** Server thread: removes the arena, puts the player back and prints the summary. */
-    private static void end() {
+    public static void end() {
         Run r = run;
         if (r == null) {
             return;
@@ -406,14 +437,12 @@ public final class SwiftnessTestArena {
         }
         ServerPlayer player = r.level.getServer().getPlayerList().getPlayer(r.player);
         if (player != null) {
-            player.setGameMode(r.oldMode);
-            if (player.level() == r.level && player.isAlive()) {
-                player.setDeltaMovement(Vec3.ZERO);
-                player.resetFallDistance();
-                player.teleportTo(r.level, r.oldPos.x, r.oldPos.y, r.oldPos.z, Set.of(), r.oldYaw, r.oldPitch, true);
-            }
+            putBack(player, r.level, r.oldMode, r.oldPos, r.oldYaw, r.oldPitch);
         }
-        Minecraft.getInstance().execute(AutoDojo::stopSimulation);
+        Minecraft.getInstance().execute(() -> {
+            AutoDojo.stopSimulation();
+            SwiftnessGhost.stop();
+        });
         say("\u00a7aSwiftness test ended\u00a77: \u00a7f" + r.points + "\u00a77 blocks reached");
         for (int gap = 0; gap < r.stats.length; gap++) {
             Stats s = r.stats[gap];

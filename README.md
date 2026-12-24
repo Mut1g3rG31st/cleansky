@@ -24,10 +24,10 @@ Original: 83 initialisierte Features, ~140.000 Zeilen. CleanSky: 76 umgesetzt, 5
 | FactoryHelper | Chocolate Factory Auto-Upgrade |
 | WitherShieldOverlay | Wither Shield Timer (feste Position) |
 | AutoDojo | Dojo-Erkennung + HUD (ohne TPS-Zeile) |
-| Mastery | Mastery Vollautomatik (Timing wie Original, Loslassen nicht serverbestätigt) |
+| Mastery | Mastery Vollautomatik (Loslassen nach Flugzeit und Ping statt fest 330 ms, nicht serverbestätigt) |
 | Discipline | Discipline Schwert-Assistent |
 | AutomaticDiscipline | Discipline Vollautomatik (einfacher Navigator) |
-| AutomaticForce | Force Vollautomatik (Kantenschutz statt Schub-Planer) |
+| AutomaticForce | Force Vollautomatik (Schub-Planer des Originals, angepasst) |
 | Control | Control Vollautomatik — neu (M17) |
 | Clicker | Dojo-Clicker (Force/Discipline) — neu (M17) |
 | AutoConversation | Auto Conversation — neu (M18) |
@@ -560,6 +560,86 @@ Alles in diesem Abschnitt ist **nicht im Original** und auf Wunsch des Nutzers e
 - Behoben: `DojoPauseInput` liest jetzt die echte Schleichtaste (wie Original), vorher pausierte das eigene Brems-Schleichen des Macros ihn selbst.
   Swiftness erkennt neue Lime-Blöcke jetzt auch, wenn gerade kein anderer Lime-Block in der Nähe ist.
 
+### Testarenen für Force, Mastery, Discipline und Control (nicht im Original)
+
+- `/cs dojo <force|mastery|discipline> [stufe 1-3]`, `/cs dojo control [verzögerung ms]`, `/cs dojo swiftness`, `/cs dojo stop` (`features/dojo/DojoTestArena`).
+  **Nur in der eigenen Singleplayer-Welt.** HUD und Macro laufen wie in der echten Challenge, am Ende steht eine Auswertung im Chat.
+- Force: Zombies mit +10/+30/-30 von der Plattform schlagen. Mastery: gelbe Wolle, nach 3 s rot, dann weg; der Chat nennt den Abstand zu Rot.
+  Discipline: Zombies mit vier Helmen, gezählt wird richtiges/falsches Schwert. Control: laufendes, springendes Wither-Skelett, Block auf dem Kopf zeigt die
+  Zielgenauigkeit, dazu Punkte und Zeit wie in der Sidebar (`AutoDojo.scoreLines`).
+- Eigene Items bleiben unberührt: Test-Items kommen nur in freie Hotbar-Slots und sind markiert, Test-Mobs auch. Reste nach einem Absturz verschwinden beim
+  nächsten Laden; Plattform, Position und Abenteuermodus bleiben nach einem Absturz aber, wie sie zuletzt gespeichert wurden.
+- *Nur nachempfunden:* Spawnrate, Laufwege, Rückstoß, Punkte und Grenzen für die Zielgenauigkeit sind ausgedacht. Mobs machen keinen Schaden.
+  Stamina und Tenacity fehlen, dafür gibt es (wie im Original) kein Macro.
+
+### Dojo-Macros nach Messung in der Testarena angepasst (24.12.2026)
+
+Gemessen im Singleplayer bei rund 119 FPS, je 48 s. Die Arena ist nachempfunden, auf Hypixel ist nichts davon getestet.
+
+- **Force** (`AutomaticForce`): Ziel- und Schubplanung des Originals (Rand, Seite, Fortschritt, Aufgeben, Sprint-Reset) übernommen. *Anders als das Original:*
+  die Schubrichtung wägt Umweg gegen Weg zum Rand ab statt immer den nächsten Rand zu nehmen, und auf schlechte Zombies neben der Schlaglinie wird nur mit
+  Schwert gewartet. Stufe 2: im Schnitt 380 statt 280 Punkte.
+- **Mastery**: lässt nach Flugzeit des Pfeils + Ping + 150 ms Reserve los (Original: immer 330 ms vor Rot). Stufe 3: 50 von 50 Treffern vor Rot, auch bei 10 FPS.
+- **Control**: Schalter „Control: lead by ping“ zielt um Ping + 270 ms voraus (Original: mindestens 430 ms). Bei 100-250 ms gleich gut,
+  bei 0 ms 753 statt 560 und bei 400 ms 607 statt 400 Punkte.
+
+### Übungsarenen für Dungeon-Rätsel (nicht im Original)
+
+- `/cs practice simonsays`, `/cs practice icefill`, `/cs practice stop` (`features/dungeons/PracticeArena`). **Nur in der eigenen Singleplayer-Welt**, zum
+  Selberspielen, mit Solver oder mit Automatik; Zeit, Bestzeit und Fehler stehen im Chat. Solange sie läuft, gilt die Welt für die Mod als Dungeon (Floor 7).
+- Simon Says steht an der echten Stelle (110 121 91), dort muss Luft sein. Fünf Runden; Lampenzeiten sind geschätzt. Skip: dreimal auf Start klicken,
+  bevor die ersten Knöpfe erscheinen, dann geht es direkt mit Runde 2 weiter (nachgebaut nach dem, was Original und Odin erwarten; hier bei jedem Versuch möglich).
+- Behoben: Absturz beim Runterfallen nach dem letzten Ice-Fill-Boden. Dabei gefunden und für alle Automatiken behoben (`PlayerController.setKeyDown/pressUse`):
+  wurde eine Automatik genau beim Loslassen einer Taste abgeschaltet, blieb die Taste gedrückt.
+- Ice Fill nimmt zufällige Böden aus den Solver-Daten, immer in derselben Ausrichtung. Ein Fehler setzt den aktuellen Boden zurück.
+
+### Menü auf einer Seite, Diana, Mining und Garden (24.12.2026, nicht im Original)
+
+- **Menü** (`gui/CleanSkyScreen`): alles auf einer Seite zum Durchscrollen statt Kacheln und Untermenüs. Links alle Kategorien nach Gruppen als
+  Sprungmarken, bei genug Platz zwei Spalten, Leiste ziehbar, öffnet an der letzten Stelle. Suche wie bisher.
+- **Diana** (`features/diana/`): Burrows aus den Partikeln (Start, Mob, Schatz), Ziel aus der Partikelspur des Spatens, nächster Warp (Taste „Diana: warp to the
+  burrow“, unbelegt), Statistik (`/cs diana reset`), Alarm bei seltenen Mobs, auch aus Koordinaten im Party-Chat. „Share rare creatures“ (UAYOR, aus) schreibt
+  selbst in den Party-Chat. *Vereinfacht:* die Pfeile nach dem Graben werden nicht gelesen.
+- **Mining** (`features/mining/`): Commissions als HUD mit Wegpunkten und Alarm; Crystal-Hollows-Karte mit Orten aus Sidebar, NPC-Texten und Chat-Koordinaten
+  (`/cs ch add|remove <Ort>`, `/cs ch clear`). Ein Ort steht dort, wo du ihn betreten hast. Beim Lobbywechsel wird sie geleert.
+- **Garden** (`features/garden/`): Farming-HUD (Ernte/h braucht Cultivating auf dem Werkzeug, Coins/h, Blöcke/s, Milestone, Yaw/Pitch); Besucher-Angebote mit
+  Kosten, Wert der Belohnung und Coins pro Copper; Einkaufsliste (zählt das Inventar, keine Sacks). Nimmt nichts an und kauft nichts.
+- **Run splits: pace**: Vorsprung oder Rückstand auf deine besten Abschnitte.
+- `mixin/ClientPacketListenerMixin` liest dafür zusätzlich Partikel-Pakete (Art, Ort, Werte), nur lesend.
+- Texte, Partikelwerte, Warps und Koordinaten sind Fakten aus SkyHanni und Skyblocker (beide LGPL, kein Code übernommen). Im Singleplayer mit nachgestellten
+  Paketen und Texten getestet, auf Hypixel nicht.
+
+## Tracker, Waypoints, Geldlisten und mehr (24.12.2026, nicht im Original)
+
+Alles eigene Wünsche des Nutzers. Nichts davon spielt für dich: anzeigen, merken, melden. Kein neuer Netzwerkcode (die Preise kommen aus den
+schon erlaubten zwei Listen), kein neues Mixin (`ClientPacketListenerMixin` reicht dieselben Partikel jetzt auch an die M7-Drachen weiter).
+Gespeichert wird in `config/cleansky-extras.json` (`features/Extras`).
+
+| Feature | Bedienung | Grenzen |
+|---|---|---|
+| M7-Drachen (`M7Dragons`) | Schalter in Dungeons, Reihenfolge einstellbar | Positionen und Partikel aus Odin; auf Hypixel ungetestet |
+| Eigene Routen pro Raum (`Routes`) | Taste oder `/cs route add <Text>`, `undo`, `clear` | Punkte verschwinden beim Erreichen, bis du den Raum neu betrittst |
+| Run-Rückblick, Catacombs-Rechner (`RunReview`) | nach dem Run im Chat, `/cs cata [Level]` | braucht „Run statistics“; Schnitt der letzten 20 Runs |
+| Coins pro Stunde (`SessionTracker`) | HUD, `/cs session reset` | was bei offenem Menü passiert, zählt nicht; Säcke nur mit Sack-Meldungen im Chat |
+| Gebote im Bazaar (`MoneyLists`) | grün = vorne, rot = überboten | Preise bis zu 1 min alt |
+| Forge, Minions, Accessories (`MoneyLists`) | `/cs forge`, `/cs minions`, `/cs accessories` | Forge-Rezepte unter 6 min stehen hinten (Coins/h wäre dort Fantasie); Minions werden zwischen zwei Besuchen gemessen; Accessories nur, was Storage Search kennt |
+| Craft-Plan (`Planner`) | `/cs plan [Anzahl] <Item>`, HUD | erstes Rezept zählt, Bestand nur aus geöffneten Menüs |
+| Craft-Flips | gab es schon: `/cs flips` | |
+| Hoppity, Fairy Souls, Relics (`Collectibles`) | Kategorie Waypoints, `/cs souls island`, `reset` | das Spiel verrät nicht, was du schon hattest |
+| Bestiary, Trophy Fish, Rabbits (`CollectionLists`) | `/cs bestiary`, `/cs trophy`, `/cs rabbits` | nur geöffnete Seiten sind bekannt |
+| Quick Wheel (`WheelScreen`) | Taste halten (Standard: nicht belegt), 8 eigene Befehle | |
+| Tagesliste (`DailyList`) | `/cs daily`, HUD, Einträge und Reset-Stunde einstellbar | nur Experiments, Commissions und Fetchur haken sich selbst ab |
+| Eigene Waypoints (`Waypoints`) | `/cs wp add`, `remove`, `list`, `clear`, Koordinaten aus dem Chat (3 min) | |
+| Eigene Alarme (`ChatAlarms`) | `/cs alarm add <Text> \| <Banner>`, `list`, `remove <Nr>` | |
+| Swiftness-Geist (`SwiftnessGhost`) | läuft in der Testarena mit | Ziele sind zufällig, der Geist zeigt also das Tempo, nicht den Weg |
+| Erfolge (`Achievements`) | `/cs achievements` | nur lokal |
+| Pests, Jacob, Powder, Mineshaft (`TabPanels`) | HUDs aus der Tab-Liste | die Teile müssen in `/widgets` an sein |
+| Sea Creatures (`CreatureTracker`) | HUD, Alarm, `/cs creatures reset` | |
+| Kuudra-Gewinn (`CroesusHelper`) | Free/Paid Chest wie die Dungeon-Truhen, zählt in Run-Statistik und Session | die Kosten des Kuudra Keys werden nicht abgezogen |
+| Übungsarenen (`PracticeDevices`) | `/cs practice lights`, `arrows`, `blaze` | nur Singleplayer; Water Board fehlt, weil Hypixels Raum mit Wasserläufen und Kolben dafür nachgebaut werden müsste |
+
+Daten neu erzeugen: `tools/build-collect-data.py` (NEU-REPO und SkyHanni-REPO, beide MIT).
+
 ## Milestone 25: Carnival, Jax & Beach Baller
 
 Neue GUI-Kategorie „Carnival“; Auto Jax steht unter „General“. Alle Automatiken ⚠ UAYOR und standardmäßig aus.
@@ -1082,7 +1162,7 @@ Alles unter „Skins & Camo“ ist nur auf dem eigenen Bildschirm zu sehen, es w
   Lava/Feuer/Kakteen, Teilwege bei weit entfernten oder nicht geladenen Zielen, gerade Linien statt 45°-Zickzack. Fehlt: Leitern,
   Ranken, Türen, Schwimmen, Blöcke abbauen/setzen.
 - **Läufer** (`dojo/PathWalker`): folgt dem Weg, rundet Kurven, springt, plant neu, wenn er hängt oder herunterfällt. Die Suche läuft
-  im Hintergrund. `SimpleNavigator` nutzt ihn; damit laufen **Discipline**, **Force** (mit Kantenschutz) und
+  im Hintergrund. `SimpleNavigator` nutzt ihn; damit laufen **Discipline**, **Force** (mit Kantenschutz; seit 24.12.2026 eigener Planer) und
   **Fruit Digging** um Hindernisse. Nicht umgestellt: Swiftness, Control, Beach Baller, Dance Room, Ice Fill und Carnival Fishing
   (eigene, feste Bewegungen aus dem Original, kein Laufen zu einem Ziel).
 - **Auto Walk** (Risiko-Badge, Standard aus): `/cs walk <x> <y> <z>`, `/cs walk npc <Name>`, `/cs walk stop`. Zeichnet den Weg.

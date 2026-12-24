@@ -58,6 +58,12 @@ public final class LivePrices {
     }
 
     /** {instant sell, instant buy, instantly bought per week} (0 = no orders / offers), or null if not in the bazaar. */
+    /** Highest buy order and lowest sell offer, or null. */
+    static double[] bestOrders(String id) {
+        double[] p = id == null ? null : bazaar.get(id);
+        return p == null ? null : new double[] {p[3], p[4]};
+    }
+
     static double[] bazaar(String id) {
         return bazaar.get(id);
     }
@@ -189,13 +195,18 @@ public final class LivePrices {
                 r.beginObject();
                 while (r.hasNext()) {
                     String id = r.nextName();
+                    double[] price = new double[5];
                     r.beginObject();
                     while (r.hasNext()) {
-                        if (!r.nextName().equals("quick_status")) {
+                        String part = r.nextName();
+                        if (part.equals("sell_summary") || part.equals("buy_summary")) {
+                            price[part.startsWith("sell") ? 3 : 4] = firstPrice(r);
+                            continue;
+                        }
+                        if (!part.equals("quick_status")) {
                             r.skipValue();
                             continue;
                         }
-                        double[] price = new double[3];
                         r.beginObject();
                         while (r.hasNext()) {
                             switch (r.nextName()) {
@@ -217,6 +228,29 @@ public final class LivePrices {
         }
         r.endObject();
         return updated;
+    }
+
+    /** Price of the first (best) order in a summary, 0 if there is none. */
+    private static double firstPrice(JsonReader r) throws IOException {
+        double first = 0;
+        r.beginArray();
+        for (int i = 0; r.hasNext(); i++) {
+            if (i > 0) {
+                r.skipValue();
+                continue;
+            }
+            r.beginObject();
+            while (r.hasNext()) {
+                if (r.nextName().equals("pricePerUnit")) {
+                    first = r.nextDouble();
+                } else {
+                    r.skipValue();
+                }
+            }
+            r.endObject();
+        }
+        r.endArray();
+        return first;
     }
 
     /** Adds the page's lowest BINs, returns the number of pages. */

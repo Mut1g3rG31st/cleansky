@@ -68,6 +68,13 @@ public abstract class ClientPacketListenerMixin {
         dev.cleansky.features.SpringBoots.onSound(packet);
     }
 
+    /** Diana burrows and M7 dragons: type, place and values of a particle. Read-only. */
+    @Inject(method = "handleParticleEvent", at = @At("TAIL"))
+    private void cleanSky$burrowParticle(net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket packet, CallbackInfo ci) {
+        dev.cleansky.features.diana.BurrowHelper.onParticle(packet);
+        dev.cleansky.features.dungeons.M7Dragons.onParticle(packet);
+    }
+
     @Inject(method = "handleContainerSetSlot", at = @At("HEAD"))
     private void cleanSky$melodySlot(ClientboundContainerSetSlotPacket packet, CallbackInfo ci) {
         Melody.onSlotPacket(packet);

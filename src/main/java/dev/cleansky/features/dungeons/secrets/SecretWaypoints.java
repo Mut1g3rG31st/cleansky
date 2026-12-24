@@ -113,7 +113,7 @@ public final class SecretWaypoints {
     }
 
     private static boolean active() {
-        return Config.get().secretWaypointsEnabled && ScoreboardUtil.inDungeon() && !DungeonState.inBoss();
+        return (Config.get().secretWaypointsEnabled || Config.get().routes) && ScoreboardUtil.inDungeon() && !DungeonState.inBoss();
     }
 
     private static void reset() {
@@ -228,6 +228,24 @@ public final class SecretWaypoints {
                 block == Blocks.OAK_PLANKS || block == Blocks.TRAPPED_CHEST || block == Blocks.CHEST);
     }
 
+    /** The room you stand in and how it is turned, for own routes. */
+    public record RoomView(String name, Transform transform) {
+        public BlockPos world(BlockPos p) {
+            Position w = transform.world(new Position(p.getX(), p.getY(), p.getZ()));
+            return new BlockPos(w.x(), w.y(), w.z());
+        }
+
+        public BlockPos relative(BlockPos p) {
+            Position r = transform.relative(new Position(p.getX(), p.getY(), p.getZ()));
+            return new BlockPos(r.x(), r.y(), r.z());
+        }
+    }
+
+    public static RoomView room() {
+        Room r = current();
+        return r == null ? null : new RoomView(r.name(), r.transform());
+    }
+
     private static Room current() {
         Minecraft mc = Minecraft.getInstance();
         if (!active() || mc.player == null || mc.level == null) {
@@ -252,7 +270,7 @@ public final class SecretWaypoints {
     }
 
     private static void refresh() {
-        Room room = current();
+        Room room = Config.get().secretWaypointsEnabled ? current() : null;
         if (room == null) {
             visible = List.of();
             return;

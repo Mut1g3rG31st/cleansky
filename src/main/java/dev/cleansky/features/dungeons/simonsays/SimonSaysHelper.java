@@ -117,6 +117,11 @@ public final class SimonSaysHelper {
         }
     }
 
+    /** For the practice arena: the original skips only once per world. */
+    public static void allowSkipAgain() {
+        state.worldChanged();
+    }
+
     private static void clearAim() {
         aimedButton = null;
         aimPoint = null;

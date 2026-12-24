@@ -70,7 +70,7 @@ XOR-kodierte Integer-Arrays, `getSessionId` per Reflection, Port 6969.
   hat kein `WorldRenderEvents` mehr; wir nutzen `LevelRenderEvents.END_MAIN` und
   `submitNodeCollector().submitCustomGeometry(...)`. Die nötigen privaten Teile von
   `RenderPipelines`/`RenderType.create` sind über die transitiven Access Wideners der Fabric API öffentlich.
-- `gui/CleanSkyScreen` kennt `Settings.Toggle/IntValue/Action/Text` und hat eine Suchleiste über alle Kategorien (wie SkyHanni). `PlayerController.useItem()` = ein Rechtsklick.
+- `gui/CleanSkyScreen` kennt `Settings.Toggle/IntValue/Action/Text` und hat eine Suchleiste über alle Kategorien (wie SkyHanni). Seit 24.12.2026 eine einzige Seite zum Scrollen (Nutzerwunsch: keine Untermenüs); neue Kategorien dort in `GROUPS` eintragen. `PlayerController.useItem()` = ein Rechtsklick.
 - `util/ScoreboardUtil.inSkyblock()` / `getSidebarTitle()`, `util/ClickCadence` (Klicktakt wie Original).
 - HUDs verschiebbar über `gui/MovableHud` + `gui/HudEditorScreen` (`/cs huds`, GUI → Settings). Neue HUDs mit `MovableHud.register(id, name, rect, element)` statt direkt `HudElementRegistry` anmelden (eigene, einfachere Version des Original-`MovableOverlayScreen`).
 - SkyblockPack (18.12.2026, Nutzer: „reinmachen“): ohne den HTTP-Download-Cache des Originals umgesetzt, Audit bleibt 0.
@@ -111,6 +111,10 @@ Referenz entpackt (schreibgeschützt) unter `~/Dokumente/jyn-referenz/` (Quelle:
 Vor jedem neuen Feature: `./gradlew build` + Sicherheits-Audit.
 
 ## Stand
+**24.12.2026 (2):** 17 weitere Ideen plus die offenen auf einmal (README „Tracker, Waypoints, Geldlisten und mehr“). Bausteine für Neues: `features/Extras` (Speicher `config/cleansky-extras.json`, nach Änderungen `Extras.changed()`), `render/Markers` (Boxen mit Name und Entfernung), `gui/ListScreen` (Listen hinter `/cs`-Befehlen), `util/SkyblockTime`, `prices/Stock` (bekannter Besitz). Daten: `tools/build-collect-data.py`. Offen: Water-Board-Übungsarena.
+
+**24.12.2026:** Dojo-Testarenen, `/cs practice`, Menü auf einer Seite, `features/diana|mining|garden` (README „Menü auf einer Seite …“).
+
 **23.12.2026 (4):** Release v0.9.0 auf GitHub (privat). Danach Skins & Camo (`features/camo/`), Timer, Run-Statistik, Profile, Arme setzen (README „Skins & Camo und Extras“). Eigene Dateien `config/cleansky-runs.json`. Neue Menü-Kategorien, die nur Optik sind, in `Profiles.SHARED` eintragen. `NewFood :D/` nie committen.
 
 **23.12.2026 (3):** eigener Wegfinder, Auto Walk, Custom Skins (README „Pathfinding und Custom Skins“).

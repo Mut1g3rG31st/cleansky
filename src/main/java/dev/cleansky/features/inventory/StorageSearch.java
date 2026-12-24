@@ -112,6 +112,18 @@ public final class StorageSearch {
                 && ItemInfo.name(stack).toLowerCase(Locale.ROOT).contains(query);
     }
 
+    /** Item ID -> how many are in the remembered storage of this profile. */
+    public static Map<String, Integer> counts() {
+        Map<String, Integer> out = new java.util.HashMap<>();
+        String profile = profile();
+        storage().forEach((where, items) -> {
+            if (where.startsWith(profile)) {
+                items.forEach(i -> out.merge(i.id(), i.count(), Integer::sum));
+            }
+        });
+        return out;
+    }
+
     public static void find(String text) {
         String q = text.trim().toLowerCase(Locale.ROOT);
         String profile = profile();

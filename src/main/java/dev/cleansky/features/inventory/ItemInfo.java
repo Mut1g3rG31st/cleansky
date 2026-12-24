@@ -28,6 +28,11 @@ public final class ItemInfo {
         return s.replaceAll("\u00a7.", "").trim();
     }
 
+    /** Plain text of a menu title. */
+    public static String name(Component title) {
+        return plain(title.getString()).trim();
+    }
+
     public static String name(ItemStack stack) {
         return plain(stack.getHoverName().getString());
     }

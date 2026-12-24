@@ -3,11 +3,9 @@ package dev.cleansky.features.dojo;
 import dev.cleansky.Config;
 import dev.cleansky.dojo.DojoPauseInput;
 import dev.cleansky.dojo.PlayerController;
-import dev.cleansky.util.ScoreboardUtil;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -68,6 +66,9 @@ public final class Control {
     private static final int ATTACK_COOLDOWN_TICKS = 2;
     private static final int CONTROL_LEAD_MIN_MS = 80;
     private static final int CONTROL_LEAD_MAX_MS = 500;
+    /** Not in the original: what the client itself lags behind (smoothed movement, turning), measured in {@link DojoTestArena}. */
+    private static final int ADAPTIVE_LEAD_MS = 270;
+    private static final int ADAPTIVE_LEAD_MAX_MS = 800;
     private static final double JUMP_VERTICAL_THRESHOLD = 0.045;
     private static final double JUMP_UP_VERTICAL_LEAD_TICKS = 2.2;
     private static final double JUMP_DOWN_VERTICAL_LEAD_TICKS = 2.8;
@@ -286,28 +287,24 @@ public final class Control {
     }
 
     private static int controlLeadPing() {
-        Minecraft mc = Minecraft.getInstance();
-        int latency = 0;
-        if (mc.getConnection() != null && mc.player != null) {
-            PlayerInfo info = mc.getConnection().getPlayerInfo(mc.player.getUUID());
-            if (info != null) {
-                latency = Math.max(info.getLatency(), dev.cleansky.util.Ping.ms()); // Hypixel's tab list says about 1 ms
-            }
-        }
-        return Mth.clamp(latency, CONTROL_LEAD_MIN_MS, CONTROL_LEAD_MAX_MS);
+        return Mth.clamp(AutoDojo.ping(), CONTROL_LEAD_MIN_MS, CONTROL_LEAD_MAX_MS);
     }
 
     /** Predicts where the skeleton's eyes will be after ping + probe offset ticks. */
     private static Vec3 pingAimPos(ClientLevel level, WitherSkeleton s, Speed speed, AimProbe probe) {
         int dynamicPing = Mth.clamp(Math.max(controlLeadPing() + CONTROL_LEAD_BIAS_MS, CONTROL_LEAD_MIN_TUNED_MS),
                 CONTROL_LEAD_MIN_MS, CONTROL_LEAD_MAX_MS);
+        if (Config.get().controlAdaptiveLead) {
+            dynamicPing = Math.min(AutoDojo.ping() + ADAPTIVE_LEAD_MS, ADAPTIVE_LEAD_MAX_MS);
+        }
         double baseLeadTicks = dynamicPing / 1000.0 * 20.0;
+        double maxTicks = Config.get().controlAdaptiveLead ? ADAPTIVE_LEAD_MAX_MS / 50.0 : HORIZONTAL_LEAD_MAX_TICKS;
         double motionX = s.getX() - s.xo;
         double motionZ = s.getZ() - s.zo;
         double horizontalVelocity = Math.hypot(motionX, motionZ);
-        double rawLeadTicks = Mth.clamp(baseLeadTicks + probe.leadOffsetTicks(), 0.5, HORIZONTAL_LEAD_MAX_TICKS);
+        double rawLeadTicks = Mth.clamp(baseLeadTicks + probe.leadOffsetTicks(), 0.5, maxTicks);
         double limit = speed == Speed.ULTRA ? ULTRA_HORIZONTAL_PREDICTION_MAX_BLOCKS : HORIZONTAL_PREDICTION_MAX_BLOCKS;
-        double maxLeadFromMotion = horizontalVelocity > 0.05 ? Math.max(limit / horizontalVelocity, 0.5) : HORIZONTAL_LEAD_MAX_TICKS;
+        double maxLeadFromMotion = horizontalVelocity > 0.05 ? Math.max(limit / horizontalVelocity, 0.5) : maxTicks;
         double leadTicks = Math.min(rawLeadTicks, maxLeadFromMotion);
 
         double x = s.getX() + motionX * leadTicks;
@@ -680,7 +677,7 @@ public final class Control {
 
     private static Score readScore() {
         Integer points = null, pointDelta = null, time = null, timeDelta = null;
-        for (String line : ScoreboardUtil.getSidebarLines()) {
+        for (String line : AutoDojo.scoreLines()) {
             Matcher m = POINTS.matcher(line);
             if (m.find()) {
                 points = parse(m.group(1));

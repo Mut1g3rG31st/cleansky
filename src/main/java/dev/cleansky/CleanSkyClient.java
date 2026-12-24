@@ -131,6 +131,28 @@ public final class CleanSkyClient implements ClientModInitializer {
         dev.cleansky.features.camo.Trails.init();
         dev.cleansky.features.camo.Jackpot.init();
         dev.cleansky.features.Timers.init();
+        dev.cleansky.features.Extras.init();
+        dev.cleansky.gui.ListScreen.init0();
+        dev.cleansky.gui.WheelScreen.init0();
+        dev.cleansky.features.Waypoints.init();
+        dev.cleansky.features.chat.ChatAlarms.init();
+        dev.cleansky.features.tracker.DailyList.init();
+        dev.cleansky.features.tracker.TabPanels.init();
+        dev.cleansky.features.prices.SessionTracker.init();
+        dev.cleansky.features.prices.Planner.init();
+        dev.cleansky.features.prices.MoneyLists.init();
+        dev.cleansky.features.fishing.CreatureTracker.init();
+        dev.cleansky.features.collect.Collectibles.init();
+        dev.cleansky.features.collect.CollectionLists.init();
+        dev.cleansky.features.dungeons.M7Dragons.init();
+        dev.cleansky.features.dungeons.Routes.init();
+        dev.cleansky.features.dungeons.RunReview.init();
+        dev.cleansky.features.dojo.SwiftnessGhost.init();
+        dev.cleansky.features.diana.BurrowHelper.init();
+        dev.cleansky.features.mining.Commissions.init();
+        dev.cleansky.features.mining.CrystalHollowsMap.init();
+        dev.cleansky.features.garden.FarmingHud.init();
+        dev.cleansky.features.garden.VisitorHelper.init();
         dev.cleansky.features.dungeons.TeamSummary.init();
         dev.cleansky.features.RunStats.init();
         dev.cleansky.gui.RunStatsScreen.init0();
@@ -235,6 +257,9 @@ public final class CleanSkyClient implements ClientModInitializer {
         dev.cleansky.features.events.AutoGiftOpener.init();
         dev.cleansky.features.dojo.AutomaticSwiftness.init();
         dev.cleansky.features.dojo.SwiftnessTestArena.init();
+        dev.cleansky.features.dojo.DojoTestArena.init();
+        dev.cleansky.features.dungeons.PracticeArena.init();
+        dev.cleansky.features.dungeons.PracticeDevices.init();
         CleanSkyCommand.init();
         LOGGER.info("CleanSky loaded (milestone 16).");
     }
