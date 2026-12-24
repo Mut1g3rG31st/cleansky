@@ -205,7 +205,7 @@ public final class DungeonMap {
             world = mc.level;
             reset();
         }
-        if (!(Config.get().dungeonMapEnabled || dev.cleansky.features.dungeons.WitherDoorHighlight.enabled())
+        if (!(Config.get().dungeonMapEnabled || Config.get().teamSummary || dev.cleansky.features.dungeons.WitherDoorHighlight.enabled())
                 || mc.player == null || world == null || !ScoreboardUtil.inDungeon()) {
             return;
         }
@@ -670,6 +670,54 @@ public final class DungeonMap {
         };
     }
 
+    private static boolean cleared(Room r) {
+        return "WHITE".equals(r.checkmark) || "GREEN".equals(r.checkmark);
+    }
+
+    private static Room roomAt(double u, double v) {
+        return u >= 0 && u < 6 && v >= 0 && v < 6 ? rooms[(int) v * 6 + (int) u] : null;
+    }
+
+    /** Names of the living players (you included) in this room. */
+    private static List<String> inside(Room room) {
+        List<String> out = new ArrayList<>();
+        positions().forEach((name, r) -> {
+            if (r == room) {
+                out.add(name);
+            }
+        });
+        return out;
+    }
+
+    private static Map<String, Room> positions() {
+        Map<String, Room> out = new HashMap<>();
+        var me = Minecraft.getInstance().player;
+        if (me != null && dev.cleansky.features.dungeons.LeapOverlay.party().stream()
+                .noneMatch(p -> p.cls().equals("DEAD") && p.name().equalsIgnoreCase(me.getGameProfile().name()))) {
+            out.put(me.getGameProfile().name(), roomAt((me.getX() + 200) / 32.0, (me.getZ() + 200) / 32.0));
+        }
+        for (Mate m : mates.values()) {
+            if (!Double.isNaN(m.u)) {
+                out.put(m.name, roomAt(m.u, m.v));
+            }
+        }
+        out.values().removeIf(java.util.Objects::isNull);
+        return out;
+    }
+
+    /** Living players in a room that has secrets and no green checkmark yet, for TeamSummary's estimate. */
+    public static List<String> playersWhereSecretsLeft() {
+        List<String> out = new ArrayList<>();
+        if (!DungeonState.inBoss()) {
+            positions().forEach((name, r) -> {
+                if (r.secrets > 0 && !"GREEN".equals(r.checkmark)) {
+                    out.add(name);
+                }
+            });
+        }
+        return out;
+    }
+
     private static void updateRoomsAndDoors(byte[] colors) {
         if (colors[0] != 0) {
             return;
@@ -699,7 +747,11 @@ public final class DungeonMap {
             room.explored |= roomColor != 85;
             room.type = roomType(roomColor, room.type);
             if (!"GREEN".equals(room.checkmark)) {
+                boolean before = cleared(room);
                 room.checkmark = checkmark(roomColor, centerColor, room.checkmark);
+                if (!before && cleared(room) && !"entrance".equals(room.type) && !"fairy".equals(room.type)) {
+                    dev.cleansky.features.dungeons.TeamSummary.roomCleared(inside(room));
+                }
             }
         }
         Iterator<Integer> it = unscannedDoors.iterator();

@@ -10,6 +10,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -27,23 +28,17 @@ import java.util.Set;
  * <p>Taken from the original: target = the wool block that most recently turned lime within 8 blocks
  * horizontally and 4 blocks vertically; the lime/chiseled-stone block under your feet at the start is
  * ignored for 100 ticks (the nearest other live lime block replaces it); a target is dropped when it
- * stops being lime/orange/red wool or 200 ticks after it turned lime; reached = within 0.26 blocks of
- * the block centre and slower than 0.16; sprint only while facing within 38°; recovery sneak for 5 ticks
- * after a missed jump (more than 1.55 blocks off after 34 ticks in the air); sneak-to-pause with the
- * Dojo subtitle.
+ * stops being lime/orange/red wool or 200 ticks after it turned lime; a jump already in the air is finished
+ * before a newer target counts; rotation 80 ms / 720 deg/s; recovery sneak for 5 ticks after a missed jump
+ * (more than 1.55 blocks off after 34 ticks in the air); sneak-to-pause with the Dojo subtitle.
  *
- * <p>Simplified (honestly): the original plans routes over the wool grid with a 2,200-line movement
- * planner (jump tuning per gap length, angled steps, overrun projection, backstep). This version walks
- * straight at the target and decides each tick: sprint-jump when the floor ahead ends or the target is
- * higher, brake by sneaking when close. Lime blocks are found by scanning around you each tick instead
- * of from the block-update packets. Expect it to be less precise than the original, especially on long
- * diagonal gaps.
+ * <p>Different from the original (honestly): its 2,200-line movement planner with hand-tuned distances per gap
+ * length is replaced by {@link SwiftnessPlanner}, which predicts vanilla movement and picks the keys that land on
+ * the middle of the block. No routes over several blocks: a target out of reach of one jump is waited for. Lime
+ * blocks are found by scanning around you each tick instead of from the block-update packets.
  */
 public final class AutomaticSwiftness {
-    private static final double REACHED_DISTANCE = 0.26;
-    private static final double SETTLED_SPEED = 0.16;
-    private static final double SPRINT_YAW_LIMIT = 38.0;
-    private static final double WALK_YAW_LIMIT = 18.0;
+    private static final double READY_YAW_ERROR = 3.0;
     private static final double MAX_TARGET_DISTANCE = 8.0;
     private static final double MAX_TARGET_DY = 4.0;
     private static final int STARTUP_IGNORE_TICKS = 100;
@@ -57,12 +52,17 @@ public final class AutomaticSwiftness {
 
     private static boolean running;
     private static boolean isPaused;
+    private static boolean scannedOnce;
     private static ClientLevel observedLevel;
     private static final Set<BlockPos> limeLastTick = new HashSet<>();
     private static final Map<BlockPos, Integer> limeSince = new HashMap<>();
     private static BlockPos target;
     private static BlockPos startupIgnored;
     private static int startupIgnoreUntil;
+    /** Block the current jump was planned for; kept until landing (original: isCommittedJump). */
+    private static BlockPos jumpTarget;
+    private static BlockPos aimedAt;
+    private static float aimYaw;
     private static int airborneTicks;
     private static int recoverySneak;
     private static boolean waitForGround;
@@ -86,9 +86,12 @@ public final class AutomaticSwiftness {
         }
         running = false;
         isPaused = false;
+        scannedOnce = false;
         limeLastTick.clear();
         limeSince.clear();
         target = null;
+        jumpTarget = null;
+        aimedAt = null;
         startupIgnored = null;
         airborneTicks = 0;
         recoverySneak = 0;
@@ -162,7 +165,7 @@ public final class AutomaticSwiftness {
             }
             return;
         }
-        if (target == null) {
+        if (target == null && p.onGround() && p.getDeltaMovement().horizontalDistance() < 0.01) {
             release(mc);
             return;
         }
@@ -197,7 +200,9 @@ public final class AutomaticSwiftness {
             }
         }
         limeSince.keySet().retainAll(now);
-        boolean firstScan = limeLastTick.isEmpty();
+        // only the very first scan: lime that appears later while no other lime is around is a normal new target
+        boolean firstScan = !scannedOnce;
+        scannedOnce = true;
         limeLastTick.clear();
         limeLastTick.addAll(now);
         if (newest != null && !firstScan) {
@@ -231,58 +236,131 @@ public final class AutomaticSwiftness {
         return !level.getBlockState(pos).getCollisionShape(level, pos, CollisionContext.empty()).isEmpty();
     }
 
-    private static void move(Minecraft mc, ClientLevel level, LocalPlayer p) {
-        Vec3 goal = new Vec3(target.getX() + 0.5, target.getY() + 1.0, target.getZ() + 0.5);
-        double dx = goal.x - p.getX();
-        double dz = goal.z - p.getZ();
-        double dist = Math.hypot(dx, dz);
-        double speed = p.getDeltaMovement().horizontalDistance();
-        if (dist <= REACHED_DISTANCE && Math.abs(p.getY() - goal.y) < 0.6) {
-            stopMotion(mc);
-            feature.setKeyDown(mc.options.keyShift, speed > SETTLED_SPEED);
-            airborneTicks = 0;
-            return;
-        }
-        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
-        feature.rotateTo(yaw, 25.0F, 80, 900.0F, 2.0F, 0.0F);
-        double yawError = Math.abs(Mth.wrapDegrees(yaw - p.getYRot()));
+    private static SwiftnessPlanner.State stateOf(LocalPlayer p) {
+        SwiftnessPlanner.State s = new SwiftnessPlanner.State();
+        s.x = p.getX();
+        s.y = p.getY();
+        s.z = p.getZ();
+        Vec3 v = p.getDeltaMovement();
+        s.vx = v.x;
+        s.vy = v.y;
+        s.vz = v.z;
+        s.ground = p.onGround();
+        s.sprint = p.isSprinting();
+        s.crouch = p.isShiftKeyDown();
+        s.speed = p.getAttributeValue(Attributes.MOVEMENT_SPEED) / (s.sprint ? 1.3 : 1.0);
+        s.yaw(p.getYRot());
+        return s;
+    }
 
-        if (!p.onGround()) {
+    /** One tick: turn toward the target, then press the keys SwiftnessPlanner predicts to land on it. */
+    private static void move(Minecraft mc, ClientLevel level, LocalPlayer p) {
+        SwiftnessPlanner.State s = stateOf(p);
+        Map<BlockPos, Boolean> seen = new HashMap<>();
+        SwiftnessPlanner.Solid world = (x, y, z) -> seen.computeIfAbsent(new BlockPos(x, y, z), pos -> solid(level, pos));
+
+        if (!s.ground) {
+            // finish the jump that is already in the air, even if a newer target appeared
+            BlockPos goal = jumpTarget != null ? jumpTarget : target;
+            if (goal == null) {
+                stopMotion(mc);
+                return;
+            }
             airborneTicks++;
-            if (airborneTicks > JUMP_TIMEOUT_TICKS && dist > JUMP_MISSED_DISTANCE) {
+            if (airborneTicks > JUMP_TIMEOUT_TICKS && horizontalDistance(p, goal) > JUMP_MISSED_DISTANCE) {
                 airborneTicks = 0;
                 recoverySneak = RECOVERY_SNEAK_TICKS;
                 waitForGround = true;
                 stopMotion(mc);
                 return;
             }
-            // keep pushing toward the landing; brake in the air when about to overshoot
-            feature.setKeyDown(mc.options.keyUp, dist > 0.5);
-            feature.setKeyDown(mc.options.keyJump, false);
+            press(mc, SwiftnessPlanner.steer(s, goal.getX() + 0.5, goal.getY() + 1.0, goal.getZ() + 0.5));
             return;
         }
         airborneTicks = 0;
-        feature.setKeyDown(mc.options.keyJump, false);
-        if (yawError > WALK_YAW_LIMIT && dist > 0.6) {
-            stopMotion(mc);
+        jumpTarget = null;
+        BlockPos under = blockUnder(p, world);
+        if (target == null || target.equals(under)) {
+            aimedAt = null;
+            feature.clearAim();
+            hold(mc, s, world, under);
             return;
         }
-        double nx = dx / Math.max(dist, 1.0E-6);
-        double nz = dz / Math.max(dist, 1.0E-6);
-        BlockPos below = BlockPos.containing(p.getX(), p.getY() - 0.5, p.getZ());
-        BlockPos ahead = BlockPos.containing(p.getX() + nx * 0.92, p.getY() - 0.5, p.getZ() + nz * 0.92);
-        boolean floorAhead = solid(level, ahead) || solid(level, ahead.below());
-        boolean higher = goal.y - p.getY() >= 0.5;
-        boolean gap = !floorAhead && dist > 1.18 && !ahead.equals(below);
-        boolean close = dist < 0.9;
-        feature.setKeyDown(mc.options.keyShift, close && speed > SETTLED_SPEED);
-        feature.setKeyDown(mc.options.keyUp, true);
-        feature.setKeyDown(mc.options.keySprint, yawError < SPRINT_YAW_LIMIT && dist > 1.2 && !close);
-        if (gap || (higher && dist < 2.0)) {
-            feature.setKeyDown(mc.options.keySprint, gap && dist > 2.0);
-            feature.setKeyDown(mc.options.keyShift, false);
-            feature.setKeyDown(mc.options.keyJump, true);
+        if (!target.equals(aimedAt)) {
+            // the direction stays fixed for one target, small errors are corrected with the side keys
+            aimedAt = target;
+            aimYaw = (float) Math.toDegrees(Math.atan2(-(target.getX() + 0.5 - p.getX()), target.getZ() + 0.5 - p.getZ()));
         }
+        BlockPos goal = target;
+        boolean vanishing = floorVanishing(level, under);
+        boolean adjacent = under != null && Math.abs(goal.getX() - under.getX()) <= 1 && Math.abs(goal.getZ() - under.getZ()) <= 1;
+        boolean aligned = Math.abs(Mth.wrapDegrees(aimYaw - p.getYRot())) <= READY_YAW_ERROR;
+        SwiftnessPlanner.Plan plan = aligned || adjacent || vanishing
+                ? SwiftnessPlanner.plan(s, world, goal.getX(), goal.getY(), goal.getZ(), vanishing) : null;
+        boolean go = plan != null && (plan.safe() || vanishing);
+        if (go && !aligned) {
+            // next block or red floor: no time to turn, use the keys for the current view (which must stay still)
+            feature.clearAim();
+        } else {
+            feature.rotateTo(aimYaw, 25.0F, 80, 720.0F, 0.15F, 0.0F);
+        }
+        if (!go) {
+            hold(mc, s, world, under);
+            return;
+        }
+        if (plan.first().jump()) {
+            jumpTarget = goal;
+        }
+        press(mc, plan.first());
+    }
+
+    private static double horizontalDistance(LocalPlayer p, BlockPos pos) {
+        return Math.hypot(pos.getX() + 0.5 - p.getX(), pos.getZ() + 0.5 - p.getZ());
+    }
+
+    /** The solid block carrying the player whose middle is closest (also when standing on its edge). */
+    private static BlockPos blockUnder(LocalPlayer p, SwiftnessPlanner.Solid world) {
+        int y = Mth.floor(p.getY() - 0.5);
+        BlockPos best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (int x = Mth.floor(p.getX() - SwiftnessPlanner.HALF_WIDTH); x <= Mth.floor(p.getX() + SwiftnessPlanner.HALF_WIDTH); x++) {
+            for (int z = Mth.floor(p.getZ() - SwiftnessPlanner.HALF_WIDTH); z <= Mth.floor(p.getZ() + SwiftnessPlanner.HALF_WIDTH); z++) {
+                BlockPos pos = new BlockPos(x, y, z);
+                double d = horizontalDistance(p, pos);
+                if (world.at(x, y, z) && d < bestDistance) {
+                    best = pos;
+                    bestDistance = d;
+                }
+            }
+        }
+        return best;
+    }
+
+    private static boolean floorVanishing(ClientLevel level, BlockPos under) {
+        return under != null && level.getBlockState(under).getBlock() == Blocks.WOOL.red();
+    }
+
+    /** Brake and stay on the middle of the block; sneak if the slide would otherwise go over the edge. */
+    private static void hold(Minecraft mc, SwiftnessPlanner.State s, SwiftnessPlanner.Solid world, BlockPos under) {
+        if (under == null) {
+            press(mc, SwiftnessPlanner.Keys.NONE.withSneak());
+            return;
+        }
+        SwiftnessPlanner.Keys keys = SwiftnessPlanner.steer(s, under.getX() + 0.5, under.getY() + 1.0, under.getZ() + 0.5);
+        SwiftnessPlanner.State next = s.copy();
+        next.step(keys, world);
+        next.step(keys, world);
+        press(mc, next.ground ? keys : keys.withSneak());
+    }
+
+    private static void press(Minecraft mc, SwiftnessPlanner.Keys k) {
+        feature.setKeyDown(mc.options.keyUp, k.forward() > 0);
+        feature.setKeyDown(mc.options.keyDown, k.forward() < 0);
+        feature.setKeyDown(mc.options.keyLeft, k.left() > 0);
+        feature.setKeyDown(mc.options.keyRight, k.left() < 0);
+        feature.setKeyDown(mc.options.keySprint, k.sprint());
+        feature.setKeyDown(mc.options.keyJump, k.jump());
+        feature.setKeyDown(mc.options.keyShift, k.sneak());
     }
 
     private static void stopMotion(Minecraft mc) {

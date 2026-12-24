@@ -137,6 +137,10 @@ public final class DungeonScore {
         return secretsFound;
     }
 
+    public static int crypts() {
+        return crypts;
+    }
+
     public static int deaths() {
         return deaths;
     }

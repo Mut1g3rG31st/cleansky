@@ -131,6 +131,7 @@ public final class CleanSkyClient implements ClientModInitializer {
         dev.cleansky.features.camo.Trails.init();
         dev.cleansky.features.camo.Jackpot.init();
         dev.cleansky.features.Timers.init();
+        dev.cleansky.features.dungeons.TeamSummary.init();
         dev.cleansky.features.RunStats.init();
         dev.cleansky.gui.RunStatsScreen.init0();
         dev.cleansky.features.Profiles.init();
@@ -233,6 +234,7 @@ public final class CleanSkyClient implements ClientModInitializer {
         dev.cleansky.features.events.BeachBaller.init();
         dev.cleansky.features.events.AutoGiftOpener.init();
         dev.cleansky.features.dojo.AutomaticSwiftness.init();
+        dev.cleansky.features.dojo.SwiftnessTestArena.init();
         CleanSkyCommand.init();
         LOGGER.info("CleanSky loaded (milestone 16).");
     }

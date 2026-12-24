@@ -1167,7 +1167,7 @@ public final class Settings {
                 () -> cfg.fullyAutomaticForce, v -> cfg.fullyAutomaticForce = v));
         register("Dojo", new Toggle("Fully Automatic Swiftness",
                 "Automatically routes to the latest Swiftness lime wool target, including 1-3 block gap jumps. "
-                        + "Simpler movement than the original - less precise. Sneak to pause/resume.", true,
+                        + "Predicts every jump before taking it. Sneak to pause/resume.", true,
                 () -> cfg.fullyAutomaticSwiftness, v -> cfg.fullyAutomaticSwiftness = v));
 
         // Skins & Camo and useful extras: user requests (23.12.2026), not in the original. All only on your screen.
@@ -1245,6 +1245,9 @@ public final class Settings {
                 () -> cfg.timerEvents, v -> cfg.timerEvents = v));
         register("Timers", new Toggle("Timer alerts", "Alert when a forge slot is ready or cookie / God Potion run out in 10 minutes.", false,
                 () -> cfg.timerAlerts, v -> cfg.timerAlerts = v));
+        register("Dungeons", new Toggle("Team summary", "After a run: rooms, secrets (estimated), crypts, deaths, terminals, levers and devices of every player in chat. "
+                + "Only you see it, /cs team shows it again. Not in the original.", false,
+                () -> cfg.teamSummary, v -> cfg.teamSummary = v));
         register("Dungeons", new Toggle("Run statistics", "Remembers time, splits, score, secrets, deaths and chest profit of every dungeon and Kuudra run. Not in the original.", false,
                 () -> cfg.runStats, v -> cfg.runStats = v));
         register("Dungeons", new Toggle("Run statistics HUD", "This session, shown in dungeons and the Dungeon Hub.", false,

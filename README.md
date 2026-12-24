@@ -544,11 +544,21 @@ Alles in diesem Abschnitt ist **nicht im Original** und auf Wunsch des Nutzers e
   es keine lime/orange/rote Wolle mehr ist oder nach 200 Ticks, „erreicht“ = 0,26 Blöcke von der Mitte und
   langsamer als 0,16, Sprinten nur bis 38° Abweichung, nach einem verpassten Sprung (34 Ticks in der Luft,
   über 1,55 Blöcke daneben) 5 Ticks Schleichen zur Erholung, Schleichtaste antippen = Pause.
-  *Deutlich vereinfacht:* Das Original plant Routen mit einem 2.200-Zeilen-Bewegungsplaner (Sprungtuning je
-  Lückenlänge, schräge Schritte, Überlauf-Vorhersage, Rückschritt). CleanSky läuft geradeaus zum Ziel und
-  entscheidet jeden Tick: Sprint-Sprung, wenn der Boden vorne endet oder das Ziel höher liegt, Bremsen per
-  Schleichen kurz vor dem Ziel. Lime-Blöcke werden jeden Tick in der Umgebung gesucht statt aus den
-  Block-Update-Paketen gelesen. Weniger präzise als das Original, besonders bei langen schrägen Lücken.
+  *Anders als das Original:* Statt des 2.200-Zeilen-Planers mit festen Abständen je Lückenlänge rechnet `SwiftnessPlanner`
+  die Vanilla-Bewegung Tick für Tick voraus: am Boden werden Rückschritt, Anlauf und Absprung durchprobiert und der schnellste
+  sichere Sprung genommen, in der Luft wird auf die Blockmitte gelenkt und gebremst. Keine Routen über mehrere Blöcke: ein Ziel
+  außerhalb eines Sprungs wird abgewartet. Lime-Blöcke werden jeden Tick gesucht statt aus Block-Update-Paketen gelesen.
+
+### Swiftness-Testarena (nicht im Original)
+
+- `/cs swiftness [maxGap 0-3] [sekunden 1-9] [heights]` (`features/dojo/SwiftnessTestArena`), `/cs swiftness stop` baut alles wieder ab.
+  **Nur in der eigenen Singleplayer-Welt** (integrierter Server); auf fremden Servern verweigert der Befehl. Standard: Lücken bis 3, 4 Sekunden.
+- Baut hoch in freier Luft eine Startplattform und setzt immer den nächsten Lime-Block in Sprungweite; die Wolle wird orange, rot und
+  verschwindet. Nach einem Sturz geht es zurück auf die Plattform. HUD und Macro laufen wie in der echten Challenge.
+- Chat: jeder Sturz und jedes verpasste Ziel mit Lücke; am Ende Zusammenfassung mit Quote und Durchschnittszeit je Lücke.
+- *Nur nachempfunden:* Blockfolge, Zeiten und Punkte von Hypixel sind nicht bekannt. Ping und Server-Korrekturen fehlen.
+- Behoben: `DojoPauseInput` liest jetzt die echte Schleichtaste (wie Original), vorher pausierte das eigene Brems-Schleichen des Macros ihn selbst.
+  Swiftness erkennt neue Lime-Blöcke jetzt auch, wenn gerade kein anderer Lime-Block in der Nähe ist.
 
 ## Milestone 25: Carnival, Jax & Beach Baller
 
@@ -1058,6 +1068,8 @@ Alles unter „Skins & Camo“ ist nur auf dem eigenen Bildschirm zu sehen, es w
 - **Timer HUD** (`features/Timers`): Cookie, God Potion (Text unter der Tab-Liste), Forge (Tab-Widget, wird gemerkt), Events aus dem SkyBlock-Kalender.
 - **Run statistics** (`features/RunStats`, `/cs runs`): jeder Dungeon-/Kuudra-Run in `config/cleansky-runs.json`; Secrets/Tode sind Team-Werte,
   Truhen zählen zum letzten Run.
+- **Team summary** (`features/dungeons/TeamSummary`, `/cs team`): nach dem Run pro Spieler Räume, Secrets, Crypts, Tode, Terminals, Hebel, Devices.
+  Secrets sind geschätzt (Hypixel nennt nur die Teamzahl; aufgeteilt auf Spieler in Räumen mit offenen Secrets), Crypts nach dem nächsten Spieler.
 - **Profiles** (`features/Profiles`, `/cs profile`): Default, Dungeon, Slayer, Farming mit eigenen Schaltern, Zahlen und HUD-Plätzen, optional automatisch.
   Gilt auch für Automatiken, die im jeweiligen Profil an sind.
 - Neue Mixins, rein optisch bzw. nur lesend: `HumanoidModelEmoteMixin`, `PlayerTabOverlayAccessor`; `LivingEntityRendererModelMixin` zeichnet jetzt auch
