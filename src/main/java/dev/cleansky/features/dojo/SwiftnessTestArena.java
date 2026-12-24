@@ -134,10 +134,12 @@ public final class SwiftnessTestArena {
 
     /** Server thread: ends whichever test or practice arena is running. False if there was none. */
     public static boolean endAll() {
-        boolean any = run != null || DojoTestArena.isRunning() || dev.cleansky.features.dungeons.PracticeArena.isRunning();
+        boolean any = run != null || DojoTestArena.isRunning() || dev.cleansky.features.dungeons.PracticeArena.isRunning()
+                || dev.cleansky.features.dungeons.PracticeDevices.isRunning();
         end();
         DojoTestArena.end(null);
         dev.cleansky.features.dungeons.PracticeArena.end();
+        dev.cleansky.features.dungeons.PracticeDevices.end();
         return any;
     }
 
@@ -178,7 +180,10 @@ public final class SwiftnessTestArena {
         run = r;
         player.setGameMode(GameType.ADVENTURE);
         toStart(r, player);
-        Minecraft.getInstance().execute(() -> AutoDojo.startSimulation(AutoDojo.Challenge.SWIFTNESS));
+        Minecraft.getInstance().execute(() -> {
+            AutoDojo.startSimulation(AutoDojo.Challenge.SWIFTNESS);
+            SwiftnessGhost.start(center, maxGap + "," + lifeTicks + "," + heights);
+        });
         say("\u00a7aSwiftness test started\u00a77: gaps up to \u00a7f" + maxGap + "\u00a77, wool lasts \u00a7f" + lifeTicks / 20
                 + "s\u00a77. End it with \u00a7a/cs swiftness stop\u00a77.");
     }
@@ -252,7 +257,10 @@ public final class SwiftnessTestArena {
                 r.target = null;
                 r.delay = 0;
                 int points = ++r.points;
-                Minecraft.getInstance().execute(() -> AutoDojo.setSimulatedLines(List.of("Points: " + points)));
+                Minecraft.getInstance().execute(() -> {
+                    AutoDojo.setSimulatedLines(List.of("Points: " + points));
+                    SwiftnessGhost.point();
+                });
             }
         }
         if (r.target == null && r.delay-- <= 0 && player.onGround()) {
@@ -431,7 +439,10 @@ public final class SwiftnessTestArena {
         if (player != null) {
             putBack(player, r.level, r.oldMode, r.oldPos, r.oldYaw, r.oldPitch);
         }
-        Minecraft.getInstance().execute(AutoDojo::stopSimulation);
+        Minecraft.getInstance().execute(() -> {
+            AutoDojo.stopSimulation();
+            SwiftnessGhost.stop();
+        });
         say("\u00a7aSwiftness test ended\u00a77: \u00a7f" + r.points + "\u00a77 blocks reached");
         for (int gap = 0; gap < r.stats.length; gap++) {
             Stats s = r.stats[gap];

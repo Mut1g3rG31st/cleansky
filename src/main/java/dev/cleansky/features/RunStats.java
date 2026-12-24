@@ -36,6 +36,8 @@ public final class RunStats {
         public int deaths;
         public double profit;
         public Map<String, Long> splits = new LinkedHashMap<>();
+        /** "Catacombs", "Mage" ... -> XP */
+        public Map<String, Double> xp = new LinkedHashMap<>();
     }
 
     private static List<Run> runs;
@@ -109,6 +111,8 @@ public final class RunStats {
             runs().removeFirst();
         }
         Config.saveRuns(runs());
+        dev.cleansky.features.dungeons.RunReview.onRun(r);
+        dev.cleansky.features.tracker.Achievements.onRun(r);
     }
 
     /** "Open Reward Chest" was clicked; every menu counts once. */

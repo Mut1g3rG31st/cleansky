@@ -225,7 +225,7 @@ public final class ItemPrices {
     }
 
     /** Buying one right now: bazaar instant buy or lowest BIN; null if nobody sells it. */
-    private static Cost buy(String id) {
+    static Cost buy(String id) {
         if (id.equals("COIN")) {
             return new Cost(1, false, true);
         }
@@ -527,6 +527,48 @@ public final class ItemPrices {
         String id = data == null ? "" : priceId(attributes(data), ItemInfo.name(stack));
         Cost c = id.isEmpty() ? null : buyPet(id, ItemInfo.name(stack));
         return c == null ? 0 : c.value * stack.getCount();
+    }
+
+    /** Loads bazaar prices for a price that is on screen now (at most once a minute). */
+    public static void refreshPrices() {
+        refresh();
+    }
+
+    /** Coins for selling one: bazaar instant sell or NPC, whichever is higher; 0 = unknown. */
+    public static double sellPrice(String id) {
+        load();
+        double[] bz = LivePrices.bazaar(id);
+        return Math.max(bz == null ? 0 : bz[0], NPC.getOrDefault(id, 0.0));
+    }
+
+    /** The bazaar still lists the old hay bale ID, but trades only the new one. */
+    static String tradedId(String name) {
+        String id = names().get(name.toLowerCase(Locale.ROOT));
+        return "ENCHANTED_HAY_BLOCK".equals(id) ? "ENCHANTED_HAY_BALE" : id;
+    }
+
+    /** {@link #sellPrice} by item name; without a bazaar or NPC price the lowest BIN, if already loaded. */
+    public static double sellPriceByName(String name) {
+        String id = tradedId(name);
+        if (id == null) {
+            return 0;
+        }
+        double v = sellPrice(id);
+        Double bin = v > 0 ? null : LivePrices.lowestBin(id);
+        return bin == null ? v : bin;
+    }
+
+    /** Coins for buying one by item name; 0 = unknown. */
+    public static double buyPrice(String name) {
+        String id = tradedId(name);
+        Cost c = id == null ? null : buy(id);
+        return c == null ? 0 : c.value;
+    }
+
+    /** A number stored on the item, e.g. farmed_cultivating; 0 = not there. */
+    public static long counter(ItemStack stack, String key) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        return data == null ? 0 : attributes(data).getLongOr(key, 0);
     }
 
     /** SkyBlock item ID of a stack (raw, e.g. PET), or "". */

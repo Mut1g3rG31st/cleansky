@@ -351,6 +351,25 @@ public final class DojoTestArena {
         }
     }
 
+    /** For the Blaze practice: null, or why it doesn't work. */
+    public static String giveBow(ServerPlayer player) {
+        List<ItemStack> items = testItems(player.level(), AutoDojo.Challenge.MASTERY);
+        String problem = hotbarProblem(player, AutoDojo.Challenge.MASTERY, items);
+        if (problem == null) {
+            int slot = giveItems(player, items);
+            Minecraft.getInstance().execute(() -> select(slot));
+        }
+        return problem;
+    }
+
+    public static void takeBow(ServerPlayer player, ServerLevel world) {
+        AABB box = player.getBoundingBox().inflate(64);
+        world.getEntitiesOfClass(ItemEntity.class, box, e -> isTestItem(e.getItem())).forEach(Entity::discard);
+        world.getEntitiesOfClass(AbstractArrow.class, box, a -> a.getOwner() == player).forEach(Entity::discard);
+        player.stopUsingItem();
+        removeTestItems(player);
+    }
+
     private static void build(Run r) {
         boolean walled = r.test == AutoDojo.Challenge.DISCIPLINE || r.test == AutoDojo.Challenge.CONTROL;
         int radius = walled ? WALLED_RADIUS : r.test == AutoDojo.Challenge.FORCE ? FORCE_RADIUS : 2;

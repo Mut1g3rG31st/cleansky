@@ -48,6 +48,11 @@ public final class DropTracker {
 
     public static void init() {
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            if (!overlay && Config.get().achievements) {
+                Drop d = parse(message.getString().replaceAll("\u00a7.", "").trim());
+                dev.cleansky.features.tracker.Achievements.add("drops", d == null ? 0 : 1);
+                dev.cleansky.features.tracker.Achievements.add("insane", d != null && (d.tier == 3 || d.tier == 4) ? 1 : 0);
+            }
             if (!overlay && Config.get().dropTracker) {
                 onMessage(message.getString().replaceAll("\u00a7.", "").trim(), message);
             }

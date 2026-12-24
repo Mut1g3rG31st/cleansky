@@ -35,6 +35,11 @@ public final class CleanSkyCommand {
         });
     }
 
+    private static LiteralArgumentBuilder<FabricClientCommandSource> hollows(String action) {
+        return ClientCommands.literal(action).then(ClientCommands.argument("place", StringArgumentType.greedyString()).executes(ctx -> run(() ->
+                dev.cleansky.features.mining.CrystalHollowsMap.command(action, StringArgumentType.getString(ctx, "place")))));
+    }
+
     private static LiteralArgumentBuilder<FabricClientCommandSource> root(String name) {
         return ClientCommands.literal(name)
                 .executes(ctx -> run(CleanSkyCommand::help))
@@ -53,6 +58,43 @@ public final class CleanSkyCommand {
                         .executes(ctx -> run(() -> dev.cleansky.features.pv.ProfileViewer.open(null)))
                         .then(playerArg().executes(ctx -> run(() -> dev.cleansky.features.pv.ProfileViewer.open(
                                 StringArgumentType.getString(ctx, "player"))))))
+                .then(ClientCommands.literal("wp").executes(ctx -> run(() -> dev.cleansky.features.Waypoints.command("list", "")))
+                        .then(ClientCommands.literal("add").then(ClientCommands.argument("name", StringArgumentType.greedyString()).executes(ctx -> run(() -> dev.cleansky.features.Waypoints.command("add", StringArgumentType.getString(ctx, "name"))))))
+                        .then(ClientCommands.literal("remove").then(ClientCommands.argument("name", StringArgumentType.greedyString()).executes(ctx -> run(() -> dev.cleansky.features.Waypoints.command("remove", StringArgumentType.getString(ctx, "name"))))))
+                        .then(ClientCommands.literal("list").executes(ctx -> run(() -> dev.cleansky.features.Waypoints.command("list", ""))))
+                        .then(ClientCommands.literal("clear").executes(ctx -> run(() -> dev.cleansky.features.Waypoints.command("clear", "")))))
+                .then(ClientCommands.literal("alarm").executes(ctx -> run(() -> dev.cleansky.features.chat.ChatAlarms.list()))
+                        .then(ClientCommands.literal("add").then(ClientCommands.argument("text", StringArgumentType.greedyString()).executes(ctx -> run(() -> dev.cleansky.features.chat.ChatAlarms.add(StringArgumentType.getString(ctx, "text"))))))
+                        .then(ClientCommands.literal("list").executes(ctx -> run(() -> dev.cleansky.features.chat.ChatAlarms.list())))
+                        .then(ClientCommands.literal("remove").then(ClientCommands.argument("number", IntegerArgumentType.integer(1, 999)).executes(ctx -> run(() -> dev.cleansky.features.chat.ChatAlarms.remove(IntegerArgumentType.getInteger(ctx, "number")))))))
+                .then(ClientCommands.literal("route")
+                        .then(ClientCommands.literal("add").executes(ctx -> run(() -> dev.cleansky.features.dungeons.Routes.add("")))
+                                .then(ClientCommands.argument("text", StringArgumentType.greedyString()).executes(ctx -> run(() -> dev.cleansky.features.dungeons.Routes.add(StringArgumentType.getString(ctx, "text"))))))
+                        .then(ClientCommands.literal("undo").executes(ctx -> run(() -> dev.cleansky.features.dungeons.Routes.edit(false))))
+                        .then(ClientCommands.literal("clear").executes(ctx -> run(() -> dev.cleansky.features.dungeons.Routes.edit(true)))))
+                .then(ClientCommands.literal("souls").executes(ctx -> run(() -> dev.cleansky.features.collect.Collectibles.command("")))
+                        .then(ClientCommands.literal("island").executes(ctx -> run(() -> dev.cleansky.features.collect.Collectibles.command("island"))))
+                        .then(ClientCommands.literal("reset").executes(ctx -> run(() -> dev.cleansky.features.collect.Collectibles.command("reset")))))
+                .then(ClientCommands.literal("cata").executes(ctx -> run(() -> dev.cleansky.features.dungeons.RunReview.cata(0)))
+                        .then(ClientCommands.argument("level", IntegerArgumentType.integer(1, 200)).executes(ctx -> run(() -> dev.cleansky.features.dungeons.RunReview.cata(IntegerArgumentType.getInteger(ctx, "level"))))))
+                .then(ClientCommands.literal("plan").executes(ctx -> run(() -> dev.cleansky.features.prices.Planner.open()))
+                        .then(ClientCommands.argument("item", StringArgumentType.greedyString()).executes(ctx -> run(() -> dev.cleansky.features.prices.Planner.command(StringArgumentType.getString(ctx, "item"))))))
+                .then(ClientCommands.literal("session").then(ClientCommands.literal("reset").executes(ctx -> run(() -> dev.cleansky.features.prices.SessionTracker.reset()))))
+                .then(ClientCommands.literal("creatures").then(ClientCommands.literal("reset").executes(ctx -> run(() -> dev.cleansky.features.fishing.CreatureTracker.reset()))))
+                .then(ClientCommands.literal("daily").executes(ctx -> run(dev.cleansky.features.tracker.DailyList::open)))
+                .then(ClientCommands.literal("achievements").executes(ctx -> run(dev.cleansky.features.tracker.Achievements::open)))
+                .then(ClientCommands.literal("forge").executes(ctx -> run(dev.cleansky.features.prices.MoneyLists::openForge)))
+                .then(ClientCommands.literal("minions").executes(ctx -> run(dev.cleansky.features.prices.MoneyLists::openMinions)))
+                .then(ClientCommands.literal("accessories").executes(ctx -> run(dev.cleansky.features.prices.MoneyLists::openAccessories)))
+                .then(ClientCommands.literal("bestiary").executes(ctx -> run(dev.cleansky.features.collect.CollectionLists::openBestiary)))
+                .then(ClientCommands.literal("trophy").executes(ctx -> run(dev.cleansky.features.collect.CollectionLists::openTrophy)))
+                .then(ClientCommands.literal("rabbits").executes(ctx -> run(dev.cleansky.features.collect.CollectionLists::openRabbits)))
+                .then(ClientCommands.literal("diana")
+                        .then(ClientCommands.literal("reset").executes(ctx -> run(dev.cleansky.features.diana.BurrowHelper::reset)))
+                        .then(ClientCommands.literal("warps").executes(ctx -> run(dev.cleansky.features.diana.BurrowHelper::resetWarps))))
+                .then(ClientCommands.literal("ch")
+                        .then(ClientCommands.literal("clear").executes(ctx -> run(() -> dev.cleansky.features.mining.CrystalHollowsMap.command("clear", ""))))
+                        .then(hollows("add")).then(hollows("remove")))
                 .then(ClientCommands.literal("spin").executes(ctx -> run(dev.cleansky.features.ModelSpin::toggle)))
                 .then(ClientCommands.literal("emote").then(ClientCommands.argument("name", StringArgumentType.word())
                         .executes(ctx -> run(() -> dev.cleansky.features.camo.Emotes.command(StringArgumentType.getString(ctx, "name"))))))
@@ -109,6 +151,9 @@ public final class CleanSkyCommand {
                 .then(ClientCommands.literal("practice")
                         .then(ClientCommands.literal("simonsays").executes(ctx -> run(dev.cleansky.features.dungeons.PracticeArena::startSimonSays)))
                         .then(ClientCommands.literal("icefill").executes(ctx -> run(dev.cleansky.features.dungeons.PracticeArena::startIceFill)))
+                        .then(ClientCommands.literal("lights").executes(ctx -> run(() -> dev.cleansky.features.dungeons.PracticeDevices.start(dev.cleansky.features.dungeons.PracticeDevices.Kind.LIGHTS))))
+                        .then(ClientCommands.literal("arrows").executes(ctx -> run(() -> dev.cleansky.features.dungeons.PracticeDevices.start(dev.cleansky.features.dungeons.PracticeDevices.Kind.ARROWS))))
+                        .then(ClientCommands.literal("blaze").executes(ctx -> run(() -> dev.cleansky.features.dungeons.PracticeDevices.start(dev.cleansky.features.dungeons.PracticeDevices.Kind.BLAZE))))
                         .then(ClientCommands.literal("stop").executes(ctx -> run(dev.cleansky.features.dojo.DojoTestArena::stop))))
                 .then(ClientCommands.literal("swiftness")
                         .executes(ctx -> run(() -> dev.cleansky.features.dojo.SwiftnessTestArena.start(3, 4, false)))
@@ -387,7 +432,7 @@ public final class CleanSkyCommand {
     }
 
     private static void help() {
-        Chat.info("\u00a77Commands: \u00a7a/cs gui\u00a77, \u00a7a/cs huds\u00a77, \u00a7a/cs ping\u00a77, \u00a7a/cs drops reset\u00a77, \u00a7a/cs find <item>\u00a77, \u00a7a/cs storage\u00a77, \u00a7a/cs flips\u00a77, \u00a7a/cs walk <x y z|npc name|stop>\u00a77, \u00a7a/cs skin\u00a77, \u00a7a/cs spin\u00a77, \u00a7a/cs pv [player]\u00a77 (also /pv), \u00a7a/cs npc <name|clear>\u00a77, \u00a7a/cs rescue <barb|mage> <tier|off>\u00a77, \u00a7a/cs lock <1-9>\u00a77, \u00a7a/cs alias [add <alias> <command> | remove <alias> | list]\u00a77, \u00a7a/cs autosell\u00a77, \u00a7a/cs terminalsim\u00a77, \u00a7a/cs swiftness [maxGap] [seconds] [heights] | stop\u00a77, \u00a7a/cs dojo <force|mastery|discipline|control|swiftness|stop>\u00a77, \u00a7a/cs practice <simonsays|icefill|stop>\u00a77 (singleplayer only), \u00a7a/cs fullbright\u00a77, \u00a7a/cs pets\u00a77, "
+        Chat.info("\u00a77Commands: \u00a7a/cs gui\u00a77, \u00a7a/cs huds\u00a77, \u00a7a/cs ping\u00a77, \u00a7a/cs drops reset\u00a77, \u00a7a/cs find <item>\u00a77, \u00a7a/cs storage\u00a77, \u00a7a/cs flips\u00a77, \u00a7a/cs walk <x y z|npc name|stop>\u00a77, \u00a7a/cs skin\u00a77, \u00a7a/cs spin\u00a77, \u00a7a/cs pv [player]\u00a77 (also /pv), \u00a7a/cs npc <name|clear>\u00a77, \u00a7a/cs rescue <barb|mage> <tier|off>\u00a77, \u00a7a/cs lock <1-9>\u00a77, \u00a7a/cs alias [add <alias> <command> | remove <alias> | list]\u00a77, \u00a7a/cs autosell\u00a77, \u00a7a/cs terminalsim\u00a77, \u00a7a/cs swiftness [maxGap] [seconds] [heights] | stop\u00a77, \u00a7a/cs dojo <force|mastery|discipline|control|swiftness|stop>\u00a77, \u00a7a/cs practice <simonsays|icefill|lights|arrows|blaze|stop>\u00a77 (singleplayer only), \u00a7a/cs fullbright\u00a77, \u00a7a/cs pets\u00a77, "
                 + "\u00a7a/cs wardrobe\u00a77, \u00a7a/cs delay <ticks>\u00a77, \u00a7a/cs bz ...\u00a77, "
                 + "\u00a7a/cs jerryopener\u00a77, \u00a7a/cs rotate <yaw> <pitch> [step] [deadzone]\u00a77, \u00a7a/cs pack vanilla|hypixel\u00a77, "
                 + "\u00a7a/cs highlight [x y z | list | clear | pos1 | pos2 | area | color <#hex> | label <text>]\u00a77, "
@@ -395,6 +440,10 @@ public final class CleanSkyCommand {
                 + "\u00a7a/cs show boss <player>\u00a77, \u00a7a/cs show off\u00a77, \u00a7a/cs slayer session [reset]\u00a77, "
                 + "\u00a7a/cs carry [add <player> <n> | remove <player> | list | clear]\u00a77, "
                 + "\u00a7a/cs model [<player> <height> <width> <length> | <player> reset | list]");
+        Chat.info("\u00a77Lists: \u00a7a/cs daily\u00a77, \u00a7a/cs plan [amount] <item>\u00a77, \u00a7a/cs forge\u00a77, \u00a7a/cs flips\u00a77, \u00a7a/cs minions\u00a77, "
+                + "\u00a7a/cs accessories\u00a77, \u00a7a/cs bestiary\u00a77, \u00a7a/cs trophy\u00a77, \u00a7a/cs rabbits\u00a77, \u00a7a/cs achievements\u00a77, \u00a7a/cs runs\u00a77, \u00a7a/cs cata [level]");
+        Chat.info("\u00a77Places and alarms: \u00a7a/cs wp add|remove|list|clear\u00a77, \u00a7a/cs route add|undo|clear\u00a77, \u00a7a/cs souls island|reset\u00a77, "
+                + "\u00a7a/cs ch add|remove|clear\u00a77, \u00a7a/cs alarm add <text> | <banner>\u00a77, \u00a7a/cs alarm list|remove");
         Chat.info("\u00a77Wardrobe keys: Options > Controls > CleanSky");
     }
 

@@ -593,6 +593,53 @@ Gemessen im Singleplayer bei rund 119 FPS, je 48 s. Die Arena ist nachempfunden,
   wurde eine Automatik genau beim Loslassen einer Taste abgeschaltet, blieb die Taste gedrückt.
 - Ice Fill nimmt zufällige Böden aus den Solver-Daten, immer in derselben Ausrichtung. Ein Fehler setzt den aktuellen Boden zurück.
 
+### Menü auf einer Seite, Diana, Mining und Garden (24.12.2026, nicht im Original)
+
+- **Menü** (`gui/CleanSkyScreen`): alles auf einer Seite zum Durchscrollen statt Kacheln und Untermenüs. Links alle Kategorien nach Gruppen als
+  Sprungmarken, bei genug Platz zwei Spalten, Leiste ziehbar, öffnet an der letzten Stelle. Suche wie bisher.
+- **Diana** (`features/diana/`): Burrows aus den Partikeln (Start, Mob, Schatz), Ziel aus der Partikelspur des Spatens, nächster Warp (Taste „Diana: warp to the
+  burrow“, unbelegt), Statistik (`/cs diana reset`), Alarm bei seltenen Mobs, auch aus Koordinaten im Party-Chat. „Share rare creatures“ (UAYOR, aus) schreibt
+  selbst in den Party-Chat. *Vereinfacht:* die Pfeile nach dem Graben werden nicht gelesen.
+- **Mining** (`features/mining/`): Commissions als HUD mit Wegpunkten und Alarm; Crystal-Hollows-Karte mit Orten aus Sidebar, NPC-Texten und Chat-Koordinaten
+  (`/cs ch add|remove <Ort>`, `/cs ch clear`). Ein Ort steht dort, wo du ihn betreten hast. Beim Lobbywechsel wird sie geleert.
+- **Garden** (`features/garden/`): Farming-HUD (Ernte/h braucht Cultivating auf dem Werkzeug, Coins/h, Blöcke/s, Milestone, Yaw/Pitch); Besucher-Angebote mit
+  Kosten, Wert der Belohnung und Coins pro Copper; Einkaufsliste (zählt das Inventar, keine Sacks). Nimmt nichts an und kauft nichts.
+- **Run splits: pace**: Vorsprung oder Rückstand auf deine besten Abschnitte.
+- `mixin/ClientPacketListenerMixin` liest dafür zusätzlich Partikel-Pakete (Art, Ort, Werte), nur lesend.
+- Texte, Partikelwerte, Warps und Koordinaten sind Fakten aus SkyHanni und Skyblocker (beide LGPL, kein Code übernommen). Im Singleplayer mit nachgestellten
+  Paketen und Texten getestet, auf Hypixel nicht.
+
+## Tracker, Waypoints, Geldlisten und mehr (24.12.2026, nicht im Original)
+
+Alles eigene Wünsche des Nutzers. Nichts davon spielt für dich: anzeigen, merken, melden. Kein neuer Netzwerkcode (die Preise kommen aus den
+schon erlaubten zwei Listen), kein neues Mixin (`ClientPacketListenerMixin` reicht dieselben Partikel jetzt auch an die M7-Drachen weiter).
+Gespeichert wird in `config/cleansky-extras.json` (`features/Extras`).
+
+| Feature | Bedienung | Grenzen |
+|---|---|---|
+| M7-Drachen (`M7Dragons`) | Schalter in Dungeons, Reihenfolge einstellbar | Positionen und Partikel aus Odin; auf Hypixel ungetestet |
+| Eigene Routen pro Raum (`Routes`) | Taste oder `/cs route add <Text>`, `undo`, `clear` | Punkte verschwinden beim Erreichen, bis du den Raum neu betrittst |
+| Run-Rückblick, Catacombs-Rechner (`RunReview`) | nach dem Run im Chat, `/cs cata [Level]` | braucht „Run statistics“; Schnitt der letzten 20 Runs |
+| Coins pro Stunde (`SessionTracker`) | HUD, `/cs session reset` | was bei offenem Menü passiert, zählt nicht; Säcke nur mit Sack-Meldungen im Chat |
+| Gebote im Bazaar (`MoneyLists`) | grün = vorne, rot = überboten | Preise bis zu 1 min alt |
+| Forge, Minions, Accessories (`MoneyLists`) | `/cs forge`, `/cs minions`, `/cs accessories` | Forge-Rezepte unter 6 min stehen hinten (Coins/h wäre dort Fantasie); Minions werden zwischen zwei Besuchen gemessen; Accessories nur, was Storage Search kennt |
+| Craft-Plan (`Planner`) | `/cs plan [Anzahl] <Item>`, HUD | erstes Rezept zählt, Bestand nur aus geöffneten Menüs |
+| Craft-Flips | gab es schon: `/cs flips` | |
+| Hoppity, Fairy Souls, Relics (`Collectibles`) | Kategorie Waypoints, `/cs souls island`, `reset` | das Spiel verrät nicht, was du schon hattest |
+| Bestiary, Trophy Fish, Rabbits (`CollectionLists`) | `/cs bestiary`, `/cs trophy`, `/cs rabbits` | nur geöffnete Seiten sind bekannt |
+| Quick Wheel (`WheelScreen`) | Taste halten (Standard: nicht belegt), 8 eigene Befehle | |
+| Tagesliste (`DailyList`) | `/cs daily`, HUD, Einträge und Reset-Stunde einstellbar | nur Experiments, Commissions und Fetchur haken sich selbst ab |
+| Eigene Waypoints (`Waypoints`) | `/cs wp add`, `remove`, `list`, `clear`, Koordinaten aus dem Chat (3 min) | |
+| Eigene Alarme (`ChatAlarms`) | `/cs alarm add <Text> \| <Banner>`, `list`, `remove <Nr>` | |
+| Swiftness-Geist (`SwiftnessGhost`) | läuft in der Testarena mit | Ziele sind zufällig, der Geist zeigt also das Tempo, nicht den Weg |
+| Erfolge (`Achievements`) | `/cs achievements` | nur lokal |
+| Pests, Jacob, Powder, Mineshaft (`TabPanels`) | HUDs aus der Tab-Liste | die Teile müssen in `/widgets` an sein |
+| Sea Creatures (`CreatureTracker`) | HUD, Alarm, `/cs creatures reset` | |
+| Kuudra-Gewinn (`CroesusHelper`) | Free/Paid Chest wie die Dungeon-Truhen, zählt in Run-Statistik und Session | die Kosten des Kuudra Keys werden nicht abgezogen |
+| Übungsarenen (`PracticeDevices`) | `/cs practice lights`, `arrows`, `blaze` | nur Singleplayer; Water Board fehlt, weil Hypixels Raum mit Wasserläufen und Kolben dafür nachgebaut werden müsste |
+
+Daten neu erzeugen: `tools/build-collect-data.py` (NEU-REPO und SkyHanni-REPO, beide MIT).
+
 ## Milestone 25: Carnival, Jax & Beach Baller
 
 Neue GUI-Kategorie „Carnival“; Auto Jax steht unter „General“. Alle Automatiken ⚠ UAYOR und standardmäßig aus.
