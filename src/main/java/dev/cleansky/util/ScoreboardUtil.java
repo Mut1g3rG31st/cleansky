@@ -19,9 +19,27 @@ import java.util.List;
 public final class ScoreboardUtil {
     private ScoreboardUtil() {}
 
+    private static List<String> cachedLines = List.of();
+    private static Object cachedLevel;
+    private static long cachedAt;
+
+    /**
+     * Sidebar lines, top to bottom. Cached for one tick (50 ms): many features ask every tick/frame, and
+     * the sidebar can't change faster than the server sends it. The list is unmodifiable.
+     */
     public static List<String> getSidebarLines() {
         Minecraft mc = Minecraft.getInstance();
-        ClientLevel level = mc.level;
+        long now = System.nanoTime();
+        if (mc.level == cachedLevel && now - cachedAt < 50_000_000L) {
+            return cachedLines;
+        }
+        cachedLines = List.copyOf(readSidebarLines(mc.level));
+        cachedLevel = mc.level;
+        cachedAt = now;
+        return cachedLines;
+    }
+
+    private static List<String> readSidebarLines(ClientLevel level) {
         if (level == null) {
             return List.of();
         }
@@ -72,10 +90,26 @@ public final class ScoreboardUtil {
         return false;
     }
 
-    /** Same rule as the reference mod's Utils.inDungeon: a sidebar line contains "The Catacombs". */
+    /** World in which "The Catacombs" was last seen, and its floor; kept until the world changes. */
+    private static Object dungeonWorld;
+    private static int dungeonWorldFloor = -1;
+
+    /**
+     * Same rule as the reference mod's Utils.inDungeon: a sidebar line contains "The Catacombs". Once seen, it
+     * stays true for this world (a dungeon is its own world), so a sidebar that flickers for a moment doesn't
+     * hide the map or switch features off mid-run.
+     */
     public static boolean inDungeon() {
+        Object level = net.minecraft.client.Minecraft.getInstance().level;
+        if (level != null && level == dungeonWorld) {
+            return true;
+        }
         for (String line : getSidebarLines()) {
             if (line.toLowerCase(java.util.Locale.ROOT).contains("the catacombs")) {
+                if (level != dungeonWorld) {
+                    dungeonWorld = level;
+                    dungeonWorldFloor = -1;
+                }
                 return true;
             }
         }
@@ -87,6 +121,18 @@ public final class ScoreboardUtil {
      * feature): 0 for the Entrance, -1 if not in a dungeon or unknown.
      */
     public static int dungeonFloor() {
+        Object level = net.minecraft.client.Minecraft.getInstance().level;
+        if (level != null && level == dungeonWorld && dungeonWorldFloor >= 0) {
+            return dungeonWorldFloor;
+        }
+        int floor = readFloor();
+        if (floor >= 0 && level != null && inDungeon() && level == dungeonWorld) {
+            dungeonWorldFloor = floor;
+        }
+        return floor;
+    }
+
+    private static int readFloor() {
         for (String line : getSidebarLines()) {
             int open = line.indexOf('(');
             int close = line.indexOf(')', open + 1);

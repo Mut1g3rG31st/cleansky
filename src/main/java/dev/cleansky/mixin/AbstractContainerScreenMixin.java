@@ -19,7 +19,7 @@ import org.lwjgl.glfw.GLFW;
 /**
  * Inventory extras (user request, not in the original; {@link ContainerOverlays}): draws behind/over each
  * slot (rarity background, item numbers, search dimming, lock frame, Spirit Leap classes, slot-bind marks),
- * cancels your own clicks on locked hotbar slots and wrong terminal slots, turns a shift-click on a bound slot
+ * cancels your own clicks on locked slots and wrong terminal slots, turns a shift-click on a bound slot
  * into the hotbar swap (slot binds) and hides vanilla tooltips over the custom terminal GUI. Reads item stacks
  * only; the only click it sends is the one swap you asked for with your shift-click.
  */
@@ -38,10 +38,11 @@ public abstract class AbstractContainerScreenMixin {
         ContainerOverlays.afterSlot(graphics, (Screen) (Object) this, slot);
     }
 
-    /** No vanilla item tooltips over the custom terminal GUI. */
+    /** No vanilla item tooltips over the custom terminal GUI and the leap menu. */
     @Inject(method = "extractTooltip", at = @At("HEAD"), cancellable = true)
     private void cleanSky$terminalTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY, CallbackInfo ci) {
-        if (dev.cleansky.features.dungeons.terminals.TerminalSolver.customGuiActive((Screen) (Object) this)) {
+        if (dev.cleansky.features.dungeons.terminals.TerminalSolver.customGuiActive((Screen) (Object) this)
+                || dev.cleansky.features.dungeons.LeapMenu.shown((Screen) (Object) this)) {
             ci.cancel();
         }
     }
@@ -55,6 +56,15 @@ public abstract class AbstractContainerScreenMixin {
             cir.setReturnValue(true);
             return;
         }
+        if (ContainerOverlays.isLockKey(event) && ContainerOverlays.toggleHovered((Screen) (Object) this, hoveredSlot)) {
+            cir.setReturnValue(true);
+            return;
+        }
+        if (dev.cleansky.KeyBinds.PRICE_LOOKUP.matches(event)
+                && dev.cleansky.features.prices.ItemPrices.lookup(hoveredSlot)) {
+            cir.setReturnValue(true);
+            return;
+        }
         if (dev.cleansky.KeyBinds.SLOT_BIND.matches(event)
                 && (Object) this instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen) {
             dev.cleansky.features.inventory.SlotBinds.onKey((Screen) (Object) this, hoveredSlot);
@@ -64,7 +74,7 @@ public abstract class AbstractContainerScreenMixin {
 
     @Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true)
     private void cleanSky$slotClick(Slot slot, int slotId, int button, ContainerInput input, CallbackInfo ci) {
-        if (ContainerOverlays.blockClick(slot, button, input)) {
+        if (ContainerOverlays.blockClick((AbstractContainerScreen<?>) (Object) this, slot, button, input)) {
             ci.cancel();
             return;
         }
@@ -76,8 +86,17 @@ public abstract class AbstractContainerScreenMixin {
             ci.cancel();
             return;
         }
+        if (dev.cleansky.features.prices.ItemProtection.blockClick((AbstractContainerScreen<?>) (Object) this, slot, slotId, input)) {
+            ci.cancel();
+            return;
+        }
         if (dev.cleansky.features.inventory.SlotBinds.onClick((Screen) (Object) this, slot, input)) {
             ci.cancel();
+            return;
+        }
+        dev.cleansky.features.dungeons.CroesusHelper.onClick((Screen) (Object) this, slot);
+        if (slot != null) {
+            dev.cleansky.features.dungeons.terminals.TerminalSolver.onVanillaClick((Screen) (Object) this, slotId, button);
         }
     }
 }

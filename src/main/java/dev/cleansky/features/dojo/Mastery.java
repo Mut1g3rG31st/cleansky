@@ -19,24 +19,20 @@ import java.util.Set;
 
 /**
  * Mastery discipline: aim at the yellow-wool target that appears, draw the bow, release, repeat.
- * Modeled on the reference mod's Mastery.java, with two deliberate simplifications (both explained to
- * the user before this was built):
- *  - Target detection polls nearby blocks every few ticks instead of reacting to block-update packets
- *    via a mixin (same 3-second target lifetime, same yellow/red wool check).
- *  - Draw/release uses a simple "hold until fully charged, then release" timer instead of the
- *    reference mod's nanosecond-precise, network-packet-confirmed release timing.
- * Aim target point (block center + 0.92 up) and the rotateTo tuning (95ms, 720deg/s, 0.15 tolerance)
- * are copied as-is from the reference mod.
+ * Modeled on the reference mod's Mastery.java: targets come from block-update packets (yellow wool
+ * appears = new target, turns red 3 s later; anything else removes it), first-come first-served. The
+ * bow is drawn and released once it is fully charged (BowItem power 1.0), the target turns red in
+ * less than 330 ms, and the view has settled on it, like the original. Aim point (block centre + 0.92
+ * up) and rotation values (95 ms, 720 deg/s, 0.15 deg) are the original's.
+ * Simplified: the release is not confirmed by the server (the original waits for its packet receipt
+ * and pauses if it never comes); the target is dropped right after the release instead.
  */
 public final class Mastery {
     private static final double AIM_OFFSET_Y = 0.92;
-    private static final int SCAN_RADIUS = 10;
-    private static final int SCAN_INTERVAL_TICKS = 4;
-    private static final long TARGET_LIFETIME_MS = 3000L;
-    /** Vanilla full bow charge is ~20 ticks; this is deliberately not sub-tick precise (see class doc). */
-    private static final int FULL_DRAW_TICKS = 20;
+    private static final long TURNS_RED_MS = 3000L;
+    private static final long RELEASE_BEFORE_RED_MS = 330L;
 
-    private record Target(BlockPos pos, long expiresAtMs) {}
+    private record Target(BlockPos pos, long turnsRedAtMs) {}
 
     private static final PlayerController.Feature feature =
             PlayerController.feature("Mastery", Mastery::isMasteryActive, 10);
@@ -45,8 +41,6 @@ public final class Mastery {
 
     private static boolean isPaused;
     private static boolean isActive;
-    private static int scanCooldown;
-    private static int drawStartTick = -1;
 
     private Mastery() {}
 
@@ -54,6 +48,22 @@ public final class Mastery {
         ClientPlayConnectionEvents.JOIN.register((h, s, mc) -> reset());
         ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> reset());
         ClientTickEvents.END_CLIENT_TICK.register(Mastery::tick);
+        dev.cleansky.util.BlockUpdates.register(Mastery::onBlockUpdate);
+    }
+
+    /** Same as the original's onBlockUpdate. */
+    private static void onBlockUpdate(BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        if (!isMasteryActive()) {
+            return;
+        }
+        if (state.is(Blocks.WOOL.yellow())) {
+            if (seen.add(pos)) {
+                targets.addLast(new Target(pos, System.currentTimeMillis() + TURNS_RED_MS));
+            }
+        } else if (!state.is(Blocks.WOOL.red())) {
+            seen.remove(pos);
+            targets.removeIf(t -> t.pos().equals(pos));
+        }
     }
 
     private static boolean isMasteryActive() {
@@ -65,7 +75,6 @@ public final class Mastery {
         targets.clear();
         seen.clear();
         isPaused = false;
-        drawStartTick = -1;
         if (isActive) {
             AutoDojo.setSubtitle("");
         }
@@ -100,7 +109,6 @@ public final class Mastery {
             isPaused = !isPaused;
             if (isPaused) {
                 feature.pressUse(false);
-                drawStartTick = -1;
                 AutoDojo.setSubtitle("\u00a77[\u00a7cPAUSED\u00a77]");
             } else {
                 AutoDojo.setSubtitle("\u00a77[\u00a7cSneak to pause\u00a77]");
@@ -111,8 +119,7 @@ public final class Mastery {
             return;
         }
 
-        scanForTargets(mc, player);
-        pruneExpiredTargets(mc);
+        pruneChangedTargets(mc);
 
         PlayerController.HotbarResult hotbar = feature.selectHotbar(findBowSlot(player));
         if (hotbar == PlayerController.HotbarResult.BLOCKED) {
@@ -126,21 +133,20 @@ public final class Mastery {
         Target target = targets.peekFirst();
         if (target == null) {
             feature.pressUse(false);
-            drawStartTick = -1;
             feature.clearAim();
             return;
         }
 
-        feature.rotateTo(aimYaw(player, target.pos()), aimPitch(player, target.pos()), 95, 720.0F, 0.15F, 0.0F);
+        boolean settled = feature.rotateTo(aimYaw(player, target.pos()), aimPitch(player, target.pos()), 95, 720.0F, 0.15F, 0.0F);
 
         if (!player.isUsingItem()) {
             feature.pressUse(true);
-            drawStartTick = player.tickCount;
             return;
         }
-        if (drawStartTick >= 0 && player.tickCount - drawStartTick >= FULL_DRAW_TICKS) {
+        float power = net.minecraft.world.item.BowItem.getPowerForTime(player.getTicksUsingItem());
+        long untilRed = target.turnsRedAtMs() - System.currentTimeMillis();
+        if (power >= 1.0F && untilRed < RELEASE_BEFORE_RED_MS && settled) {
             feature.pressUse(false);
-            drawStartTick = -1;
             targets.pollFirst();
             seen.remove(target.pos());
             feature.clearAim();
@@ -156,34 +162,11 @@ public final class Mastery {
         return -1;
     }
 
-    private static void scanForTargets(Minecraft mc, LocalPlayer player) {
-        if (scanCooldown-- > 0) {
-            return;
-        }
-        scanCooldown = SCAN_INTERVAL_TICKS;
-        BlockPos center = player.blockPosition();
-        long expiresAt = System.currentTimeMillis() + TARGET_LIFETIME_MS;
-        for (int dx = -SCAN_RADIUS; dx <= SCAN_RADIUS; dx++) {
-            for (int dy = -SCAN_RADIUS; dy <= SCAN_RADIUS; dy++) {
-                for (int dz = -SCAN_RADIUS; dz <= SCAN_RADIUS; dz++) {
-                    BlockPos pos = center.offset(dx, dy, dz);
-                    if (seen.contains(pos)) {
-                        continue;
-                    }
-                    if (mc.level.getBlockState(pos).is(Blocks.WOOL.yellow())) {
-                        seen.add(pos);
-                        targets.addLast(new Target(pos, expiresAt));
-                    }
-                }
-            }
-        }
-    }
-
-    private static void pruneExpiredTargets(Minecraft mc) {
-        long now = System.currentTimeMillis();
+    /** Like the original's queue head check: drop targets that are no longer yellow or red wool. */
+    private static void pruneChangedTargets(Minecraft mc) {
         targets.removeIf(t -> {
-            boolean stillValid = (mc.level.getBlockState(t.pos()).is(Blocks.WOOL.yellow())
-                    || mc.level.getBlockState(t.pos()).is(Blocks.WOOL.red())) && now < t.expiresAtMs();
+            boolean stillValid = mc.level.getBlockState(t.pos()).is(Blocks.WOOL.yellow())
+                    || mc.level.getBlockState(t.pos()).is(Blocks.WOOL.red());
             if (!stillValid) {
                 seen.remove(t.pos());
             }

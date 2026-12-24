@@ -46,6 +46,24 @@ public class ThemedButton extends AbstractButton {
         return this;
     }
 
+    private boolean noFocus;
+
+    /** Mouse only: arrow keys, Tab and Enter never reach this button and a click leaves the focus where it was. */
+    public ThemedButton mouseOnly() {
+        this.noFocus = true;
+        return this;
+    }
+
+    @Override
+    public net.minecraft.client.gui.ComponentPath nextFocusPath(net.minecraft.client.gui.navigation.FocusNavigationEvent event) {
+        return noFocus ? null : super.nextFocusPath(event);
+    }
+
+    @Override
+    public boolean shouldTakeFocusAfterInteraction() {
+        return !noFocus && super.shouldTakeFocusAfterInteraction();
+    }
+
     private static Font font() {
         return Minecraft.getInstance().font;
     }

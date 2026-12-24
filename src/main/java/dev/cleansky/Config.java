@@ -12,6 +12,16 @@ import java.nio.file.Path;
 public final class Config {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("cleansky.json");
+    private static final Path SKINS = FabricLoader.getInstance().getConfigDir().resolve("cleansky-skins");
+    private static final long MAX_SKIN_BYTES = 8_000_000;
+    private static final long MAX_GLB_BYTES = 256_000_000;
+    private static final Path STORAGE_FILE = FabricLoader.getInstance().getConfigDir().resolve("cleansky-storage.json");
+
+    private static final Path RUNS_FILE = FabricLoader.getInstance().getConfigDir().resolve("cleansky-runs.json");
+
+    private static final class StorageFile {
+        java.util.TreeMap<String, java.util.List<StoredItem>> containers = new java.util.TreeMap<>();
+    }
     private static Config instance = new Config();
 
     public boolean fullbright = false;
@@ -55,6 +65,7 @@ public final class Config {
     public boolean chatFilterBank = false;
     public boolean chatFilterWatchdog = true;
     public boolean chatFilterFriendGuild = false;
+    public boolean chatFilterStash = false;
     public String chatFilterCustom = "";
     public int playerModelHeightPct = 100;
     public int playerModelWidthPct = 100;
@@ -228,17 +239,88 @@ public final class Config {
     public boolean dungeonMapShowAllRooms = true;
     public boolean dungeonMapSecretsFooter = true;
     public boolean dungeonScoreHud = true;
+    public boolean dungeonScorePaul = false;
+    public boolean keyDoorsUntilPassed = true;
     public boolean leapOverlay = true;
+    public boolean leapMap = true;
+    public boolean bloodDoorHighlight = true;
+    public boolean bloodDoorTracer = true;
+    public String bloodDoorColor = "#FF1E78";
+    public String dungeonMapUnclearedColor = "#101010";
+    public boolean croesusHighlight = true;
+    public boolean croesusProfit = true;
+    public boolean croesusLivePrices = true;
+    /** Teammate outlines in class colours (not in the original). */
+    public boolean teammateHighlight = false;
+    public boolean teammateHighlightThroughWalls = true;
     public boolean bloodTimer = true;
+    /** Run splits for dungeons and Kuudra (not in the original), personal bests per segment in ms. */
+    public boolean runSplits = true;
+    /** Session drop tracker (not in the original). */
+    public boolean dropTracker = false;
+    /** Banner + ping on party invites (not in the original). */
+    public boolean partyInviteAlert = false;
+    /** All / Party / Guild / Private tabs above the chat input (not in the original). */
+    public boolean chatTabs = true;
+    /** In the Party / Guild / Private tab, typed chat goes to /pc, /gc, /msg (not in the original). */
+    public boolean chatTabsSendInChannel = true;
+    public java.util.Map<String, Long> splitBests = new java.util.HashMap<>();
     public boolean rarityBackground = true;
+    /** Tooltip line "Reforge: Fabled (Dragon Claw)" (not in the original). */
+    public boolean reforgeInfo = false;
     public boolean itemNumbers = true;
+    /** Prices in item tooltips and the value panel (not in the original). */
+    public boolean itemPrices = true;
+    public boolean itemPricesAuctions = true;
+    public boolean itemPricesCraft = true;
+    public boolean itemPricesExtras = true;
+    public boolean containerValue = true;
+    public boolean itemObtained = false;
+    public boolean tooltipScroll = true;
+    public boolean inventoryFullAlert = false;
+    public boolean storageSearch = true;
+    public boolean protectItems = true;
+    /** Million coins. */
+    public int protectItemsFrom = 1;
+    public boolean auctionWarning = true;
+    /** Percent of the lowest BIN. */
+    public int auctionWarningBelow = 80;
+    public boolean missingEnchants = true;
+    public boolean itemCompare = true;
+    public boolean dropTrackerCoins = true;
+    public boolean etherwarpPreview = true;
+    public boolean springBoots = true;
+    public boolean leapMenu = true;
+    /** Locked slots of chests and other menus, "menu title#slot" (not in the original). */
+    public java.util.List<String> lockedMenuSlots = new java.util.ArrayList<>();
     public boolean inventorySearch = true;
     public boolean itemList = true;
+    public boolean noFog = false;
+    public boolean noWeather = false;
+    public boolean noFire = false;
+    public boolean noHurtCam = false;
+    public boolean noViewBobbing = false;
+    public boolean infiniteChat = true;
+    public boolean chatTimestamps = false;
+    public boolean compactChat = true;
+    public boolean copyChat = true;
+    public int zoomFactor = 4;
+    public boolean hideOwnArmor = false;
+    public boolean abilityCooldownHud = true;
+    public boolean heldItemCustom = false;
+    public int heldItemX = 0;
+    public int heldItemY = 0;
+    public int heldItemZ = 0;
+    public int heldItemScale = 100;
+    public int swingSpeed = 100;
+    public boolean partyFinderList = true;
     public String hypixelApiKey = "";
     public boolean npcLabels = false;
+    public boolean hideTia = false;
     public boolean crimsonQuestHud = true;
     public boolean crimsonQuestWaypoints = true;
     public boolean crimsonRescueAlways = false;
+    public int crimsonRescueVariant = 1;
     public boolean kuudraHelper = true;
     public boolean partyCommands = true;
     public String petLast = "";
@@ -257,8 +339,11 @@ public final class Config {
     public boolean arrowAlignSolver = true;
     public boolean arrowAlignBlockWrong = true;
     public boolean sharpShooterSolver = true;
+    public boolean lightsDeviceSolver = true;
     public boolean dungeonMapPlayerHeads = true;
     public java.util.List<Integer> lockedSlots = new java.util.ArrayList<>();
+    /** Locked slots of your own inventory outside the hotbar (Inventory container slot, 39 = head). */
+    public java.util.List<Integer> lockedInvSlots = new java.util.ArrayList<>();
     public boolean petHud = true;
     public boolean pingTpsHud = false;
     public java.util.Map<String, String> commandAliases = new java.util.LinkedHashMap<>();
@@ -317,8 +402,70 @@ public final class Config {
      */
     public boolean uiOnlyMode = false;
     /** HUD offsets from the HUD editor: id -> "dx,dy". */
+    /** File name in config/cleansky-skins, empty = real skin (features/CustomSkin). */
+    public String customSkin = "";
+    /** auto, slim or wide. */
+    public String customSkinArms = "auto";
+    /** Extra turn of .glb models in degrees, if one faces the wrong way. */
+    public int customModelTurn = 0;
+    /** Most triangles of a .glb model, in thousands. */
+    public int customModelDetail = 60;
+    /** Moves legs and head of upright .glb models without a skeleton. */
+    public boolean customModelAutoMove = true;
+    /** features/ModelSpin: own model spins, only on this screen. */
+    public boolean modelSpin = false;
+    public int modelSpinSpeed = 1080;
+    public boolean modelSpinJitter = false;
+    public boolean modelSpinLookDown = false;
+    public boolean autoWalk = false;
+    public boolean autoWalkShowPath = true;
     public java.util.Map<String, String> hudOffsets = new java.util.HashMap<>();
     public java.util.List<String> uiOnlyRestore = new java.util.ArrayList<>();
+
+    public boolean emotes = true;
+    public String emoteLast = "DAB";
+    public boolean emoteCamera = true;
+    public boolean emoteStopOnMove = true;
+    public boolean modelSwap = false;
+    public String swapParty = "";
+    public String swapPlayers = "";
+    public String swapMobs = "";
+    public String swapPet = "";
+    public String swapMobNames = "Necron";
+    /** Thousand triangles for everyone but you. */
+    public int swapDetail = 15;
+    public int swapPetSize = 45;
+    /** file@turn -> shoulder and hand of both arms, see gui/ArmScreen */
+    public java.util.Map<String, float[]> modelArms = new java.util.HashMap<>();
+    public boolean killEffects = false;
+    public boolean killAll = false;
+    public boolean killLightning = true;
+    public boolean killConfetti = true;
+    public boolean killPlusOne = true;
+    public String killSound = "minecraft:entity.experience_orb.pickup";
+    public String hitSound = "";
+    public boolean ragdolls = false;
+    public int ragdollForce = 100;
+    public String dropSound = "";
+    public boolean dropJackpot = false;
+    public int dropJackpotMillions = 10;
+    public boolean trailRainbow = false;
+    public boolean trailFlames = false;
+    public boolean trailHearts = false;
+    public boolean aura = false;
+    public boolean halo = false;
+    public boolean wings = false;
+    public String wingColor = "#9B5CFF";
+    public boolean timerHud = false;
+    public boolean timerEvents = true;
+    public boolean timerAlerts = false;
+    public java.util.Map<String, Long> timerEnds = new java.util.TreeMap<>();
+    public boolean teamSummary = true;
+    public boolean runStats = false;
+    public boolean runStatsHud = false;
+    public boolean profilesAuto = false;
+    public String profile = "Default";
+    public java.util.Map<String, dev.cleansky.features.Profiles.Saved> profiles = new java.util.HashMap<>();
 
     private Config() {}
 
@@ -350,11 +497,20 @@ public final class Config {
         if (instance.hidePlayersWhitelist == null) {
             instance.hidePlayersWhitelist = "";
         }
+        if (instance.splitBests == null) {
+            instance.splitBests = new java.util.HashMap<>();
+        }
         if (instance.hudScales == null) {
             instance.hudScales = new java.util.HashMap<>();
         }
         if (instance.slotBinds == null) {
             instance.slotBinds = new java.util.HashMap<>();
+        }
+        if (instance.lockedInvSlots == null) {
+            instance.lockedInvSlots = new java.util.ArrayList<>();
+        }
+        if (instance.lockedMenuSlots == null) {
+            instance.lockedMenuSlots = new java.util.ArrayList<>();
         }
         if (instance.lockedSlots == null) {
             instance.lockedSlots = new java.util.ArrayList<>();
@@ -371,11 +527,141 @@ public final class Config {
         if (instance.hudOffsets == null) {
             instance.hudOffsets = new java.util.HashMap<>();
         }
+        if (instance.customSkin == null) {
+            instance.customSkin = "";
+        }
+        if (instance.customSkinArms == null) {
+            instance.customSkinArms = "auto";
+        }
+        if (instance.modelArms == null) {
+            instance.modelArms = new java.util.HashMap<>();
+        }
+        if (instance.timerEnds == null) {
+            instance.timerEnds = new java.util.TreeMap<>();
+        }
+        if (instance.profiles == null) {
+            instance.profiles = new java.util.HashMap<>();
+        }
         if (instance.uiOnlyRestore == null) {
             instance.uiOnlyRestore = new java.util.ArrayList<>();
         }
         save();
     }
+
+    /** File name without .png, .geo.json, .json or .glb; unchanged if it is none of them. */
+    public static String skinBase(String name) {
+        String lower = name.toLowerCase(java.util.Locale.ROOT);
+        for (String end : new String[] {".png", ".geo.json", ".json", ".glb"}) {
+            if (lower.endsWith(end) && name.length() > end.length()) {
+                return name.substring(0, name.length() - end.length());
+            }
+        }
+        return name;
+    }
+
+    /** Skin files in config/cleansky-skins (features/CustomSkin). */
+    public static java.util.List<String> skins() {
+        try {
+            Files.createDirectories(SKINS);
+            try (var files = Files.list(SKINS)) {
+                return files.filter(Files::isRegularFile).map(f -> f.getFileName().toString())
+                        .filter(n -> !skinBase(n).equals(n)).sorted(String.CASE_INSENSITIVE_ORDER).toList();
+            }
+        } catch (IOException e) {
+            CleanSkyClient.LOGGER.warn("Could not list {}.", SKINS, e);
+            return java.util.List.of();
+        }
+    }
+
+    private static long maxSkinBytes(String name) {
+        return name.toLowerCase(java.util.Locale.ROOT).endsWith(".glb") ? MAX_GLB_BYTES : MAX_SKIN_BYTES;
+    }
+
+    public static byte[] readSkin(String name) throws IOException {
+        Path file = SKINS.resolve(Path.of(name).getFileName());
+        if (Files.size(file) > maxSkinBytes(name)) {
+            throw new IOException("file too big");
+        }
+        return Files.readAllBytes(file);
+    }
+
+    /** Copies a PNG or 3D model the user dropped on the skin screen; an existing file with that name is kept. Returns the name, or null. */
+    public static String addSkin(Path source) {
+        try {
+            String name = source.getFileName().toString();
+            String base = skinBase(name);
+            if (base.equals(name) || Files.size(source) > maxSkinBytes(name)) {
+                return null;
+            }
+            Files.createDirectories(SKINS);
+            Path to = SKINS.resolve(name);
+            for (int i = 2; Files.exists(to); i++) {
+                if (Files.mismatch(source, to) < 0) {
+                    return to.getFileName().toString(); // already there
+                }
+                to = SKINS.resolve(base + " (" + i + ")" + name.substring(base.length()));
+            }
+            Files.copy(source, to);
+            return to.getFileName().toString();
+        } catch (IOException e) {
+            CleanSkyClient.LOGGER.warn("Could not add skin {}.", source, e);
+            return null;
+        }
+    }
+
+    /** Remembered storage contents (features/inventory/StorageSearch): container -> items. Own file, it can get big. */
+    public static java.util.Map<String, java.util.List<StoredItem>> loadStorage() {
+        if (Files.exists(STORAGE_FILE)) {
+            try {
+                StorageFile f = GSON.fromJson(Files.readString(STORAGE_FILE), StorageFile.class);
+                if (f != null && f.containers != null) {
+                    f.containers.values().removeIf(java.util.Objects::isNull);
+                    return f.containers;
+                }
+            } catch (IOException | RuntimeException e) {
+                CleanSkyClient.LOGGER.warn("Could not read {}.", STORAGE_FILE, e);
+            }
+        }
+        return new java.util.TreeMap<>();
+    }
+
+    public static void saveStorage(java.util.Map<String, java.util.List<StoredItem>> storage) {
+        try {
+            StorageFile f = new StorageFile();
+            f.containers.putAll(storage);
+            Files.writeString(STORAGE_FILE, GSON.toJson(f));
+        } catch (IOException e) {
+            CleanSkyClient.LOGGER.warn("Could not write {}.", STORAGE_FILE, e);
+        }
+    }
+
+    /** Finished runs (features/RunStats), oldest first. */
+    public static java.util.List<dev.cleansky.features.RunStats.Run> loadRuns() {
+        if (Files.exists(RUNS_FILE)) {
+            try {
+                var read = GSON.fromJson(Files.readString(RUNS_FILE), dev.cleansky.features.RunStats.Run[].class);
+                if (read != null) {
+                    var list = new java.util.ArrayList<>(java.util.Arrays.asList(read));
+                    list.removeIf(r -> r == null || r.floor == null || r.splits == null);
+                    return list;
+                }
+            } catch (IOException | RuntimeException e) {
+                CleanSkyClient.LOGGER.warn("Could not read {}.", RUNS_FILE, e);
+            }
+        }
+        return new java.util.ArrayList<>();
+    }
+
+    public static void saveRuns(java.util.List<dev.cleansky.features.RunStats.Run> runs) {
+        try {
+            Files.writeString(RUNS_FILE, GSON.toJson(runs));
+        } catch (IOException e) {
+            CleanSkyClient.LOGGER.warn("Could not write {}.", RUNS_FILE, e);
+        }
+    }
+
+    /** @param value estimated worth when last seen, 0 = unknown */
+    public record StoredItem(int slot, String id, String name, int count, double value) {}
 
     public static void save() {
         try {

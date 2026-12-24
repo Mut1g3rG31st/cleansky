@@ -19,7 +19,8 @@ import java.util.Locale;
 /**
  * Terminal Simulator ("/cs terminalsim"): practise the six F7 terminals offline, port of the reference
  * mod's TerminalSimulator (picker + preview with timer, miss flash, "New" / "Close"). Nothing is sent
- * to a server. The CleanSky solver colours are shown when Terminal Solvers are enabled.
+ * to a server. Uses the same window as real terminals ("Custom terminal GUI", "Terminal size") and "Block wrong
+ * clicks". The CleanSky solver colours are shown when Terminal Solvers are enabled.
  *
  * <p>Simplification: one screen with a type row on top instead of the original's preview cards.
  */
@@ -96,6 +97,14 @@ public final class TerminalSimulatorScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+        if (customGui()) {
+            TerminalGui.render(g, view(), mouseX, mouseY);
+            super.extractRenderState(g, mouseX, mouseY, delta);
+            boolean miss = System.currentTimeMillis() < missUntil;
+            String t = status(System.nanoTime()) + (miss ? "  \u00a7cwrong click" : "");
+            g.text(this.font, t, this.width / 2 - this.font.width(t) / 2, this.height - 20, 0xFFFFFFFF);
+            return;
+        }
         super.extractRenderState(g, mouseX, mouseY, delta);
         int left = left();
         int top = top();
@@ -127,9 +136,28 @@ public final class TerminalSimulatorScreen extends Screen {
                 }
             }
         }
-        String timer = String.format(Locale.ROOT, "%.1f", game.elapsedSeconds(now)) + "s";
-        String status = game.complete() ? "§aDone in " + timer + " §7(" + game.acceptedClicks + " clicks)" : "§7" + timer;
+        String status = status(now);
         g.text(this.font, status, this.width / 2 - this.font.width(status) / 2, top + rows * cell() + 10, 0xFFFFFFFF);
+    }
+
+    private String status(long now) {
+        String timer = String.format(Locale.ROOT, "%.1f", game.elapsedSeconds(now)) + "s";
+        return game.complete() ? "§aDone in " + timer + " §7(" + game.acceptedClicks + " clicks)" : "§7" + timer;
+    }
+
+    /** The same window as in a real terminal ("Custom terminal GUI"). */
+    private static boolean customGui() {
+        return Config.get().terminalCustomGui;
+    }
+
+    private TerminalGui.View view() {
+        java.util.List<TerminalLogic.Cell> cells = game.cells();
+        java.util.Map<Integer, TerminalLogic.Cell> bySlot = new java.util.HashMap<>();
+        cells.forEach(c -> bySlot.put(c.index(), c));
+        return new TerminalGui.View(game.type, game.title, 6, this.width, this.height, 80,
+                i -> bySlot.containsKey(i) ? stackFor(bySlot.get(i)) : ItemStack.EMPTY, cells,
+                game.complete() ? java.util.List.of() : game.solution(),
+                game.type == TerminalLogic.Type.MELODY ? TerminalLogic.melodyState(cells, 4) : null);
     }
 
     private Integer overlay(int slot, java.util.List<Integer> solution) {
@@ -162,15 +190,32 @@ public final class TerminalSimulatorScreen extends Screen {
         if (button < 0 || button >= 2 || game.complete()) {
             return true;
         }
+        if (customGui()) {
+            Integer slot = TerminalGui.slotAt(view(), event.x(), event.y());
+            if (slot != null) {
+                press(slot, button);
+            }
+            return true;
+        }
         int col = (int) Math.floor((event.x() - left()) / cell());
         int row = (int) Math.floor((event.y() - top()) / cell());
         if (col < 0 || col >= 9 || row < 0 || row >= 6) {
             return true;
         }
-        if (!game.click(row * 9 + col, button, System.nanoTime())) {
-            missUntil = System.currentTimeMillis() + 150;
-        }
+        press(row * 9 + col, button);
         return true;
+    }
+
+    /** With "Block wrong clicks" a wrong click is swallowed like in a real terminal (sneak overrides), else it counts as a miss. */
+    private void press(int slot, int button) {
+        TerminalLogic.Melody melody = game.type == TerminalLogic.Type.MELODY ? TerminalLogic.melodyState(game.cells(), 4) : null;
+        if (Config.get().terminalBlockWrongClicks && !dev.cleansky.util.PhysicalKeys.sneak()
+                && TerminalSolver.wrong(game.type, game.solution(), melody, slot)) {
+            return;
+        }
+        if (!game.click(slot, button, System.nanoTime())) {
+            missUntil = System.currentTimeMillis() + 400;
+        }
     }
 
     @Override

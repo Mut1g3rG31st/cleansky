@@ -2,14 +2,20 @@ package dev.cleansky.mixin;
 
 import dev.cleansky.features.Melody;
 import dev.cleansky.features.dungeons.puzzles.TeleportMazeSolver;
+import dev.cleansky.features.dungeons.terminals.TerminalSolver;
 import dev.cleansky.features.rift.DanceRoomSolver;
 import dev.cleansky.features.WitherShieldOverlay;
 import dev.cleansky.features.dungeons.secrets.SecretWaypoints;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import dev.cleansky.util.BlockUpdates;
+import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
+import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.network.protocol.ping.ClientboundPongResponsePacket;
 import net.minecraft.sounds.SoundEvents;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -35,6 +41,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *
  * <p>Teleport Maze Solver (original: MixinSecretWaypointPackets / TeleportMazeSolver.onPositionPacket):
  * at TAIL of handleMovePlayer, reads the teleport target position and view direction. Read-only.
+ *
+ * <p>Block updates (original: jooonOnBlockUpdate / jooonSwiftnessBatch): at TAIL of handleBlockUpdate and
+ * handleChunkBlocksUpdate, the changed positions and states go to util/BlockUpdates (used by Mastery).
+ * Read-only; nothing is cancelled or sent.
+ *
+ * <p>Terminal Solver (original: JynTerminalSolver.onSlotPacket / onContentPacket): at TAIL, which slots of the open
+ * window the server just changed, so the solution is updated at once instead of on the next tick. Read-only.
  */
 @Mixin(ClientPacketListener.class)
 public abstract class ClientPacketListenerMixin {
@@ -52,6 +65,7 @@ public abstract class ClientPacketListenerMixin {
     private void cleanSky$secretWaypointSound(ClientboundSoundPacket packet, CallbackInfo ci) {
         SecretWaypoints.onSound(packet);
         DanceRoomSolver.onSoundPacket(packet);
+        dev.cleansky.features.SpringBoots.onSound(packet);
     }
 
     @Inject(method = "handleContainerSetSlot", at = @At("HEAD"))
@@ -59,13 +73,39 @@ public abstract class ClientPacketListenerMixin {
         Melody.onSlotPacket(packet);
     }
 
+    @Inject(method = "handleContainerSetSlot", at = @At("TAIL"))
+    private void cleanSky$terminalSlot(ClientboundContainerSetSlotPacket packet, CallbackInfo ci) {
+        TerminalSolver.onServerSlots(packet.getContainerId(), packet.getSlot());
+    }
+
+    @Inject(method = "handleContainerContent", at = @At("TAIL"))
+    private void cleanSky$terminalContent(ClientboundContainerSetContentPacket packet, CallbackInfo ci) {
+        TerminalSolver.onServerSlots(packet.containerId(), -1);
+    }
+
     @Inject(method = "handleSetTime", at = @At("HEAD"))
     private void cleanSky$melodyTime(ClientboundSetTimePacket packet, CallbackInfo ci) {
         Melody.onSetTimePacket(packet);
     }
 
+    /** Answer to the game's own ping request (util/Ping). Read-only. */
+    @Inject(method = "handlePongResponse", at = @At("TAIL"))
+    private void cleanSky$pong(ClientboundPongResponsePacket packet, CallbackInfo ci) {
+        dev.cleansky.util.Ping.onPong(packet.time());
+    }
+
     @Inject(method = "handleMovePlayer", at = @At("TAIL"))
     private void cleanSky$teleportMaze(ClientboundPlayerPositionPacket packet, CallbackInfo ci) {
         TeleportMazeSolver.onPositionPacket(packet);
+    }
+
+    @Inject(method = "handleBlockUpdate", at = @At("TAIL"))
+    private void cleanSky$blockUpdate(ClientboundBlockUpdatePacket packet, CallbackInfo ci) {
+        BlockUpdates.fire(packet.getPos(), packet.getBlockState());
+    }
+
+    @Inject(method = "handleChunkBlocksUpdate", at = @At("TAIL"))
+    private void cleanSky$sectionUpdate(ClientboundSectionBlocksUpdatePacket packet, CallbackInfo ci) {
+        packet.runUpdates(BlockUpdates::fire);
     }
 }

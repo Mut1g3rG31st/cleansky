@@ -12,11 +12,19 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.Locale;
 
@@ -28,8 +36,11 @@ import java.util.Locale;
  *   <li>Item numbers: book enchant level, pet level, minion tier, "Tier N" in the slot corner.</li>
  *   <li>Item search: a field at the top of every container screen; non-matching slots are dimmed, matching
  *       ones outlined (name and lore are searched).</li>
- *   <li>Slot lock: locked hotbar slots ({@code /cs lock <1-9>} or the "Lock hotbar slot" key for the held slot)
- *       can't be dropped with Q or moved in menus; shown with a red frame.</li>
+ *   <li>Slot lock: locked hotbar slots ({@code /cs lock <1-9>} or the "Lock slot" key for the held slot)
+ *       can't be dropped with Q or moved in menus; shown with a red frame. In an inventory the key locks the
+ *       slot under the mouse instead, any slot of your own inventory: armor (e.g. the head slot), offhand and
+ *       the main inventory too, and slots of chests, backpacks, the ender chest and other menus (remembered by menu
+ *       title; plain chests by their position). While the key is unbound, L does this inside inventories.</li>
  * </ul>
  * Only changes what you see and blocks your own clicks on locked slots; nothing is sent.
  */
@@ -68,6 +79,11 @@ public final class ContainerOverlays {
             g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0xA0000000 | leap);
             return;
         }
+        int croesus = dev.cleansky.features.dungeons.CroesusHelper.slotColor(screen, slot);
+        if (croesus != 0) {
+            g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, croesus);
+            return;
+        }
         if (Config.get().rarityBackground && !stack.isEmpty()) {
             int rgb = ItemInfo.rarityColor(stack);
             if (rgb != -1) {
@@ -88,10 +104,13 @@ public final class ContainerOverlays {
                 g.text(mc.font, n, slot.x + 1, slot.y, 0xFFFFFF55);
             }
         }
-        if (isLocked(slot)) {
+        if (isLocked(screen, slot)) {
             frame(g, slot.x, slot.y, 0xFFFF3333);
         }
         SlotBinds.draw(g, screen, slot);
+        if (StorageSearch.found(stack)) {
+            frame(g, slot.x, slot.y, 0xFFFFAA00);
+        }
         if ((Config.get().inventorySearch || ItemList.enabled(screen)) && !search.isBlank()) {
             boolean match = !stack.isEmpty() && ItemInfo.searchText(stack).contains(search.trim().toLowerCase(Locale.ROOT));
             if (match) {
@@ -110,14 +129,25 @@ public final class ContainerOverlays {
     }
 
     /** True = cancel this click (it would move a locked hotbar slot). */
-    public static boolean blockClick(Slot slot, int button, ContainerInput input) {
-        if (slot != null && isLocked(slot)) {
+    public static boolean blockClick(AbstractContainerScreen<?> screen, Slot slot, int button, ContainerInput input) {
+        if (slot != null && isLocked(screen, slot)) {
             lockMessage();
             return true;
         }
-        if (input == ContainerInput.SWAP && button >= 0 && button < 9 && locked(button + 1)) {
+        if (input == ContainerInput.SWAP && (button >= 0 && button < 9 && locked(button + 1)
+                || button == Inventory.SLOT_OFFHAND && lockedInv(Inventory.SLOT_OFFHAND))) {
             lockMessage();
             return true;
+        }
+        if (input == ContainerInput.PICKUP_ALL) {
+            // a double click collects the same item from every slot, locked ones too
+            ItemStack carried = screen.getMenu().getCarried();
+            for (Slot s : screen.getMenu().slots) {
+                if (!carried.isEmpty() && ItemStack.isSameItemSameComponents(carried, s.getItem()) && isLocked(screen, s)) {
+                    lockMessage();
+                    return true;
+                }
+            }
         }
         return false;
     }
@@ -132,19 +162,111 @@ public final class ContainerOverlays {
         return false;
     }
 
-    private static boolean isLocked(Slot slot) {
-        return slot.container instanceof Inventory && slot.getContainerSlot() < 9 && locked(slot.getContainerSlot() + 1);
+    /** A locked slot of your own inventory, or of the open menu. */
+    public static boolean isLocked(Screen screen, Slot slot) {
+        if (slot.container instanceof Inventory) {
+            int i = slot.getContainerSlot();
+            return i < 9 ? locked(i + 1) : lockedInv(i);
+        }
+        var l = Config.get().lockedMenuSlots;
+        return !l.isEmpty() && screen instanceof AbstractContainerScreen<?> && l.contains(menuKey(screen, slot));
+    }
+
+    private static boolean lockedInv(int i) {
+        return Config.get().lockedInvSlots != null && Config.get().lockedInvSlots.contains(i);
+    }
+
+    private static Screen keyScreen;
+    private static String keyTitle = "";
+
+    /** "Ender Chest (2)#13": menu and slot. Plain chests all have the same title, so their position is added. */
+    private static String menuKey(Screen screen, Slot slot) {
+        return menuName(screen) + "#" + slot.index;
+    }
+
+    static String menuName(Screen screen) {
+        if (screen != keyScreen) {
+            keyScreen = screen;
+            String t = ItemInfo.plain(screen.getTitle().getString());
+            t = t.replaceAll("\\((\\d+)/\\d+\\)", "($1)").replaceAll("^\\w+ Backpack", "Backpack");
+            Minecraft mc = Minecraft.getInstance();
+            if ((t.equals("Chest") || t.equals("Large Chest")) && mc.level != null && mc.hitResult instanceof BlockHitResult hit
+                    && hit.getType() == HitResult.Type.BLOCK) {
+                BlockPos pos = hit.getBlockPos();
+                BlockState state = mc.level.getBlockState(pos);
+                if (state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
+                    BlockPos other = ChestBlock.getConnectedBlockPos(pos, state);
+                    pos = other.compareTo(pos) < 0 ? other : pos; // same key from both halves
+                }
+                t += " " + pos.getX() + " " + pos.getY() + " " + pos.getZ();
+            }
+            keyTitle = t;
+        }
+        return keyTitle;
+    }
+
+    /** The "Lock slot" key, or L inside inventories as long as that key is unbound. */
+    public static boolean isLockKey(KeyEvent event) {
+        return KeyBinds.LOCK_SLOT.isUnbound() ? event.input() == GLFW.GLFW_KEY_L : KeyBinds.LOCK_SLOT.matches(event);
+    }
+
+    /** "Lock slot" key over a slot: hotbar slots use the hotbar lock, your other slots (armor too) and menus their own lists. */
+    public static boolean toggleHovered(Screen screen, Slot slot) {
+        if (slot == null) {
+            return false;
+        }
+        if (!(slot.container instanceof Inventory)) {
+            String key = menuKey(screen, slot);
+            var l = Config.get().lockedMenuSlots;
+            if (l.remove(key)) {
+                Chat.info("\u00a77Slot unlocked \u00a78(" + keyTitle + ").");
+            } else {
+                l.add(key);
+                Chat.info("\u00a7aSlot locked \u00a77in " + keyTitle + " (key again to unlock).");
+            }
+            Config.save();
+            return true;
+        }
+        int i = slot.getContainerSlot();
+        if (i < 9) {
+            toggleLock(i + 1);
+            return true;
+        }
+        Config cfg = Config.get();
+        if (cfg.lockedInvSlots == null) {
+            cfg.lockedInvSlots = new java.util.ArrayList<>();
+        }
+        String name = slotName(i);
+        if (cfg.lockedInvSlots.remove((Integer) i)) {
+            Chat.info("\u00a77" + name + " unlocked.");
+        } else {
+            cfg.lockedInvSlots.add(i);
+            Chat.info("\u00a7a" + name + " locked \u00a77(can't be moved; key again to unlock).");
+        }
+        Config.save();
+        return true;
+    }
+
+    private static String slotName(int i) {
+        return switch (i) {
+            case 39 -> "Head slot";
+            case 38 -> "Chest slot";
+            case 37 -> "Legs slot";
+            case 36 -> "Feet slot";
+            case 40 -> "Offhand slot";
+            default -> "Inventory slot " + i;
+        };
     }
 
     private static boolean locked(int hotbarSlot) {
         return Config.get().lockedSlots != null && Config.get().lockedSlots.contains(hotbarSlot);
     }
 
-    private static void lockMessage() {
+    static void lockMessage() {
         long now = System.currentTimeMillis();
         if (now - lastLockMessage > 1500) {
             lastLockMessage = now;
-            Chat.info("\u00a7cThis hotbar slot is locked. \u00a77/cs lock <1-9> to unlock.");
+            Chat.info("\u00a7cThis slot is locked. \u00a77\"Lock slot\" key (L if unbound) over it to unlock.");
         }
     }
 
@@ -165,5 +287,13 @@ public final class ContainerOverlays {
     public static void listLocks() {
         var l = Config.get().lockedSlots;
         Chat.info(l == null || l.isEmpty() ? "\u00a77No locked hotbar slots." : "\u00a77Locked hotbar slots: \u00a7f" + l);
+        var inv = Config.get().lockedInvSlots;
+        if (inv != null && !inv.isEmpty()) {
+            Chat.info("\u00a77Other locked slots: \u00a7f" + inv.stream().map(ContainerOverlays::slotName).toList());
+        }
+        var menus = Config.get().lockedMenuSlots;
+        if (!menus.isEmpty()) {
+            Chat.info("\u00a77Locked slots in menus: \u00a7f" + menus);
+        }
     }
 }

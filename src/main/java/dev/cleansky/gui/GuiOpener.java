@@ -38,7 +38,7 @@ public final class GuiOpener {
             if (pending) {
                 pending = false;
                 if (mc.player != null && mc.isWindowActive()) {
-                    mc.gui.setScreen(new CleanSkyScreen(0));
+                    mc.gui.setScreen(CleanSkyScreen.home());
                 }
             }
         });

@@ -18,17 +18,25 @@ import java.util.function.BooleanSupplier;
  * input arbitration meant for arbitrarily many simultaneous "Features"). CleanSky only ever runs one
  * Dojo discipline at a time, so this keeps the same public shape and the same tuning numbers
  * (rotateTo's defaults and the values Mastery calls it with are copied as-is), but the bookkeeping
- * behind it is a plain priority list instead of that whole engine. This is a deliberate simplification
- * of the *implementation*, not of the *behavior*: same method names, same numbers, same effect.
+ * behind it is a plain priority list instead of that whole engine. Rotations follow the original's
+ * turn math 1:1 (per frame, as synthetic mouse movement through MouseHandlerTurnMixin, see rotateTo).
+ * Left out: the original's request queue, server-confirmed hotbar swaps and click receipts.
  */
 public final class PlayerController {
     private static final List<Feature> features = new ArrayList<>();
     private static Feature owner;
+    /** The one pending rotation (the original also keeps a single Aim). */
+    private static Aim aim;
 
     private PlayerController() {}
 
     public static Feature feature(String name, BooleanSupplier enabled, int priority) {
-        Feature f = new Feature(name, enabled, priority);
+        return feature(name, enabled, priority, 0);
+    }
+
+    /** Like the original's feature(...): rotationRampMs (0-250) eases the start of every turn in. */
+    public static Feature feature(String name, BooleanSupplier enabled, int priority, int rotationRampMs) {
+        Feature f = new Feature(name, enabled, priority, Math.max(0, Math.min(250, rotationRampMs)));
         features.add(f);
         return f;
     }
@@ -49,12 +57,84 @@ public final class PlayerController {
         }
     }
 
+    /**
+     * Called by MouseHandlerTurnMixin right before vanilla turns the player this frame. Returns the extra
+     * raw mouse counts (x, y) to add, or null. Same math as the original's turn(): degrees per count from
+     * the sensitivity option, inverted axes pre-compensated. Real mouse movement (rawX/rawY != 0) cancels
+     * the turn, as does smooth camera or a spyglass.
+     */
+    public static double[] mouseTurn(double rawX, double rawY) {
+        Aim p = aim;
+        if (p == null) {
+            return null;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null || owner != p.feature || !p.feature.getActive()
+                || rawX != 0.0 || rawY != 0.0 || mc.options.smoothCamera || player.isScoping()) {
+            aim = null;
+            return null;
+        }
+        double[] step = p.step(player.getYRot(), player.getXRot(), System.nanoTime());
+        if (step == null) {
+            return null;
+        }
+        double base = mc.options.sensitivity().get() * 0.6 + 0.2;
+        double degreesPerCount = base * base * base * 8.0 * 0.15;
+        if (!(degreesPerCount > 0.0) || Double.isInfinite(degreesPerCount)) {
+            return null;
+        }
+        double ix = mc.options.invertMouseX().get() ? -1.0 : 1.0;
+        double iy = mc.options.invertMouseY().get() ? -1.0 : 1.0;
+        return new double[]{step[0] / degreesPerCount * ix, step[1] / degreesPerCount * iy};
+    }
+
+    private static final class Aim {
+        final Feature feature;
+        final long rampStartedAt;
+        final double rampSeconds;
+        long sampledAt;
+        double yaw;
+        double pitch;
+        double response;
+        double speed;
+        double tolerance;
+
+        Aim(Feature feature, long now, double rampSeconds) {
+            this.feature = feature;
+            this.sampledAt = now;
+            this.rampStartedAt = now;
+            this.rampSeconds = rampSeconds;
+        }
+
+        /** One step in degrees (yaw, pitch) for the time since the last step, or null if none is due. */
+        double[] step(double currentYaw, double currentPitch, long now) {
+            double dt = Math.min(Math.max(now - sampledAt, 0L) / 1.0E9, 0.05);
+            sampledAt = now;
+            if (dt <= 0.0) {
+                return null;
+            }
+            double dy = yaw - currentYaw;
+            double dp = pitch - currentPitch;
+            double length = Math.hypot(dy, dp);
+            if (length <= tolerance) {
+                return null;
+            }
+            double t = rampSeconds > 0.0
+                    ? Math.max(0.0, Math.min(1.0, Math.max(now - rampStartedAt, 0L) / 1.0E9 / rampSeconds)) : 1.0;
+            double ramp = t * t * (3.0 - 2.0 * t);
+            double scale = Math.min(1.0 - Math.exp(-dt / response), speed * ramp * dt / length);
+            return new double[]{dy * scale, dp * scale};
+        }
+    }
+
     public enum HotbarResult { READY, SWAPPED, BLOCKED }
 
     public static final class Feature {
         private final String name;
         private final BooleanSupplier enabled;
         private final int priority;
+        private final int rampMs;
         private boolean captured;
 
         private Float targetYaw;
@@ -62,7 +142,8 @@ public final class PlayerController {
         private boolean usePressed;
         private final Set<KeyMapping> heldKeys = new HashSet<>();
 
-        private Feature(String name, BooleanSupplier enabled, int priority) {
+        private Feature(String name, BooleanSupplier enabled, int priority, int rampMs) {
+            this.rampMs = rampMs;
             this.name = name;
             this.enabled = enabled;
             this.priority = priority;
@@ -86,6 +167,13 @@ public final class PlayerController {
             }
             targetYaw = null;
             targetPitch = null;
+            dropAim();
+        }
+
+        private void dropAim() {
+            if (aim != null && aim.feature == this) {
+                aim = null;
+            }
         }
 
         public boolean getActive() {
@@ -104,29 +192,64 @@ public final class PlayerController {
         }
 
         /**
-         * Turns toward (yaw, pitch) at up to maxSpeedDegPerSecond, returns true once within
-         * tolerance degrees of the target. responseTimeMs and interactionTolerance are accepted for
-         * call-site compatibility with the reference mod but aren't used by this simpler turner.
+         * Turns toward (yaw, pitch) the way the original does (PlayerControllerUtil.featureRotate + turn):
+         * the target is stored, and every rendered frame MouseHandlerTurnMixin moves the view a
+         * fraction of the way there as synthetic mouse movement (exponential approach with time constant
+         * responseTimeMs, capped at maxSpeedDegPerSecond, optional smoothstep ramp-in). Same clamps as the
+         * original: response 10-500 ms, speed 1-720 deg/s, tolerance 0.02-0.5 deg, interaction tolerance
+         * up to 15 deg. Moving the real mouse cancels the current turn (the original's MANUAL_INPUT).
+         *
+         * Returns true once the view is within the interaction tolerance (or the tolerance, if none is
+         * given), i.e. when the original's interactionAimReady would let a click through.
          */
         public boolean rotateTo(float yaw, float pitch, int responseTimeMs, float maxSpeedDegPerSecond,
                                  float tolerance, float interactionTolerance) {
             if (!getOwnsInput()) {
                 return false;
             }
-            LocalPlayer player = Minecraft.getInstance().player;
-            if (player == null) {
+            Minecraft mc = Minecraft.getInstance();
+            LocalPlayer player = mc.player;
+            if (player == null || mc.options.smoothCamera || player.isScoping()) {
                 return false;
             }
+            float targetPitch = Math.max(-90.0F, Math.min(90.0F, pitch));
+            int response = Math.max(10, Math.min(500, responseTimeMs));
+            float speed = Math.max(1.0F, Math.min(720.0F, maxSpeedDegPerSecond));
+            float tol = Math.max(0.02F, Math.min(0.5F, tolerance));
+            float actionTol = interactionTolerance > 0.0F ? Math.max(tol, Math.min(15.0F, interactionTolerance)) : tol;
             targetYaw = yaw;
-            targetPitch = pitch;
-            float maxStep = maxSpeedDegPerSecond / 20.0F; // degrees per tick, at 20 ticks/sec
+            this.targetPitch = targetPitch;
 
-            float yawDiff = wrapDegrees(yaw - player.getYRot());
-            float pitchDiff = pitch - player.getXRot();
-            player.setYRot(player.getYRot() + clamp(yawDiff, maxStep));
-            player.setXRot(player.getXRot() + clamp(pitchDiff, maxStep));
+            float yawErr = wrapDegrees(yaw - player.getYRot());
+            float pitchErr = targetPitch - player.getXRot();
+            if (Math.abs(yawErr) <= tol && Math.abs(pitchErr) <= tol) {
+                if (aim != null && aim.feature == this) {
+                    aim = null; // settled, like the original's picked(): aim is dropped
+                }
+                return true;
+            }
 
-            return Math.abs(yawDiff) <= tolerance && Math.abs(pitchDiff) <= tolerance;
+            long now = System.nanoTime();
+            Aim a = aim != null && aim.feature == this ? aim : null;
+            if (a == null) {
+                a = new Aim(this, now, rampMs / 1000.0);
+                aim = a;
+            }
+            a.yaw = player.getYRot() + yawErr;
+            a.pitch = targetPitch;
+            a.response = response / 1000.0;
+            a.speed = speed;
+            a.tolerance = tol;
+
+            if (!mc.isWindowActive()) {
+                // Window not focused: vanilla doesn't turn the player, so apply the same step per tick.
+                double[] step = a.step(player.getYRot(), player.getXRot(), now);
+                if (step != null) {
+                    player.setYRot((float) (player.getYRot() + step[0]));
+                    player.setXRot((float) Math.max(-90.0, Math.min(90.0, player.getXRot() + step[1])));
+                }
+            }
+            return Math.abs(yawErr) <= actionTol && Math.abs(pitchErr) <= actionTol;
         }
 
         public static float rotateToDefaultResponseTimeMs() {
@@ -162,6 +285,12 @@ public final class PlayerController {
          * tolerance). Returns true once the view is on target.
          */
         public boolean lookAt(net.minecraft.world.phys.Vec3 point) {
+            return lookAt(point, 100, 240.0F, 0.12F, 0.0F);
+        }
+
+        /** lookAt with explicit rotation values, like the original's lookAt(point, response, speed, tol, actionTol). */
+        public boolean lookAt(net.minecraft.world.phys.Vec3 point, int responseTimeMs, float maxSpeedDegPerSecond,
+                              float tolerance, float interactionTolerance) {
             LocalPlayer player = Minecraft.getInstance().player;
             if (player == null) {
                 return false;
@@ -172,7 +301,7 @@ public final class PlayerController {
             double flat = Math.max(Math.sqrt(dx * dx + dz * dz), 0.001);
             float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
             float pitch = (float) Math.toDegrees(-Math.atan2(dy, flat));
-            return rotateTo(yaw, pitch, 100, 240.0F, 0.12F, 0.0F);
+            return rotateTo(yaw, pitch, responseTimeMs, maxSpeedDegPerSecond, tolerance, interactionTolerance);
         }
 
         /**
@@ -248,6 +377,7 @@ public final class PlayerController {
         public void clearAim() {
             targetYaw = null;
             targetPitch = null;
+            dropAim();
         }
 
         /**
@@ -271,6 +401,7 @@ public final class PlayerController {
         }
 
         private void releaseInputNow() {
+            dropAim();
             if (usePressed) {
                 Minecraft.getInstance().options.keyUse.setDown(false);
                 usePressed = false;
@@ -291,8 +422,5 @@ public final class PlayerController {
             return d;
         }
 
-        private static float clamp(float value, float maxAbs) {
-            return Math.max(-maxAbs, Math.min(maxAbs, value));
-        }
     }
 }

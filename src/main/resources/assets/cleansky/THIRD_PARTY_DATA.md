@@ -3,6 +3,14 @@
 - skyblock-items.json: built from Hypixel's public item list (api.hypixel.net/v2/resources/skyblock/items) and item lore from the NotEnoughUpdates-REPO.
 - npcs.json, leveling.json: from the NotEnoughUpdates-REPO (github.com/NotEnoughUpdates/NotEnoughUpdates-REPO).
 - crimson/*.json: from the SkyHanni-REPO (github.com/SkyHanniStudios/SkyHanni-REPO).
+- reforges.json: reforge names and reforge stones from the NotEnoughUpdates-REPO (constants/reforges.json, constants/reforgestones.json).
+- Run split chat lines in features/RunSplits.java: from Odin's SplitsManager (github.com/odtheking/OdinFabric), BSD 3-Clause, Copyright (c) 2025, odtheking. Only the split names and chat-line patterns are used.
+- Arrow Align solution table in features/dungeons/F7Devices.java: from Odin (github.com/odtheking/OdinFabric), BSD 3-Clause. The jar has no LICENSE file; author per its fabric.mod.json: Odtheking.
+- Skin ID of the healer fairy in features/TiaHider.java: from the SkyHanni-REPO (github.com/hannibal002/SkyHanni-REPO, constants/Skulls.json); only this one ID.
+- features/SpringBoots.java (note pitches and height table): from Odin's SpringBoots module (github.com/odtheking/Odin), BSD 3-Clause, license text below; own code.
+- item-prices.json: crafting and forge recipes, reforge stones and the enchant lists per item type from the NotEnoughUpdates-REPO; names, NPC prices, star and gem slot costs from Hypixel's public item list. Built with tools/build-item-prices.py.
+- dungeons/prices.json: price snapshot from Hypixel's public API (bazaar, auctions, item list), built with tools/build-prices.py.
+- features/dungeons/simonsays/SimonSaysSolver.java (order rules for the skipped first round) and the menu titles / lore patterns in features/dungeons/CroesusHelper.java: after Odin's SimonSays and Croesus modules (github.com/odtheking/Odin), BSD 3-Clause, license text below; own code.
 
 ## NotEnoughUpdates-REPO
 ```
@@ -52,4 +60,36 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+```
+
+## Odin (Arrow Align solutions)
+```
+BSD 3-Clause License
+
+Copyright (c) Odtheking and Odin contributors
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```

@@ -103,6 +103,13 @@ public final class SlotBinds {
         if (mainIdx == null || mc.player == null || mc.gameMode == null) {
             return false;
         }
+        for (Slot s : inv.getMenu().slots) {
+            // the clicked slot was checked already; the other end of the bind may be locked as well
+            if ((s.index == mainIdx || s.index == hb + 36) && ContainerOverlays.isLocked(inv, s)) {
+                ContainerOverlays.lockMessage();
+                return true;
+            }
+        }
         mc.gameMode.handleContainerInput(inv.getMenu().containerId, mainIdx, hb, ContainerInput.SWAP, mc.player);
         return true;
     }

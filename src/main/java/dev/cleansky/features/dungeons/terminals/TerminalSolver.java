@@ -35,7 +35,11 @@ import java.util.concurrent.ThreadLocalRandom;
  * 100–300 %, {@link TerminalGui}); otherwise the solution is drawn over the normal window.
  * "Block wrong clicks" (user request, <b>not in the original</b>) ignores clicks on slots that aren't part of
  * the solution (order terminals: only the next number; Melody: only the current button); hold sneak to click
- * anyway. Simplification: no click prediction; the automation waits for the server's slot update.
+ * anyway. Both also work while "Terminal Solvers" is off (then without the solution colours).
+ *
+ * <p>Like the original, your clicks are predicted: a clicked slot leaves the solution at once, so the next one is shown
+ * and clickable without waiting for the server. The server's slot updates confirm the clicks in order; without an answer
+ * for 500 ms the prediction is dropped. Simplification: the automation doesn't predict, it waits for the slot update.
  */
 public final class TerminalSolver {
     static final class Session {
@@ -45,6 +49,13 @@ public final class TerminalSolver {
         DyeColor rubixGoal;
         List<TerminalLogic.Cell> cells = List.of();
         List<Integer> solution = List.of();
+        /** Own clicks {slot, button} the server hasn't answered yet, oldest first. */
+        final List<int[]> clicked = new ArrayList<>();
+        long lastClickAt;
+        /** What the server last put into each slot. */
+        final java.util.Map<Integer, String> serverSlots = new java.util.HashMap<>();
+        /** "What starts with": clicked slots whose item can't show by its glint that it is done -> done? */
+        final java.util.Map<Integer, Boolean> startsWithDone = new java.util.HashMap<>();
         TerminalLogic.Melody melody;
         // automation (AutomaticTerminalSequence)
         long nextClickAt = openedAt + 400L;
@@ -95,7 +106,7 @@ public final class TerminalSolver {
             }
             ScreenEvents.afterExtract(screen).register((s, g, mx, my, delta) -> {
                 if (customGui(container)) {
-                    TerminalGui.render(g, session, mx, my);
+                    TerminalGui.render(g, view(session), mx, my);
                 } else {
                     render(g, container);
                 }
@@ -104,21 +115,27 @@ public final class TerminalSolver {
                 if (!customGui(container)) {
                     return true;
                 }
-                Integer slot = TerminalGui.slotAt(session, event.x(), event.y());
+                Integer slot = TerminalGui.slotAt(view(session), event.x(), event.y());
                 if (slot != null && !blockWrongClick(container, slot)) {
                     manualClick(mc, session, slot, event.button());
+                    int button = session.match.type() == TerminalLogic.Type.RUBIX && event.button() == 1 ? 1 : 2;
+                    predict(session, slot, button);
                 }
                 return false;
             });
+            // Vanilla would send a second click on the hidden slot under the mouse when the button is let go while an
+            // item sticks to the cursor (Rubix: the picked-up pane), or drag items around.
+            net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.allowMouseRelease(screen).register((s, event) -> !customGui(container));
+            net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.allowMouseDrag(screen).register((s, event, dx, dy) -> !customGui(container));
         });
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             gameTick++;
             if (session != null && mc.gui.screen() != session.screen) {
                 session = null;
             }
-            if (session != null && Config.get().terminalSolverEnabled && typeEnabled(session.match.type())) {
+            if (session != null && active(session)) {
                 update(session);
-                if (Config.get().automaticTerminals) {
+                if (Config.get().automaticTerminals && Config.get().terminalSolverEnabled) {
                     runAutomatic(mc, session);
                 }
             }
@@ -128,8 +145,7 @@ public final class TerminalSolver {
     /** True while the custom terminal GUI replaces this window. */
     static boolean customGui(AbstractContainerScreen<?> screen) {
         Session s = session;
-        return s != null && s.screen == screen && Config.get().terminalSolverEnabled && Config.get().terminalCustomGui
-                && typeEnabled(s.match.type());
+        return s != null && s.screen == screen && Config.get().terminalCustomGui;
     }
 
     /** A terminal window (by title), whether or not the solver is on. */
@@ -144,27 +160,47 @@ public final class TerminalSolver {
     /** "Block wrong clicks": true = ignore this click on {@code slot} (sneak overrides). */
     public static boolean blockWrongClick(net.minecraft.client.gui.screens.Screen screen, int slot) {
         Session s = session;
-        if (s == null || s.screen != screen || !Config.get().terminalSolverEnabled || !Config.get().terminalBlockWrongClicks
-                || !typeEnabled(s.match.type()) || dev.cleansky.util.PhysicalKeys.sneak()) {
+        if (s == null || s.screen != screen || !Config.get().terminalBlockWrongClicks || dev.cleansky.util.PhysicalKeys.sneak()) {
             return false;
         }
         if (slot < 0 || slot >= containerRows(s.screen) * 9) {
             return false;
         }
-        return switch (s.match.type()) {
-            case NUMBERS -> s.solution.isEmpty() || s.solution.get(0) != slot;
-            case MELODY -> s.melody == null || s.melody.buttonSlot() == null || s.melody.buttonSlot() != slot;
-            default -> !s.solution.contains(slot);
+        return wrong(s.match.type(), s.solution, s.melody, slot);
+    }
+
+    /** Whether {@code slot} is not what the terminal wants next. */
+    static boolean wrong(TerminalLogic.Type type, List<Integer> solution, TerminalLogic.Melody melody, int slot) {
+        return switch (type) {
+            case NUMBERS -> solution.isEmpty() || solution.get(0) != slot;
+            case MELODY -> melody == null || melody.buttonSlot() == null || melody.buttonSlot() != slot;
+            default -> !solution.contains(slot);
         };
     }
 
-    /** A click in the custom GUI: the same click the normal window would send (Rubix keeps left/right). */
+    /** Solution colours for this terminal type are on. */
+    static boolean showsSolution(TerminalLogic.Type t) {
+        return Config.get().terminalSolverEnabled && typeEnabled(t);
+    }
+
+    /** Something needs the solution: the colours, the custom GUI or "Block wrong clicks" (each works on its own). */
+    private static boolean active(Session s) {
+        return showsSolution(s.match.type()) || Config.get().terminalCustomGui || Config.get().terminalBlockWrongClicks;
+    }
+
+    private static TerminalGui.View view(Session s) {
+        List<Slot> slots = s.screen.getMenu().slots;
+        return new TerminalGui.View(s.match.type(), s.screen.getTitle().getString(), containerRows(s.screen), s.screen.width, s.screen.height,
+                20, i -> i < slots.size() ? slots.get(i).getItem() : ItemStack.EMPTY, s.cells, s.solution, s.melody);
+    }
+
+    /** A click in the custom GUI: a middle click like in the original, a right click for the way back in Rubix. */
     private static void manualClick(Minecraft mc, Session s, int slot, int mouseButton) {
         if (mc.player == null || mc.gameMode == null) {
             return;
         }
-        if (s.match.type() == TerminalLogic.Type.RUBIX) {
-            mc.gameMode.handleContainerInput(s.screen.getMenu().containerId, slot, mouseButton == 1 ? 1 : 0, ContainerInput.PICKUP, mc.player);
+        if (s.match.type() == TerminalLogic.Type.RUBIX && mouseButton == 1) {
+            mc.gameMode.handleContainerInput(s.screen.getMenu().containerId, slot, 1, ContainerInput.PICKUP, mc.player);
         } else {
             mc.gameMode.handleContainerInput(s.screen.getMenu().containerId, slot, 2, ContainerInput.CLONE, mc.player);
         }
@@ -185,6 +221,77 @@ public final class TerminalSolver {
                 stack.getCount(), stack.hasFoil(), allowsGlint, pane);
     }
 
+    /** Your click in the normal terminal window (called right before vanilla sends it). */
+    public static void onVanillaClick(net.minecraft.client.gui.screens.Screen screen, int slot, int button) {
+        Session s = session;
+        if (s != null && s.screen == screen && !customGui(s.screen) && active(s) && slot >= 0 && slot < containerRows(s.screen) * 9) {
+            predict(s, slot, button);
+        }
+    }
+
+    private static void predict(Session s, int slot, int button) {
+        if (s.match.type() == TerminalLogic.Type.MELODY || !s.solution.contains(slot)) {
+            return;
+        }
+        s.clicked.add(new int[] {slot, button});
+        s.lastClickAt = System.currentTimeMillis();
+        if (s.match.type() == TerminalLogic.Type.STARTS_WITH) {
+            s.startsWithDone.putIfAbsent(slot, false);
+        }
+        List<Integer> next = new ArrayList<>(s.solution);
+        simulate(s, next, slot, button);
+        s.solution = List.copyOf(next);
+    }
+
+    /** What a click does to the solution (the original's simulateClick). */
+    private static void simulate(Session s, List<Integer> solution, int slot, int button) {
+        if (s.match.type() == TerminalLogic.Type.RUBIX && button == 1) {
+            solution.add(slot);
+            if (Collections.frequency(solution, slot) >= 5) {
+                solution.removeIf(x -> x == slot);
+            }
+        } else {
+            solution.remove((Integer) slot);
+        }
+    }
+
+    /** The server changed {@code slot} (-1 = all slots) of this window; called after vanilla applied it. */
+    public static void onServerSlots(int containerId, int slot) {
+        Session s = session;
+        if (s == null || s.screen.getMenu().containerId != containerId || !Minecraft.getInstance().isSameThread()
+                || !active(s)) {
+            return;
+        }
+        List<Slot> slots = s.screen.getMenu().slots;
+        int end = Math.min(containerRows(s.screen) * 9, slots.size());
+        if (slot >= end) {
+            return;
+        }
+        for (int i = slot < 0 ? 0 : slot; i < (slot < 0 ? end : slot + 1); i++) {
+            TerminalLogic.Cell cell = toCell(slots.get(i).getItem(), i);
+            String now = cell.itemId() + '|' + cell.count() + '|' + cell.hasGlint() + '|' + cell.displayName();
+            String before = s.serverSlots.put(i, now);
+            if (s.startsWithDone.containsKey(i) && (slot >= 0 || s.clicked.stream().anyMatch(c -> c[0] == cell.index()))) {
+                // items that may glint on their own never look "done", so the answer to your click counts
+                s.startsWithDone.put(i, cell.allowsGlint() && cell.hasGlint());
+            }
+            if (before != null && !before.equals(now)) {
+                for (int k = 0; k < s.clicked.size(); k++) {
+                    if (s.clicked.get(k)[0] == i) {
+                        // clicks are answered in order: earlier ones on items that always glint are done too
+                        for (int[] c : s.clicked.subList(0, k)) {
+                            s.cells.stream().filter(x -> x.index() == c[0] && x.allowsGlint() && x.hasGlint())
+                                    .forEach(x -> s.startsWithDone.put(x.index(), true));
+                        }
+                        s.clicked.subList(0, k + 1).clear();
+                        break;
+                    }
+                }
+            }
+        }
+        update(s);
+    }
+
     private static void update(Session s) {
         int rows = containerRows(s.screen);
         List<Slot> slots = s.screen.getMenu().slots;
@@ -199,10 +306,24 @@ public final class TerminalSolver {
         List<Integer> visible = s.match.type().visibleSlots(rows);
         int laneCount = s.match.type() == TerminalLogic.Type.MELODY ? s.match.type().rows - 1 : 4;
         TerminalLogic.Resolution r = TerminalLogic.resolve(s.match, cells, s.rubixGoal, laneCount);
-        if (s.match.type() == TerminalLogic.Type.RUBIX && s.rubixGoal == null && !r.clicks().isEmpty()) {
+        // lock the Rubix colour only once every pane is there, or a half-filled window picks the wrong one
+        if (s.match.type() == TerminalLogic.Type.RUBIX && s.rubixGoal == null && !r.clicks().isEmpty()
+                && cells.stream().filter(c -> visible.contains(c.index()) && c.paneColor() != null).count() == visible.size()) {
             s.rubixGoal = r.rubixGoal();
         }
-        s.solution = r.clicks().stream().filter(visible::contains).toList();
+        if (!s.clicked.isEmpty() && System.currentTimeMillis() - s.lastClickAt >= 500L) {
+            s.clicked.clear();
+        }
+        List<Integer> solution = new ArrayList<>();
+        for (int slot : r.clicks()) {
+            if (visible.contains(slot) && !Boolean.TRUE.equals(s.startsWithDone.get(slot))) {
+                solution.add(slot);
+            }
+        }
+        for (int[] c : s.clicked) {
+            simulate(s, solution, c[0], c[1]);
+        }
+        s.solution = List.copyOf(solution);
         s.melody = s.match.type() == TerminalLogic.Type.MELODY ? TerminalLogic.melodyState(cells, laneCount) : null;
     }
 
@@ -220,7 +341,7 @@ public final class TerminalSolver {
 
     private static void render(net.minecraft.client.gui.GuiGraphicsExtractor g, AbstractContainerScreen<?> screen) {
         Session s = session;
-        if (s == null || s.screen != screen || !Config.get().terminalSolverEnabled || !typeEnabled(s.match.type())) {
+        if (s == null || s.screen != screen || !showsSolution(s.match.type())) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();

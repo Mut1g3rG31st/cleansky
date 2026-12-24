@@ -8,28 +8,25 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
 /**
- * Walks the player toward a target position: turns to face it, holds forward (and sprint, if far
- * enough away), and jumps if it hasn't made progress in a while. This replaces the reference mod's
- * WalkingPathfinder/GroundTerrain/MeleeSession/WalkToController subsystem (7,864 lines of tuned corner
- * recovery, stuck detection, connector-jump logic and ground-material path costs) with a plain
- * straight-line walk. It reaches the same practical goal (get to the target) for the open, mostly flat
- * Dojo arenas, but has none of that tuning, so it won't navigate tricky terrain as gracefully.
+ * Walks a feature's player to a target: turns toward the next point of the way, holds forward and sprint, jumps where the
+ * way needs it. The way comes from {@link PathWalker} (around walls, over slabs, stairs and gaps), the counterpart of
+ * the reference mod's WalkToController / MeleeNavigator; those are tuned further for fighting. With the
+ * edge guard on, it stays off edges, doesn't jump gaps and doesn't step where there's no floor. If there is no way,
+ * it walks straight at the target like before.
  */
 public final class SimpleNavigator {
     private static final double ARRIVE_DISTANCE = 2.2;
     private static final double SPRINT_DISTANCE = 4.0;
-    private static final double STUCK_DISTANCE_SQ = 0.03 * 0.03;
-    private static final long STUCK_CHECK_MS = 600L;
-    private static final long JUMP_COOLDOWN_MS = 800L;
+    private static final float TURN_FIRST = 55.0F;
 
-    private Vec3 lastPos;
-    private long lastStuckCheckAt;
-    private long nextJumpAllowedAt;
+    private final PathWalker walker = new PathWalker();
 
     public void reset() {
-        lastPos = null;
-        lastStuckCheckAt = 0L;
-        nextJumpAllowedAt = 0L;
+        walker.reset();
+    }
+
+    public PathWalker walker() {
+        return walker;
     }
 
     /** Call every tick while walking. Returns true once close enough to the target to stop and act. */
@@ -37,50 +34,52 @@ public final class SimpleNavigator {
         return walkToward(feature, target, ARRIVE_DISTANCE, false);
     }
 
-    /**
-     * Like walkToward(feature, target), with a custom arrival distance and an optional edge guard:
-     * with edgeSafe on, it refuses to step forward if there's no floor in the next ~0.9 blocks
-     * (checks one and two blocks down), so it won't walk you off a platform. Returns true when
-     * arrived, false while walking or while blocked by an edge.
-     */
+    /** Like walkToward(feature, target), with a custom arrival distance and an optional edge guard. */
     public boolean walkToward(PlayerController.Feature feature, Vec3 target, double arriveDistance, boolean edgeSafe) {
-        Minecraft mc = Minecraft.getInstance();
-        LocalPlayer player = mc.player;
+        LocalPlayer player = Minecraft.getInstance().player;
         if (player == null || !feature.getOwnsInput()) {
             return false;
         }
-
-        Vec3 pos = player.position();
-        double dx = target.x - pos.x;
-        double dz = target.z - pos.z;
-        double distance = Math.sqrt(dx * dx + dz * dz);
-
-        if (distance <= arriveDistance) {
-            stop(feature);
-            return true;
-        }
-
-        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
-        feature.rotateTo(yaw, player.getXRot(), 100, 360.0F, 2.0F, 0.0F);
-        if (edgeSafe && !hasFloorAhead(mc.level, pos, dx / distance, dz / distance)) {
-            stop(feature);
-            return false;
-        }
-        feature.setKeyDown(mc.options.keyUp, true);
-        feature.setKeyDown(mc.options.keySprint, distance > SPRINT_DISTANCE);
-
-        long now = System.currentTimeMillis();
-        if (lastPos == null || now - lastStuckCheckAt >= STUCK_CHECK_MS) {
-            if (lastPos != null && lastPos.distanceToSqr(pos) < STUCK_DISTANCE_SQ && now >= nextJumpAllowedAt) {
-                feature.setKeyDown(mc.options.keyJump, true);
-                nextJumpAllowedAt = now + JUMP_COOLDOWN_MS;
-            } else {
-                feature.setKeyDown(mc.options.keyJump, false);
+        PathWalker.Step step = walker.steer(target, arriveDistance,
+                edgeSafe ? PathFinder.Options.EDGE_SAFE : PathFinder.Options.NORMAL);
+        switch (step.status()) {
+            case ARRIVED -> {
+                stop(feature);
+                return true;
             }
-            lastPos = pos;
-            lastStuckCheckAt = now;
+            case SEARCHING -> stop(feature);
+            case MOVING -> press(feature, step.aim(), step.forward(), step.jump(), target, edgeSafe, player.getXRot());
+            case FAILED -> press(feature, target, true, false, target, edgeSafe, player.getXRot());
         }
         return false;
+    }
+
+    /** Turns to the point and walks. */
+    public void press(PlayerController.Feature feature, Vec3 aim, boolean forward, boolean jump, Vec3 target, boolean edgeSafe,
+                      float pitch) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        Vec3 pos = player.position();
+        double dx = aim.x - pos.x;
+        double dz = aim.z - pos.z;
+        double distance = Math.sqrt(dx * dx + dz * dz);
+        float yaw = distance < 0.05 ? player.getYRot() : PathWalker.yawTo(pos, aim);
+        feature.rotateTo(yaw, pitch, 100, 360.0F, 0.5F, 0.0F);
+        float error = Math.abs(net.minecraft.util.Mth.wrapDegrees(yaw - player.getYRot()));
+        boolean go = forward && (error < TURN_FIRST || !player.onGround());
+        if (go && edgeSafe && player.onGround() && distance > 0.05) {
+            // the way you'd really walk: where you look, not where the point is
+            double look = Math.toRadians(player.getYRot());
+            go = hasFloorAhead(mc.level, pos, -Math.sin(look), Math.cos(look));
+        }
+        double left = Math.hypot(target.x - pos.x, target.z - pos.z);
+        double speed = player.getDeltaMovement().horizontalDistance();
+        if (go && player.onGround() && speed > 0.3 && left < speed * 3) {
+            go = false; // very fast (speed boosts): let go early instead of sliding past the target
+        }
+        feature.setKeyDown(mc.options.keyUp, go);
+        feature.setKeyDown(mc.options.keySprint, go && left > SPRINT_DISTANCE);
+        feature.setKeyDown(mc.options.keyJump, jump && (error < 35.0F || player.isInWater()));
     }
 
     /** True if there's a solid block under the spot ~0.9 blocks ahead (one or two blocks down). */

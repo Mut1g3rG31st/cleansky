@@ -5,7 +5,9 @@ import dev.cleansky.dojo.PlayerController;
 import dev.cleansky.render.Esp;
 import dev.cleansky.render.EspColor;
 import dev.cleansky.render.WorldRender;
+import dev.cleansky.util.BlockUpdates;
 import dev.cleansky.util.ScoreboardUtil;
+import dev.cleansky.util.ServerTicks;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
@@ -29,8 +31,10 @@ import java.util.concurrent.ThreadLocalRandom;
  * Simon Says" (UAYOR) looks at and presses the buttons itself, with the original's click delay
  * (120–240 ms) and the optional start-button skip.
  *
- * <p>Simplification: lamp (sea lantern) and pressed-button changes are detected by checking the 4x4
- * panel every tick instead of hooking block-update packets.
+ * <p>Lamp and button changes come from {@code util/BlockUpdates}: packets like in the original for the automation, real
+ * block changes for the highlight.
+ * The highlight uses {@link SimonSaysSolver} (<b>not in the original</b>), which also understands a skip clicked by
+ * hand; {@link SimonSaysState} stays 1:1 and only drives "Automatic Simon Says".
  */
 public final class SimonSaysHelper {
     private static final BlockPos START = new BlockPos(110, 121, 91);
@@ -41,8 +45,8 @@ public final class SimonSaysHelper {
     private static final SimonSaysState state = new SimonSaysState();
     private static final PlayerController.Feature control =
             PlayerController.feature("SimonSaysHelper", () -> canAutomate() && state.running, 0);
-    private static final boolean[] lampWas = new boolean[16];
-    private static final boolean[] poweredWas = new boolean[16];
+    private static final SimonSaysSolver solver = new SimonSaysSolver();
+    private static long ticks;
 
     private static ClientLevel world;
     private static BlockPos automaticClick;
@@ -78,15 +82,18 @@ public final class SimonSaysHelper {
             }
             return InteractionResult.PASS;
         });
+        BlockUpdates.register(SimonSaysHelper::onBlockUpdate);
+        BlockUpdates.registerChange(SimonSaysHelper::onBlockChange);
         WorldRender.register(frame -> {
             Minecraft mc = Minecraft.getInstance();
-            if (!Config.get().simonSaysHelperEnabled || !state.running || !inDeviceWorld()
+            if (!Config.get().simonSaysHelperEnabled || solver.order.isEmpty() || !inDeviceWorld()
                     || mc.player == null || mc.player.distanceToSqr(START_CENTER) > 1600.0) {
                 return;
             }
-            for (int i = state.progress; i < state.sequence.size(); i++) {
-                SimonSaysState.Button b = state.sequence.get(i);
-                String hex = switch (i - state.progress) {
+            int progress = solver.progress(now());
+            for (int i = progress; i < solver.order.size(); i++) {
+                SimonSaysState.Button b = solver.order.get(i);
+                String hex = switch (i - progress) {
                     case 0 -> Config.get().simonSaysFirstColor;
                     case 1 -> Config.get().simonSaysSecondColor;
                     default -> Config.get().simonSaysThirdColor;
@@ -105,8 +112,7 @@ public final class SimonSaysHelper {
             stopAutomation();
             state.worldChanged();
             automaticClick = null;
-            java.util.Arrays.fill(lampWas, false);
-            java.util.Arrays.fill(poweredWas, false);
+            solver.worldChanged(now20());
             world = mc.level;
         }
     }
@@ -145,28 +151,83 @@ public final class SimonSaysHelper {
                     Config.get().automaticSimonSaysSkip)) {
                 clearAim();
             }
-        } else if (pos.getX() == 110 && pos.equals(automaticClick)) {
-            state.deviceUsed(new SimonSaysState.Button(pos.getY(), pos.getZ()), now());
+        } else if (onPanel(pos, 110)) {
+            SimonSaysState.Button b = new SimonSaysState.Button(pos.getY(), pos.getZ());
+            solver.clicked(b, now());
+            if (pos.equals(automaticClick)) {
+                state.deviceUsed(b, now());
+            }
         }
     }
 
-    /** Edge detection on the 4x4 panel, standing in for the original's block-update hook. */
-    private static void scanPanel() {
-        int i = 0;
+    private static boolean onPanel(BlockPos pos, int x) {
+        return pos.getX() == x && pos.getY() >= 120 && pos.getY() < 124 && pos.getZ() >= 92 && pos.getZ() < 96;
+    }
+
+    /** Server ticks on Hypixel (pings), client ticks elsewhere. */
+    private static long now20() {
+        return ServerTicks.available() ? ServerTicks.now() : ticks;
+    }
+
+    /** How many of the 16 panel buttons are there right now. */
+    private static int buttons() {
+        int n = 0;
         for (int y = 120; y < 124; y++) {
-            for (int z = 92; z < 96; z++, i++) {
-                SimonSaysState.Button button = new SimonSaysState.Button(y, z);
-                boolean lamp = world.getBlockState(new BlockPos(111, y, z)).getBlock() == Blocks.SEA_LANTERN;
-                BlockState b = world.getBlockState(new BlockPos(110, y, z));
-                boolean powered = b.getBlock() == Blocks.STONE_BUTTON && b.getValue(BlockStateProperties.POWERED);
-                if (lamp && !lampWas[i]) {
-                    state.lamp(button);
+            for (int z = 92; z < 96; z++) {
+                if (world.getBlockState(new BlockPos(110, y, z)).getBlock() == Blocks.STONE_BUTTON) {
+                    n++;
                 }
-                if (powered && !poweredWas[i]) {
-                    state.powered(button);
+            }
+        }
+        return n;
+    }
+
+    /** Packets, like the original: only for the 1:1 state of "Automatic Simon Says". */
+    private static void onBlockUpdate(BlockPos pos, BlockState block) {
+        if (pos.getX() != 110 && pos.getX() != 111 || !enabled() || !inDeviceWorld()) {
+            return;
+        }
+        synchronizeWorld();
+        SimonSaysState.Button b = new SimonSaysState.Button(pos.getY(), pos.getZ());
+        if (onPanel(pos, 111) && block.getBlock() == Blocks.SEA_LANTERN) {
+            state.lamp(b);
+        } else if (onPanel(pos, 110) && powered(block)) {
+            state.powered(b);
+        }
+    }
+
+    private static boolean powered(BlockState block) {
+        return block.getBlock() == Blocks.STONE_BUTTON && block.getValue(BlockStateProperties.POWERED);
+    }
+
+    /**
+     * Real changes, for the highlight. Packets won't do here: the server sends a clicked block again with every click, so
+     * the start button, still pressed, looked like a new start during a skip and the order was thrown away.
+     */
+    private static void onBlockChange(BlockPos pos, BlockState old, BlockState block) {
+        if (pos.getX() != 110 && pos.getX() != 111 || !enabled() || !inDeviceWorld()) {
+            return;
+        }
+        synchronizeWorld();
+        if (world == null) {
+            return;
+        }
+        SimonSaysState.Button b = new SimonSaysState.Button(pos.getY(), pos.getZ());
+        if (pos.equals(START)) {
+            if (powered(block)) {
+                solver.started(now20());
+            }
+        } else if (onPanel(pos, 111)) {
+            if (old.getBlock() == Blocks.SEA_LANTERN && block.getBlock() == Blocks.OBSIDIAN) {
+                solver.lampShown(b, now20());
+            }
+        } else if (onPanel(pos, 110)) {
+            if (block.isAir()) {
+                if (buttons() < 8) {
+                    solver.buttonsGone(now20());
                 }
-                lampWas[i] = lamp;
-                poweredWas[i] = powered;
+            } else if (old.getBlock() == Blocks.STONE_BUTTON && powered(block)) {
+                solver.pressed(b, now20());
             }
         }
     }
@@ -177,9 +238,14 @@ public final class SimonSaysHelper {
         if (!enabled() || !inDeviceWorld() || mc.player == null || !mc.player.isAlive() || world == null) {
             stopAutomation();
             state.stop();
+            solver.stop();
             return;
         }
-        scanPanel();
+        ticks++;
+        solver.tick(buttons(), now20());
+        if (!solver.order.isEmpty() && deviceNames().stream().anyMatch(n -> n.contains("Device Active"))) {
+            solver.stop();
+        }
         if (!state.running) {
             stopAutomation();
             return;

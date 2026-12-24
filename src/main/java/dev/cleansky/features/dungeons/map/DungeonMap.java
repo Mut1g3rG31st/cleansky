@@ -38,16 +38,18 @@ import java.util.Set;
  * with the original's colours.
  *
  * <p>Simplifications: drawn with plain rectangles at a fixed, configurable position (X/Y settings
- * instead of the movable overlay); player markers are dots (yours green, others white) instead of heads
- * and arrows; the map is read from slot 9 every 5 ticks instead of from the map packet.
+ * instead of the movable overlay); no arrow markers; the map is read from slot 9 every 5 ticks instead of from the
+ * map packet.
  *
  * <p>User request, <b>not in the original</b>: "Room names" writes each room's name and its secrets
- * ("found/total", found read from the action bar while you stand in the room) onto the map; the text is white
- * while the room isn't cleared and turns green once it is (white or green checkmark), red when failed, grey
- * for hidden rooms. "Show all hidden rooms" draws every room scanned in the world, even unexplored ones.
- * Below the map: how many secrets are still needed (from {@code DungeonScore}).
- * "Player heads": loaded players are drawn as their skin's face, turned by where they look, at their exact
- * position; map markers without a loaded player stay white dots.
+ * ("found/total", found read from the action bar while you stand in the room) onto the map; the text is dark
+ * while the room isn't cleared ("Uncleared room text"), white once it is cleared and green when all its secrets are
+ * found (green checkmark), red when failed, grey for rooms nobody has opened yet. "Show all hidden rooms" draws every
+ * room scanned in the world, even unexplored ones. Below the map: how many secrets are still needed (from
+ * {@code DungeonScore}). "Player heads": you and your living teammates as faces, turned by where they look. Loaded
+ * players are at their exact position; the others come from the vanilla map's markers, which the server sends for the
+ * whole party (assigned like in the original: by name, otherwise in tab-list order, checked against loaded players).
+ * The same map is drawn next to the Spirit Leap menu ({@code LeapOverlay}).
  */
 public final class DungeonMap {
     static final class Room {
@@ -68,6 +70,10 @@ public final class DungeonMap {
         final int cz;
         String type = "NORMAL";
         boolean opened;
+        /** Was a Wither/Blood door at some point; stays true after opening. */
+        boolean key;
+        /** The vanilla map still draws it as a closed Wither door. */
+        boolean mapLocked;
 
         Door(int cx, int cz) {
             this.cx = cx;
@@ -86,6 +92,31 @@ public final class DungeonMap {
     // map layout (DungeonMapLayout)
     private static int[] layout; // roomSize, roomGap, offsetX, offsetZ
     private static final List<double[]> markers = new ArrayList<>();
+    private static MapId lastMap;
+
+    /** A living teammate on the map; u/v in rooms (0-6), su/sv smoothed for drawing. */
+    static final class Mate {
+        final String name;
+        final String cls;
+        net.minecraft.client.multiplayer.PlayerInfo row;
+        double u = Double.NaN;
+        double v;
+        double su;
+        double sv;
+        float yaw;
+        boolean loaded;
+
+        Mate(String name, String cls) {
+            this.name = name;
+            this.cls = cls;
+        }
+    }
+
+    /** A head drawn on the map: where it is and whose it is. */
+    public record Head(String name, String cls, float x, float y, int size) {}
+
+    private static Map<String, Mate> mates = new java.util.LinkedHashMap<>();
+    private static long lastFrame;
 
     private DungeonMap() {}
 
@@ -154,6 +185,8 @@ public final class DungeonMap {
         foundEntrance = 5;
         layout = null;
         markers.clear();
+        lastMap = null;
+        mates.clear();
     }
 
     private static int[] floorDims() {
@@ -172,7 +205,8 @@ public final class DungeonMap {
             world = mc.level;
             reset();
         }
-        if (!Config.get().dungeonMapEnabled || mc.player == null || world == null || !ScoreboardUtil.inDungeon()) {
+        if (!(Config.get().dungeonMapEnabled || Config.get().teamSummary || dev.cleansky.features.dungeons.WitherDoorHighlight.enabled())
+                || mc.player == null || world == null || !ScoreboardUtil.inDungeon()) {
             return;
         }
         tick++;
@@ -186,8 +220,12 @@ public final class DungeonMap {
                 identifyRooms();
             }
         }
-        if (tick % 5 == 0 && !DungeonState.inBoss()) {
-            readMapItem(mc);
+        if (!DungeonState.inBoss()) {
+            MapItemSavedData data = mapData(mc);
+            if (tick % 5 == 0 && data != null) {
+                readMapItem(data);
+            }
+            updateMates(mc, data);
         }
     }
 
@@ -354,8 +392,10 @@ public final class DungeonMap {
                 d.type = "ENTRANCE";
             } else if (b == Blocks.COAL_BLOCK) {
                 d.type = "WITHER";
+                d.key = true;
             } else if (b == Blocks.DYED_TERRACOTTA.red()) {
                 d.type = "BLOOD";
+                d.key = true;
             } else if (!d.opened) {
                 d.type = "NORMAL";
             }
@@ -364,15 +404,18 @@ public final class DungeonMap {
 
     // ---- vanilla map (DungeonMapScanner) ----
 
-    private static void readMapItem(Minecraft mc) {
-        ItemStack stack = mc.player.getInventory().getItem(8);
-        MapId id = stack.get(DataComponents.MAP_ID);
-        if (id == null || (id.id() & 1000) != 0) {
-            return;
+    /** The dungeon map from hotbar slot 9 (the last one seen while the slot shows something else, e.g. arrows). */
+    private static MapItemSavedData mapData(Minecraft mc) {
+        MapId id = mc.player.getInventory().getItem(8).get(DataComponents.MAP_ID);
+        if (id != null && (id.id() & 1000) == 0) {
+            lastMap = id;
         }
-        MapItemSavedData data = mc.level.getMapData(id);
+        return lastMap == null ? null : mc.level.getMapData(lastMap);
+    }
+
+    private static void readMapItem(MapItemSavedData data) {
         int[] dims = floorDims();
-        if (data == null || dims == null) {
+        if (dims == null) {
             return;
         }
         byte[] colors = data.colors.clone();
@@ -383,15 +426,165 @@ public final class DungeonMap {
             }
         }
         updateRoomsAndDoors(colors);
-        markers.clear();
-        for (MapDecoration d : data.getDecorations()) {
-            if (d.type().equals(MapDecorationTypes.PLAYER) || d.type().equals(MapDecorationTypes.PLAYER_OFF_MAP)
-                    || d.type().equals(MapDecorationTypes.PLAYER_OFF_LIMITS)) {
-                double px = (d.x() + 128) / 2.0;
-                double pz = (d.y() + 128) / 2.0;
-                markers.add(new double[] {(px - layout[2]) / layout[1], (pz - layout[3]) / layout[1]});
+    }
+
+    private record Icon(double u, double v, float yaw, String name) {
+        double distance(double pu, double pv) {
+            return Math.hypot(u - pu, v - pv);
+        }
+    }
+
+    /** Positions of all living teammates (DungeonMapScanner.updatePlayerIcons). */
+    private static void updateMates(Minecraft mc, MapItemSavedData data) {
+        double selfU = (mc.player.getX() + 200) / 32.0;
+        double selfV = (mc.player.getZ() + 200) / 32.0;
+        List<Icon> icons = new ArrayList<>();
+        if (data != null && layout != null) {
+            for (MapDecoration d : data.getDecorations()) {
+                if (d.type().equals(MapDecorationTypes.PLAYER) || d.type().equals(MapDecorationTypes.PLAYER_OFF_MAP)
+                        || d.type().equals(MapDecorationTypes.PLAYER_OFF_LIMITS)) {
+                    double px = (d.x() + 128) / 2.0;
+                    double pz = (d.y() + 128) / 2.0;
+                    icons.add(new Icon((px - layout[2]) / layout[1], (pz - layout[3]) / layout[1], d.rot() * 22.5f,
+                            d.name().map(n -> n.getString().replaceAll("\u00a7.", "").trim()).orElse("")));
+                }
             }
         }
+        markers.clear();
+        for (Icon i : icons) {
+            markers.add(new double[] {i.u, i.v});
+        }
+
+        String me = mc.player.getGameProfile().name();
+        Map<String, Mate> next = new java.util.LinkedHashMap<>();
+        for (var row : dev.cleansky.features.dungeons.LeapOverlay.party()) {
+            if (row.name().equalsIgnoreCase(me) || row.cls().equals("DEAD")) {
+                continue;
+            }
+            Mate old = mates.get(row.name());
+            Mate m = old != null && old.cls.equals(row.cls()) ? old : new Mate(row.name(), row.cls());
+            if (old != null && old != m) {
+                m.u = old.u;
+                m.v = old.v;
+                m.su = old.su;
+                m.sv = old.sv;
+                m.yaw = old.yaw;
+            }
+            m.row = row.info();
+            m.loaded = false;
+            next.put(row.name(), m);
+        }
+        mates = next;
+        List<Mate> others = new ArrayList<>(next.values());
+        for (var p : mc.level.players()) {
+            Mate m = p == mc.player ? null : next.get(p.getGameProfile().name());
+            if (m != null) {
+                m.loaded = true;
+                m.yaw = p.getYRot();
+                place(m, (p.getX() + 200) / 32.0, (p.getZ() + 200) / 32.0);
+            }
+        }
+        if (icons.isEmpty() || others.isEmpty()) {
+            return;
+        }
+        if (icons.size() > others.size()) {
+            icons.remove(icons.stream().min(java.util.Comparator.comparingDouble(i -> i.distance(selfU, selfV))).orElseThrow());
+        }
+        List<Mate> open = new ArrayList<>(others);
+        for (Mate m : others) {
+            Icon named = icons.stream().filter(i -> i.name.equalsIgnoreCase(m.name)).findFirst().orElse(null);
+            if (named != null) {
+                assign(m, named);
+                icons.remove(named);
+                open.remove(m);
+            }
+        }
+        // Without names the markers come in tab-list order; trust that only if it fits every player we can see.
+        boolean inOrder = icons.size() == open.size();
+        for (int i = 0; inOrder && i < open.size(); i++) {
+            Mate m = open.get(i);
+            inOrder = !m.loaded || icons.get(i).distance(m.u, m.v) < 0.6;
+        }
+        if (!inOrder) {
+            take(open, icons, 0.6, true);
+            take(open, icons, 0.4, false);
+        }
+        for (int i = 0; i < Math.min(open.size(), icons.size()); i++) {
+            assign(open.get(i), icons.get(i));
+        }
+    }
+
+    /** Gives each (loaded) mate the nearest marker within {@code max} rooms of their last position. */
+    private static void take(List<Mate> open, List<Icon> icons, double max, boolean loadedOnly) {
+        for (Mate m : List.copyOf(open)) {
+            if (loadedOnly && !m.loaded || Double.isNaN(m.u)) {
+                continue;
+            }
+            Icon best = icons.stream().min(java.util.Comparator.comparingDouble(i -> i.distance(m.u, m.v))).orElse(null);
+            if (best != null && best.distance(m.u, m.v) < max) {
+                assign(m, best);
+                icons.remove(best);
+                open.remove(m);
+            }
+        }
+        if (loadedOnly) {
+            open.removeIf(m -> m.loaded);
+        }
+    }
+
+    private static void assign(Mate m, Icon i) {
+        if (!m.loaded) {
+            m.yaw = i.yaw;
+            place(m, i.u, i.v);
+        }
+    }
+
+    private static void place(Mate m, double u, double v) {
+        if (Double.isNaN(m.u) || Math.hypot(u - m.su, v - m.sv) > 1.5) {
+            m.su = u;
+            m.sv = v;
+        }
+        m.u = u;
+        m.v = v;
+    }
+
+    /** Grid position {cx, cz} of the unopened Blood door, if the map knows it. */
+    public static int[] bloodDoor() {
+        for (Door d : doors.values()) {
+            if ("BLOOD".equals(d.type) && !d.opened) {
+                return new int[] {d.cx, d.cz};
+            }
+        }
+        return null;
+    }
+
+    /** A door that needs or needed a key, at grid position cx/cz; guess = one of several doors of the Fairy room. */
+    public record KeyDoor(int cx, int cz, boolean blood, boolean fairy, boolean opened, boolean guess) {}
+
+    /**
+     * Every Wither, Fairy and Blood door known so far, opened ones included. The Fairy door's block can already be air
+     * while it's still closed (the original works around the same thing), so the vanilla map's colour decides there. If a
+     * door was opened before you ever saw it, the doors of the Fairy and Blood room are found through the room itself.
+     */
+    public static List<KeyDoor> keyDoors() {
+        List<KeyDoor> out = new ArrayList<>();
+        boolean fairyKnown = doors.values().stream().anyMatch(d -> d.key && nextTo(d, "fairy"));
+        for (Door d : doors.values()) {
+            boolean blood = "BLOOD".equals(d.type) || nextTo(d, "blood");
+            boolean fairy = nextTo(d, "fairy");
+            if ("ENTRANCE".equals(d.type) || !(d.key || blood || fairy && !fairyKnown)) {
+                continue;
+            }
+            out.add(new KeyDoor(d.cx, d.cz, blood, fairy, d.opened && !d.mapLocked, !d.key && !blood));
+        }
+        return out;
+    }
+
+    private static boolean nextTo(Door d, String type) {
+        boolean ew = (d.cx & 1) == 1;
+        Room a = rooms[(ew ? d.cx - 1 : d.cx) / 2 + (ew ? d.cz : d.cz - 1) / 2 * 6];
+        Room b = rooms[(ew ? d.cx + 1 : d.cx) / 2 + (ew ? d.cz : d.cz + 1) / 2 * 6];
+        return a != null && type.equals(a.type) || b != null && type.equals(b.type);
     }
 
     private static int[] detectLayout(byte[] colors, int[] dims) {
@@ -477,6 +670,54 @@ public final class DungeonMap {
         };
     }
 
+    private static boolean cleared(Room r) {
+        return "WHITE".equals(r.checkmark) || "GREEN".equals(r.checkmark);
+    }
+
+    private static Room roomAt(double u, double v) {
+        return u >= 0 && u < 6 && v >= 0 && v < 6 ? rooms[(int) v * 6 + (int) u] : null;
+    }
+
+    /** Names of the living players (you included) in this room. */
+    private static List<String> inside(Room room) {
+        List<String> out = new ArrayList<>();
+        positions().forEach((name, r) -> {
+            if (r == room) {
+                out.add(name);
+            }
+        });
+        return out;
+    }
+
+    private static Map<String, Room> positions() {
+        Map<String, Room> out = new HashMap<>();
+        var me = Minecraft.getInstance().player;
+        if (me != null && dev.cleansky.features.dungeons.LeapOverlay.party().stream()
+                .noneMatch(p -> p.cls().equals("DEAD") && p.name().equalsIgnoreCase(me.getGameProfile().name()))) {
+            out.put(me.getGameProfile().name(), roomAt((me.getX() + 200) / 32.0, (me.getZ() + 200) / 32.0));
+        }
+        for (Mate m : mates.values()) {
+            if (!Double.isNaN(m.u)) {
+                out.put(m.name, roomAt(m.u, m.v));
+            }
+        }
+        out.values().removeIf(java.util.Objects::isNull);
+        return out;
+    }
+
+    /** Living players in a room that has secrets and no green checkmark yet, for TeamSummary's estimate. */
+    public static List<String> playersWhereSecretsLeft() {
+        List<String> out = new ArrayList<>();
+        if (!DungeonState.inBoss()) {
+            positions().forEach((name, r) -> {
+                if (r.secrets > 0 && !"GREEN".equals(r.checkmark)) {
+                    out.add(name);
+                }
+            });
+        }
+        return out;
+    }
+
     private static void updateRoomsAndDoors(byte[] colors) {
         if (colors[0] != 0) {
             return;
@@ -506,7 +747,11 @@ public final class DungeonMap {
             room.explored |= roomColor != 85;
             room.type = roomType(roomColor, room.type);
             if (!"GREEN".equals(room.checkmark)) {
+                boolean before = cleared(room);
                 room.checkmark = checkmark(roomColor, centerColor, room.checkmark);
+                if (!before && cleared(room) && !"entrance".equals(room.type) && !"fairy".equals(room.type)) {
+                    dev.cleansky.features.dungeons.TeamSummary.roomCleared(inside(room));
+                }
             }
         }
         Iterator<Integer> it = unscannedDoors.iterator();
@@ -552,13 +797,17 @@ public final class DungeonMap {
                 if (doorColor == 119) {
                     d.type = "WITHER";
                     d.opened = false;
+                    d.key = true;
+                    d.mapLocked = true;
                 } else if (doorColor == 18) {
                     d.type = "BLOOD";
                     d.opened = false;
+                    d.key = true;
                     it.remove();
                 } else {
                     d.type = "NORMAL";
                     d.opened = true;
+                    d.mapLocked = false;
                     it.remove();
                 }
             }
@@ -598,26 +847,42 @@ public final class DungeonMap {
     }
 
     private static void render(GuiGraphicsExtractor g) {
+        if (dev.cleansky.features.dungeons.LeapOverlay.mapShown()) {
+            return; // the same map is shown next to the leap menu
+        }
+        int cell = Math.max(6, (int) Math.round(10 * (Config.get().dungeonMapScale / 100.0)));
+        draw(g, Config.get().dungeonMapX, Config.get().dungeonMapY, cell, false);
+    }
+
+    /** True while there is a map to draw. */
+    public static boolean available() {
+        return Config.get().dungeonMapEnabled && Minecraft.getInstance().player != null && floorDims() != null
+                && ScoreboardUtil.inDungeon() && !DungeonState.inBoss();
+    }
+
+    /** Rooms {columns, rows} of this floor's map. */
+    public static int[] size() {
+        return floorDims();
+    }
+
+    /** Draws the map with {@code cell} px per room; returns the teammates' heads on it. {@code leap}: names, no footer. */
+    public static List<Head> draw(GuiGraphicsExtractor g, int x0, int y0, int cell, boolean leap) {
+        List<Head> drawnHeads = new ArrayList<>();
+        if (!available()) {
+            return drawnHeads;
+        }
         Minecraft mc = Minecraft.getInstance();
         int[] dims = floorDims();
-        if (!Config.get().dungeonMapEnabled || mc.player == null || dims == null || !ScoreboardUtil.inDungeon()
-                || DungeonState.inBoss()) {
-            return;
-        }
-        double scale = Config.get().dungeonMapScale / 100.0;
-        int cell = Math.max(6, (int) Math.round(10 * scale));
         int roomW = (int) Math.round(cell * 0.8);
         int gapW = cell - roomW;
         int doorW = Math.max(2, (int) Math.round(cell * 0.4));
         int pad = Math.max(1, (int) Math.round(cell * 0.1)) + gapW / 2;
         int border = 2;
-        int x0 = Config.get().dungeonMapX;
-        int y0 = Config.get().dungeonMapY;
         int w = dims[0] * cell - gapW + 2 * pad;
         int h = dims[1] * cell - gapW + 2 * pad;
         int borderColor = 0xFF000000 | (EspColor.rgb(Config.get().dungeonMapBorderColor) & 0xFFFFFF);
         g.fill(x0 - border, y0 - border, x0 + w + border, y0 + h + border, borderColor);
-        g.fill(x0, y0, x0 + w, y0 + h, 0xC0000000);
+        g.fill(x0, y0, x0 + w, y0 + h, leap ? 0xF0101014 : 0xC0000000);
         int ox = x0 + pad;
         int oy = y0 + pad;
         for (int idx = 0; idx < 36; idx++) {
@@ -703,51 +968,50 @@ public final class DungeonMap {
                 g.text(mc.font, mark, mx - mc.font.width(mark) / 2, mz - 4, col);
             }
         }
-        // players: map decorations white, yourself green (exact world position)
         double selfU = (mc.player.getX() + 200) / 32.0;
         double selfV = (mc.player.getZ() + 200) / 32.0;
-        boolean heads = Config.get().dungeonMapPlayerHeads && mc.level != null;
-        List<net.minecraft.client.player.AbstractClientPlayer> loaded = new ArrayList<>();
-        if (heads) {
-            for (var p : mc.level.players()) {
-                if (p != mc.player && p.getUUID().version() == 4 && !p.isSpectator()) {
-                    loaded.add(p);
-                }
-            }
-        }
-        for (double[] m : markers) {
-            if (Math.abs(m[0] - selfU + 0.0) < 0.25 && Math.abs(m[1] - selfV) < 0.25) {
-                continue;
-            }
-            boolean covered = false;
-            for (var p : loaded) {
-                if (Math.abs((p.getX() + 200) / 32.0 - m[0]) < 0.35 && Math.abs((p.getZ() + 200) / 32.0 - m[1]) < 0.35) {
-                    covered = true;
-                    break;
-                }
-            }
-            if (covered) {
-                continue;
-            }
-            int px = ox + (int) Math.round(m[0] * cell);
-            int pz = oy + (int) Math.round(m[1] * cell);
-            g.fill(px - 2, pz - 2, px + 2, pz + 2, 0xFFFFFFFF);
-        }
+        boolean heads = Config.get().dungeonMapPlayerHeads || leap;
         int headSize = Math.max(6, (int) Math.round(cell * 0.5));
-        for (var p : loaded) {
-            double u = (p.getX() + 200) / 32.0;
-            double v = (p.getZ() + 200) / 32.0;
-            if (u < 0 || v < 0 || u > dims[0] || v > dims[1]) {
+        if (mates.isEmpty()) {
+            // no party in the tab list (yet): plain dots for the map's markers
+            for (double[] m : markers) {
+                if (Math.abs(m[0] - selfU) >= 0.25 || Math.abs(m[1] - selfV) >= 0.25) {
+                    dot(g, ox + (float) (m[0] * cell), oy + (float) (m[1] * cell), 0xFFFFFFFF);
+                }
+            }
+        }
+        long now = System.nanoTime();
+        double follow = 1 - Math.exp(-Math.min(1.0, (now - lastFrame) / 1.0E9) / 0.12);
+        lastFrame = now;
+        for (Mate m : mates.values()) {
+            if (Double.isNaN(m.u)) {
                 continue;
             }
-            drawHead(g, mc, p, ox + (float) (u * cell), oy + (float) (v * cell), headSize, 0xFF000000);
+            m.su = m.loaded ? m.u : m.su + (m.u - m.su) * follow;
+            m.sv = m.loaded ? m.v : m.sv + (m.v - m.sv) * follow;
+            if (m.su < -0.2 || m.sv < -0.2 || m.su > dims[0] + 0.2 || m.sv > dims[1] + 0.2) {
+                continue;
+            }
+            float px = ox + (float) (m.su * cell);
+            float pz = oy + (float) (m.sv * cell);
+            if (heads) {
+                int rgb = dev.cleansky.features.dungeons.LeapOverlay.classColor(m.cls);
+                drawHead(g, skin(mc, m), px, pz, m.yaw, headSize, leap ? 0xFF000000 | rgb : 0xFF000000);
+                drawnHeads.add(new Head(m.name, m.cls, px, pz, headSize));
+            } else {
+                dot(g, px, pz, 0xFFFFFFFF);
+            }
         }
-        int sx = ox + (int) Math.round(selfU * cell);
-        int sz = oy + (int) Math.round(selfV * cell);
-        if (heads) {
-            drawHead(g, mc, mc.player, ox + (float) (selfU * cell), oy + (float) (selfV * cell), headSize, 0xFF55FF55);
+        float sx = ox + (float) (selfU * cell);
+        float sz = oy + (float) (selfV * cell);
+        var self = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(mc.player.getUUID());
+        if (heads && self != null) {
+            drawHead(g, self.getSkin(), sx, sz, mc.player.getYRot(), headSize, 0xFF55FF55);
         } else {
-            g.fill(sx - 2, sz - 2, sx + 2, sz + 2, 0xFF55FF55);
+            dot(g, sx, sz, 0xFF55FF55);
+        }
+        if (leap) {
+            return drawnHeads;
         }
         if (Config.get().dungeonMapSecretsFooter) {
             String need = dev.cleansky.features.dungeons.DungeonScore.secretsNeededText();
@@ -756,27 +1020,31 @@ public final class DungeonMap {
             g.fill(x0 - border, y0 + h + border, x0 + w + border, y0 + h + border + 11, 0xC0000000);
             g.text(mc.font, footer, x0 + w / 2 - mc.font.width(footer) / 2, y0 + h + border + 2, 0xFFFFFFFF);
         }
+        return drawnHeads;
+    }
+
+    private static void dot(GuiGraphicsExtractor g, float x, float y, int c) {
+        g.fill(Math.round(x) - 2, Math.round(y) - 2, Math.round(x) + 2, Math.round(y) + 2, c);
+    }
+
+    /** The player's own entry if the server still lists it, otherwise the head of their tab-list row. */
+    private static net.minecraft.world.entity.player.PlayerSkin skin(Minecraft mc, Mate m) {
+        var own = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(m.name);
+        return (own != null ? own : m.row).getSkin();
     }
 
     /** A player's face, turned by their yaw, with a 1 px frame (green for you). */
-    private static void drawHead(GuiGraphicsExtractor g, Minecraft mc, net.minecraft.client.player.AbstractClientPlayer p,
-                                 float x, float y, int size, int frame) {
-        if (mc.getConnection() == null) {
-            return;
-        }
-        var info = mc.getConnection().getPlayerInfo(p.getUUID());
-        if (info == null) {
-            return;
-        }
+    private static void drawHead(GuiGraphicsExtractor g, net.minecraft.world.entity.player.PlayerSkin skin,
+                                 float x, float y, float yaw, int size, int frame) {
         g.pose().pushMatrix();
         g.pose().translate(x, y);
-        g.pose().rotate((float) Math.toRadians(p.getYRot() + 180f));
+        g.pose().rotate((float) Math.toRadians(yaw + 180f));
         g.fill(-size / 2 - 1, -size / 2 - 1, size / 2 + 1 + size % 2, size / 2 + 1 + size % 2, frame);
-        net.minecraft.client.gui.components.PlayerFaceExtractor.extractRenderState(g, info.getSkin(), -size / 2, -size / 2, size);
+        net.minecraft.client.gui.components.PlayerFaceExtractor.extractRenderState(g, skin, -size / 2, -size / 2, size);
         g.pose().popMatrix();
     }
 
-    /** Room name + secrets per room, white until cleared, then green (red = failed, grey = hidden). */
+    /** Room name + secrets per room: dark = not cleared, white = cleared, green = all secrets (red = failed, grey = unopened). */
     private static void drawRoomLabels(GuiGraphicsExtractor g, Minecraft mc, int ox, int oy, int cell, int roomW) {
         Set<Room> drawn = new java.util.HashSet<>();
         float s = Math.max(0.4f, Math.min(1f, cell / 30f));
@@ -784,11 +1052,12 @@ public final class DungeonMap {
             if (!visible(r) || !drawn.add(r) || r.tiles.isEmpty()) {
                 continue;
             }
-            int col = switch (r.checkmark) {
-                case "WHITE", "GREEN" -> 0xFF55FF55;
-                case "FAILED" -> 0xFFFF5555;
-                default -> r.seen || r.explored ? 0xFFFFFFFF : 0xFFAAAAAA;
-            };
+            boolean allSecrets = r.checkmark.equals("GREEN") || r.secrets > 0 && r.found >= r.secrets;
+            int uncleared = 0xFF000000 | (EspColor.rgb(Config.get().dungeonMapUnclearedColor) & 0xFFFFFF);
+            int col = r.checkmark.equals("FAILED") ? 0xFFFF5555
+                    : allSecrets ? 0xFF55FF55
+                    : r.checkmark.equals("WHITE") ? 0xFFFFFFFF
+                    : r.explored ? uncleared : 0xFFAAAAAA;
             boolean cleared = r.checkmark.equals("WHITE") || r.checkmark.equals("GREEN");
             List<String> lines = new ArrayList<>();
             String name = r.name != null ? r.name : switch (r.type) {
@@ -818,7 +1087,7 @@ public final class DungeonMap {
                 }
             }
             if (r.secrets > 0) {
-                lines.add((r.found >= r.secrets ? "\u00a7a" : "") + Math.max(0, r.found) + "/" + r.secrets + (cleared ? " \u2714" : ""));
+                lines.add(Math.max(0, r.found) + "/" + r.secrets + (cleared ? " \u2714" : ""));
             } else if (cleared) {
                 lines.add("\u2714");
             }
@@ -830,7 +1099,7 @@ public final class DungeonMap {
             g.pose().scale(s, s);
             int y = -lines.size() * lh / 2;
             for (String line : lines) {
-                g.text(mc.font, line, -mc.font.width(line) / 2, y, col);
+                g.text(mc.font, line, -mc.font.width(line) / 2, y, col, col != uncleared);
                 y += lh;
             }
             g.pose().popMatrix();

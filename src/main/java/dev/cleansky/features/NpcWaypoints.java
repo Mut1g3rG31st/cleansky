@@ -65,7 +65,8 @@ public final class NpcWaypoints {
                 + (here ? "" : " \u00a7e\u2013 go to " + npc.island() + " first."));
     }
 
-    public static void find(String query) {
+    /** The NPC with this name, else the first whose name contains it, else null. */
+    public static Npc match(String query) {
         String q = query.trim().toLowerCase(Locale.ROOT);
         Npc best = null;
         for (Npc n : all()) {
@@ -78,6 +79,11 @@ public final class NpcWaypoints {
                 best = n;
             }
         }
+        return best;
+    }
+
+    public static void find(String query) {
+        Npc best = match(query);
         if (best == null) {
             Chat.info("\u00a7cNo NPC matches \"" + query + "\".");
         } else {
@@ -128,7 +134,7 @@ public final class NpcWaypoints {
             if (Config.get().npcLabels) {
                 String island = Island.current();
                 for (Npc n : all()) {
-                    if (n != t && n.island().equalsIgnoreCase(island)
+                    if (n != t && !(Config.get().hideTia && n.name().equals(TiaHider.NAME)) && n.island().equalsIgnoreCase(island)
                             && mc.player.position().distanceToSqr(n.x(), n.y(), n.z()) < 48 * 48) {
                         out.add(WorldText.timer("\u00a7e" + n.name(), n.x(), n.y() + 2.4, n.z(), 0.8f, 0xFFFFFF55));
                     }

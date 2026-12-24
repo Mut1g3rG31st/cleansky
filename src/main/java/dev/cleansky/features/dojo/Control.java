@@ -38,7 +38,7 @@ import java.util.regex.Pattern;
  * <p>Deliberate differences:
  * <ul>
  *   <li>Ping: the original sends its own ping packets to the server every 10 ticks. CleanSky sends
- *       nothing, so it uses the tab-list latency (the original's own fallback). With the original's
+ *       nothing itself, so it uses util/Ping, else the tab-list latency (the original's own fallback). With the original's
  *       430 ms minimum lead this rarely changes the result.</li>
  *   <li>Turning uses CleanSky's simpler PlayerController turner (max 720 deg/s like the original),
  *       which ignores the original's per-tier response times (10-58 ms).</li>
@@ -291,7 +291,7 @@ public final class Control {
         if (mc.getConnection() != null && mc.player != null) {
             PlayerInfo info = mc.getConnection().getPlayerInfo(mc.player.getUUID());
             if (info != null) {
-                latency = info.getLatency();
+                latency = Math.max(info.getLatency(), dev.cleansky.util.Ping.ms()); // Hypixel's tab list says about 1 ms
             }
         }
         return Mth.clamp(latency, CONTROL_LEAD_MIN_MS, CONTROL_LEAD_MAX_MS);

@@ -27,6 +27,14 @@ public final class KeyBinds {
             CATEGORY,
             150);
 
+    /** Zoom while held (C by default, like OptiFine). */
+    public static final KeyMapping ZOOM = new KeyMapping(
+            "key." + CleanSkyClient.MOD_ID + ".zoom",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_C,
+            CATEGORY,
+            152);
+
     /** Slot binds: press over an inventory slot, then a hotbar slot (only in the inventory). Unbound by default. */
     public static final KeyMapping SLOT_BIND = new KeyMapping(
             "key." + CleanSkyClient.MOD_ID + ".slot_bind",
@@ -34,6 +42,38 @@ public final class KeyBinds {
             InputConstants.UNKNOWN.getValue(),
             CATEGORY,
             151);
+
+    /** Over an item in a menu: looks it up in the bazaar or auction house. B by default, does nothing outside menus. */
+    public static final KeyMapping PRICE_LOOKUP = new KeyMapping(
+            "key." + CleanSkyClient.MOD_ID + ".price_lookup",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_B,
+            CATEGORY,
+            153);
+
+    /** Held over an item in a menu: compares it with what you wear or hold. V by default, does nothing outside menus. */
+    public static final KeyMapping COMPARE_ITEM = new KeyMapping(
+            "key." + CleanSkyClient.MOD_ID + ".compare_item",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_V,
+            CATEGORY,
+            154);
+
+    /** Toggles the spinning own model (only visible to you). Unbound by default. */
+    public static final KeyMapping MODEL_SPIN = new KeyMapping(
+            "key." + CleanSkyClient.MOD_ID + ".model_spin",
+            InputConstants.Type.KEYSYM,
+            InputConstants.UNKNOWN.getValue(),
+            CATEGORY,
+            155);
+
+    /** Plays the last emote again or stops it (only visible to you). Unbound by default. */
+    public static final KeyMapping EMOTE = new KeyMapping(
+            "key." + CleanSkyClient.MOD_ID + ".emote",
+            InputConstants.Type.KEYSYM,
+            InputConstants.UNKNOWN.getValue(),
+            CATEGORY,
+            156);
 
     /** Toggles the Jerry Box Opener. J by default, like the reference mod. */
     public static final KeyMapping JERRY_BOX_OPENER = new KeyMapping(
@@ -108,6 +148,11 @@ public final class KeyBinds {
         KeyMappingHelper.registerKeyMapping(BEACH_BALLER);
         KeyMappingHelper.registerKeyMapping(LOCK_SLOT);
         KeyMappingHelper.registerKeyMapping(SLOT_BIND);
+        KeyMappingHelper.registerKeyMapping(ZOOM);
+        KeyMappingHelper.registerKeyMapping(PRICE_LOOKUP);
+        KeyMappingHelper.registerKeyMapping(COMPARE_ITEM);
+        KeyMappingHelper.registerKeyMapping(MODEL_SPIN);
+        KeyMappingHelper.registerKeyMapping(EMOTE);
         for (KeyMapping mapping : WARDROBE) {
             KeyMappingHelper.registerKeyMapping(mapping);
         }

@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
  * failed puzzle - 2 per death), exploration (60 x cleared + 40 x secrets/required), speed assumed 100, bonus
  * (crypts up to 5, +2 for the Mimic on F6/F7). Secrets needed for full exploration: total x required % of
  * the floor (E/F1 30, F2 40, F3 50, F4 60, F5 70, F6 85, F7/M 100) minus found.
- * It's an estimate: time penalties and Paul's bonus aren't known to the client.
+ * It's an estimate: time penalties aren't known to the client. Paul's EZPZ perk (+10) is a switch in the settings.
  */
 public final class DungeonScore {
     private static final Pattern SECRETS = Pattern.compile("Secrets Found:\\s*(\\d+)$");
@@ -94,7 +94,8 @@ public final class DungeonScore {
         double room = cleared / 100.0;
         int skill = (int) Math.max(20, Math.min(100, 20 + Math.floor(80 * room) - 10 * failedPuzzles - 2 * deaths));
         int explore = (int) (Math.floor(60 * room) + Math.floor(40 * Math.min(1, secretsPct / required)));
-        int bonus = Math.min(5, crypts) + (floor >= 6 && MimicHelper.killed() ? 2 : 0);
+        int bonus = Math.min(5, crypts) + (floor >= 6 && MimicHelper.killed() ? 2 : 0)
+                + (Config.get().dungeonScorePaul ? 10 : 0);
         score = skill + explore + 100 + bonus;
         if (secretsPct > 0) {
             int total = (int) Math.round(secretsFound / (secretsPct / 100.0));
@@ -128,6 +129,22 @@ public final class DungeonScore {
         };
     }
 
+    public static int score() {
+        return score;
+    }
+
+    public static int secrets() {
+        return secretsFound;
+    }
+
+    public static int crypts() {
+        return crypts;
+    }
+
+    public static int deaths() {
+        return deaths;
+    }
+
     /** "12 more" / "done" for the map footer, or null if unknown. */
     public static String secretsNeededText() {
         return secretsNeeded < 0 ? null : secretsNeeded == 0 ? "done" : secretsNeeded + " more";
@@ -140,7 +157,7 @@ public final class DungeonScore {
         Font font = Minecraft.getInstance().font;
         String grade = score >= 300 ? "\u00a76S+" : score >= 270 ? "\u00a7eS" : score >= 230 ? "\u00a7aA" : "\u00a7cB";
         String[] lines = {
-                "\u00a77Score: \u00a7f~" + score + " " + grade,
+                "\u00a77Score: \u00a7f~" + score + " " + grade + (Config.get().dungeonScorePaul ? " \u00a78(Paul)" : ""),
                 "\u00a77Secrets: \u00a7f" + secretsFound + " \u00a78(" + (secretsNeeded < 0 ? "?" : secretsNeeded == 0 ? "\u00a7aenough" : secretsNeeded + " needed") + "\u00a78)",
                 "\u00a77Crypts: " + (crypts >= 5 ? "\u00a7a" : "\u00a7c") + crypts + "\u00a77/5",
                 "\u00a77Deaths: \u00a7f" + deaths + (failedPuzzles > 0 ? " \u00a77Puzzles failed: \u00a7c" + failedPuzzles : ""),

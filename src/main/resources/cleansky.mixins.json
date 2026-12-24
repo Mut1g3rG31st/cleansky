@@ -5,6 +5,12 @@
   "package": "dev.cleansky.mixin",
   "client": [
     "ClientPacketListenerMixin",
+    "LevelChunkMixin",
+    "PlayerInfoSkinMixin",
+    "AvatarRendererSpinMixin",
+    "LivingEntityRendererModelMixin",
+    "HumanoidModelEmoteMixin",
+    "PlayerTabOverlayAccessor",
     "SoundManagerMixin",
     "SkyblockItemModelMixin",
     "SkyblockHeadMixin",
@@ -19,7 +25,20 @@
     "ParticleEngineMixin",
     "EffectsInInventoryMixin",
     "AbstractContainerScreenMixin",
-    "LocalPlayerDropMixin"
+    "LocalPlayerDropMixin",
+    "FogRendererMixin",
+    "GameRendererBobMixin",
+    "TooltipPositionMixin",
+    "WeatherEffectRendererMixin",
+    "ItemInHandRendererMixin",
+    "LivingEntitySwingMixin",
+    "ScreenEffectRendererMixin",
+    "ChatComponentMixin",
+    "ChatComponentAccessor",
+    "CameraZoomMixin",
+    "HideArmorMixin",
+    "HideHeadItemMixin",
+    "MouseHandlerTurnMixin"
   ],
   "injectors": {
     "defaultRequire": 1

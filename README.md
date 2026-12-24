@@ -1,7 +1,7 @@
 # CleanSky (Milestone 23: Dungeon-Werkzeuge & Terminals)
 
 Kleine, selbst geschriebene Hypixel-SkyBlock-QoL-Mod für Fabric / Minecraft 26.2.
-Reines Java, **kein Stealer- oder Schadcode: keine Netzwerkzugriffe, kein Zugriff auf Account-/Session-Daten,
+Reines Java, **kein Stealer- oder Schadcode: keine Netzwerkzugriffe außer den zwei freigegebenen (`/pv` und Croesus-Preise), kein Zugriff auf Account-/Session-Daten,
 keine Dateizugriffe außer der eigenen Config**. Mixins werden genutzt, aber nur für Spielfunktionen.
 
 ## Paritäts-Checkliste gegenüber dem Original (Stand Milestone 24)
@@ -24,7 +24,7 @@ Original: 83 initialisierte Features, ~140.000 Zeilen. CleanSky: 76 umgesetzt, 5
 | FactoryHelper | Chocolate Factory Auto-Upgrade |
 | WitherShieldOverlay | Wither Shield Timer (feste Position) |
 | AutoDojo | Dojo-Erkennung + HUD (ohne TPS-Zeile) |
-| Mastery | Mastery Vollautomatik (vereinfachtes Timing) |
+| Mastery | Mastery Vollautomatik (Timing wie Original, Loslassen nicht serverbestätigt) |
 | Discipline | Discipline Schwert-Assistent |
 | AutomaticDiscipline | Discipline Vollautomatik (einfacher Navigator) |
 | AutomaticForce | Force Vollautomatik (Kantenschutz statt Schub-Planer) |
@@ -114,7 +114,7 @@ Keine – die Paritäts-Checkliste ist abgeschlossen.
 | Discipline Schwert-Assistent | Tauscht bei falschem Schwertmaterial automatisch, du greifst weiter selbst an |
 | Discipline Vollautomatik | Läuft selbst zu Zombies, rüstet das passende Schwert, greift an — ⚠ UAYOR |
 | Fullbright | `/cs fullbright` (Nachtsicht-Effekt, unsichtbar) |
-| Ping | `/cs ping` (Latenz laut Tab-Liste) |
+| Ping | `/cs ping` (gemessen, siehe `util/Ping`; das Original nimmt die Tab-Liste) |
 | Pet-Tasten | Im Pets-Menü Tasten `1`-`9` klicken Pet-Slots · `/cs pets` an/aus |
 | Wardrobe-Tasten | Tasten unter *Optionen > Steuerung > CleanSky* belegen · sendet `/wardrobe`, klickt den Slot, schließt das Menü · `/cs wardrobe` an/aus · `/cs delay <ticks>` |
 
@@ -249,12 +249,17 @@ Vereinfachung gegenüber dem Original: Der Timer steht fest oben mittig, nicht p
 - **Chat Filter** (`features/ChatFilter`, Kategorie „Chat Filter“): blendet Hypixel-Spam im eigenen Chat aus,
   jede Gruppe einzeln schaltbar: Kill Combo, „not enough mana“, „ability is on cooldown“, Schadenszeilen anderer
   Fähigkeiten (Implosion hat ihre eigene Anzeige), „There are blocks in the way!“, Bankzinsen, der
-  [WATCHDOG ANNOUNCEMENT]-Block, Friend/Guild joined/left, dazu eigene Wörter (kommagetrennt). Standardmäßig an:
+  [WATCHDOG ANNOUNCEMENT]-Block, Friend/Guild joined/left, die Stash-Erinnerung („You have X materials/items stashed away!“
+  samt „(This totals …)“ und „>>> CLICK HERE to pick them up! <<<“), dazu eigene Wörter (kommagetrennt). Standardmäßig an:
   Kill Combo, Mana, Cooldown, Blocks in the way, Watchdog. Nur Server-/Systemnachrichten (`ALLOW_GAME`), nie
   Nachrichten von Spielern. **Nicht im Original** – auf Wunsch des Nutzers ergänzt.
 
 ## Eigener Wunsch: Spieler-Optik (nicht im Original)
 
+- **Hide Tia / healer fairy** (`features/TiaHider`, General, aus; nicht im Original): die Fee, die dem Healer im Dungeon
+  folgt (erkannt am Skin des Kopfes), und Tia the Fairy im Hub (Name, Skin oder Platz) werden nicht gezeichnet, man klickt
+  durch sie hindurch. `/cs nearby` listet NPC-Teile im Umkreis, falls etwas übrig bleibt. Nur auf deinem Bildschirm
+  (`EntityRendererMixin`, `LocalPlayerPickMixin`).
 - **Hide other players** (`features/PlayerHider`, Kategorie „Players“, standardmäßig aus): andere echte Spieler
   werden nicht gezeichnet (über `EntityRendererMixin`); Hypixel-NPCs bleiben (erkannt an UUID-Version 2 statt
   4). Immer sichtbar: Namen aus „Always show“, der Spieler von `/cs show boss` und Carry-Kunden. Optional nur
@@ -290,8 +295,15 @@ Vereinfachung gegenüber dem Original: Der Timer steht fest oben mittig, nicht p
 - **Rescue Missions:** Ist eine Rescue-Quest offen (oder „Always show rescue starts“ an), sind die Startpunkte aller
   Wege beider Fraktionen markiert („Rescue A (Mage)“); am Start wird der Weg automatisch gewählt, gezeichnet ab deiner
   Position mit nächstem Punkt („→ 5/41“) und der Geisel am Ende. `/cs rescue …` geht weiterhin von Hand.
+  **Richtigen Weg erkennen** (wie SkyHanni): Fraktion aus der Tab-Liste („Mage/Barbarian Reputation:“), Tier aus dem
+  „Rescue“-Menü (Slot 22, „Ⓐ Rescue Mission“). Sagt der Undercover Agent „Here's what you need to do.“, startet der
+  passende Weg von selbst; bei „captured“, „took too long“, „left the area“ oder „too dangerous“ verschwindet er.
+  Sind beide bekannt, wird nur noch dieser eine Start markiert. Barbarian S hat zwei Varianten (Einstellung
+  „Barbarian S path“), für Mage S gibt es keine Daten.
 - **Item-Liste und PV:** beim Hovern der **echte Item-Tooltip** des Spiels (Rahmen und Stil wie im Inventar) mit
-  vollständigem Namen und Lore inkl. Fähigkeiten (`util/ItemTooltips`).
+  vollständigem Namen und Lore inkl. Grundwerten und Fähigkeiten (`util/ItemTooltips`). In der Item-Liste neben
+  dem Inventar dazu eine **große Vorschau** des Items links vom Tooltip. Der Tooltip wird dort direkt gezeichnet
+  (`ItemTooltips.drawNow`), weil Fabrics `afterExtract` erst nach den gemerkten Tooltips des Spiels läuft.
 
 ## Eigener Wunsch: Profile Viewer, NPCs, Crimson Isle, Kuudra (nicht im Original)
 
@@ -304,7 +316,7 @@ Vereinfachung gegenüber dem Original: Der Timer steht fest oben mittig, nicht p
   Powder, Slayer-Level/XP/Kills pro Tier). Hypixels Item-Daten (Base64 + gzip-NBT) werden nur gelesen
   (`features/pv/ItemData`, das Audit erlaubt den Base64-*Decoder* nur dort). Pet-XP-Tabellen aus dem NEU-Repo. Braucht deinen eigenen
   **Hypixel API key** (`/cs gui` → Settings; von developer.hypixel.net). Ohne Networth (bräuchte Live-Preise).
-  **Einzige Netzwerk-Ausnahme der Mod** (vom Nutzer genehmigt): `net/HypixelApi.java` fragt nur
+  **Netzwerk-Ausnahme** (vom Nutzer genehmigt; die zweite sind die Croesus-Preise, siehe „Croesus: live prices“): `net/HypixelApi.java` fragt nur
   `api.hypixel.net` (mit deinem Key) und `api.mojang.com` (Name → UUID) ab, nur bei `/pv`; nie Session, Token oder
   Account-Dateien. Das Audit (`tools/audit.sh`) erlaubt Netzwerkcode nur in dieser Datei und prüft die Hosts.
 - **NPCs** (`features/NpcWaypoints`, Daten: NEU-Repo, MIT): 538 NPCs mit Insel und Position. In der Item-Liste
@@ -316,7 +328,8 @@ Vereinfachung gegenüber dem Original: Der Timer steht fest oben mittig, nicht p
   (Minibosse, Dojo, Kuudra-Keys, manche Angelplätze); **Rescue Missions:** `/cs rescue <barb|mage> <S1|S2|A|B|C|D>`
   zeichnet den Weg zur Geisel, `/cs rescue off` blendet ihn aus.
 - **Kuudra helper** (`features/kuudra/KuudraHelper`): Kuudra-HP (große Magmawürfel), Supply-Kisten (Riesen mit
-  Truhe) mit Box + Tracer zur nächsten, leere Supply-Piles beschriftet, Phasen-Zeiten aus Elles Chat-Zeilen.
+  Truhe) mit Box + Tracer zur nächsten, leere Supply-Piles beschriftet. Die Phasen-Zeiten sind seit Milestone 27 in
+  **Run splits** (Odins Chat-Zeilen, mit Bestzeiten).
   Entity-Typen und Chat-Zeilen sind Community-Wissen, auf Hypixel noch ungetestet.
 - Lizenzhinweise der gebündelten Daten: `assets/cleansky/THIRD_PARTY_DATA.md`.
 
@@ -375,11 +388,16 @@ Vereinfachung gegenüber dem Original: Der Timer steht fest oben mittig, nicht p
 - **Terminal locations** (*nicht im Original*): F7 P3 – Box und Beschriftung mit Entfernung auf „Inactive Terminal“,
   inaktiven Devices und „Not Activated“-Hebeln, durch Wände. Gefunden über die Rüstungsständer-Namen, keine festen Koordinaten.
 - **Device-Solver** (*nicht im Original*, `features/dungeons/F7Devices`):
-  - **Arrow Align:** Weg vom grünen zum roten Wollblock über die Rahmen (BFS); jeder Rahmen zeigt die noch nötigen
-    Rechtsklicks, eigene Klicks werden vorausgezählt. „Block wrong clicks“ ignoriert Klicks auf fertige Rahmen (Schleichen = trotzdem).
+  - **Arrow Align:** erkennt an den Rahmen mit Pfeil, welches der neun bekannten Layouts aktiv ist, und nimmt dessen
+    Ziel-Drehungen aus Odins Lösungstabelle (BSD-3-Clause, Hinweis in `THIRD_PARTY_DATA.md`). Jeder Rahmen zeigt die
+    noch nötigen Rechtsklicks, eigene Klicks werden vorausgezählt. „Block wrong clicks“ ignoriert Klicks auf fertige
+    Rahmen (Schleichen = trotzdem). (Vorher: Wollblöcke hinter den Rahmen gesucht – die Wolle steckt aber selbst in
+    Rahmen, deshalb kam nie eine Hilfe.)
+  - **Lights / Hebel-Device (S2):** von den sechs Hebeln (x 58/60/62, y 133–136, z 142) wird jeder noch nicht
+    umgelegte rot umrandet (Positionen wie in Skyblockers LightsOn, kein Code übernommen).
   - **Sharp Shooter:** der zu treffende Smaragdblock wird grün umrandet.
-  - Simon Says hat schon einen eigenen Solver. Koordinaten und Pfeil-Richtungen stammen aus Community-Wissen; der
-    letzte Rahmen am Ziel wird nicht geprüft.
+  - Device-Solver brauchen nur „in einem Dungeon“ (F7/M7 oder Floor unbekannt), nicht mehr die Boss-Erkennung.
+  - Simon Says hat schon einen eigenen Solver.
 - **Slot binds** (*nicht im Original*, `features/inventory/SlotBinds`): im Inventar Taste „Slot bind“ über einem
   Inventar-Slot, dann über einem Hotbar-Slot; Shift-Klick auf einen der beiden tauscht sie (ein Klick = ein Tausch,
   wie Hover + Zahlentaste). Wird bei „UI Features Only“ gesperrt.
@@ -397,14 +415,15 @@ Alles in diesem Abschnitt ist **nicht im Original** und auf Wunsch des Nutzers e
   - **Item numbers:** Verzauberungsstufe auf Büchern, Pet-Level, Minion-Tier, „Tier N“ in der Slot-Ecke.
   - **Item search:** Suchfeld oben über jedem Inventar/jeder Truhe; Name und Lore werden durchsucht, andere
     Slots abgedunkelt, Treffer grün umrandet. Solange das Feld aktiv ist, gehen Tasten nur ins Feld.
-  - **Slot lock:** `/cs lock <1-9>` oder Taste „Lock hotbar slot“ (gehaltener Slot). Gesperrte Hotbar-Slots
-    lassen sich nicht mit Q droppen und in Menüs nicht verschieben (roter Rahmen).
+  - **Slot lock:** `/cs lock <1-9>` oder Taste „Lock slot“ (gehaltener Slot). Gesperrte Hotbar-Slots
+    lassen sich nicht mit Q droppen und in Menüs nicht verschieben (roter Rahmen). **Im Inventar** sperrt die Taste
+    den Slot unter der Maus – jeder Slot des eigenen Inventars, auch Rüstung (z. B. Kopf), Offhand und Hauptinventar.
   - **Neue Mixins (jetzt sechzehn):** `AbstractContainerScreenMixin` – zeichnet vor/nach jedem Slot und bricht
     nur eigene Klicks auf gesperrte Slots ab; `LocalPlayerDropMixin` – bricht Q-Drop für gesperrte Slots ab.
     Beide lesen nur Items, senden nichts.
 - **Dungeons:**
   - **Score HUD** (`DungeonScore`): geschätzter Score (S/S+) nach der öffentlichen Hypixel-Formel aus Tab-Liste
-    und Sidebar, Secrets gefunden/noch nötig, Crypts, Tode, fehlgeschlagene Puzzles, Mimic. Zeitabzug und Paul
+    und Sidebar, Secrets gefunden/noch nötig, Crypts, Tode, fehlgeschlagene Puzzles, Mimic. Zeitabzug (und Paul, siehe „Paul bonus“)
     sind dem Client unbekannt (Speed als 100 angenommen) – eine Schätzung.
   - **Spirit Leap overlay** (`LeapOverlay`): Köpfe im Leap-Menü in Klassenfarbe mit Buchstabe, Tote grau.
   - **Blood room timer** (`BloodTimer`): von der ersten Watcher-Zeile bis „You have proven yourself“.
@@ -525,11 +544,21 @@ Alles in diesem Abschnitt ist **nicht im Original** und auf Wunsch des Nutzers e
   es keine lime/orange/rote Wolle mehr ist oder nach 200 Ticks, „erreicht“ = 0,26 Blöcke von der Mitte und
   langsamer als 0,16, Sprinten nur bis 38° Abweichung, nach einem verpassten Sprung (34 Ticks in der Luft,
   über 1,55 Blöcke daneben) 5 Ticks Schleichen zur Erholung, Schleichtaste antippen = Pause.
-  *Deutlich vereinfacht:* Das Original plant Routen mit einem 2.200-Zeilen-Bewegungsplaner (Sprungtuning je
-  Lückenlänge, schräge Schritte, Überlauf-Vorhersage, Rückschritt). CleanSky läuft geradeaus zum Ziel und
-  entscheidet jeden Tick: Sprint-Sprung, wenn der Boden vorne endet oder das Ziel höher liegt, Bremsen per
-  Schleichen kurz vor dem Ziel. Lime-Blöcke werden jeden Tick in der Umgebung gesucht statt aus den
-  Block-Update-Paketen gelesen. Weniger präzise als das Original, besonders bei langen schrägen Lücken.
+  *Anders als das Original:* Statt des 2.200-Zeilen-Planers mit festen Abständen je Lückenlänge rechnet `SwiftnessPlanner`
+  die Vanilla-Bewegung Tick für Tick voraus: am Boden werden Rückschritt, Anlauf und Absprung durchprobiert und der schnellste
+  sichere Sprung genommen, in der Luft wird auf die Blockmitte gelenkt und gebremst. Keine Routen über mehrere Blöcke: ein Ziel
+  außerhalb eines Sprungs wird abgewartet. Lime-Blöcke werden jeden Tick gesucht statt aus Block-Update-Paketen gelesen.
+
+### Swiftness-Testarena (nicht im Original)
+
+- `/cs swiftness [maxGap 0-3] [sekunden 1-9] [heights]` (`features/dojo/SwiftnessTestArena`), `/cs swiftness stop` baut alles wieder ab.
+  **Nur in der eigenen Singleplayer-Welt** (integrierter Server); auf fremden Servern verweigert der Befehl. Standard: Lücken bis 3, 4 Sekunden.
+- Baut hoch in freier Luft eine Startplattform und setzt immer den nächsten Lime-Block in Sprungweite; die Wolle wird orange, rot und
+  verschwindet. Nach einem Sturz geht es zurück auf die Plattform. HUD und Macro laufen wie in der echten Challenge.
+- Chat: jeder Sturz und jedes verpasste Ziel mit Lücke; am Ende Zusammenfassung mit Quote und Durchschnittszeit je Lücke.
+- *Nur nachempfunden:* Blockfolge, Zeiten und Punkte von Hypixel sind nicht bekannt. Ping und Server-Korrekturen fehlen.
+- Behoben: `DojoPauseInput` liest jetzt die echte Schleichtaste (wie Original), vorher pausierte das eigene Brems-Schleichen des Macros ihn selbst.
+  Swiftness erkennt neue Lime-Blöcke jetzt auch, wenn gerade kein anderer Lime-Block in der Nähe ist.
 
 ## Milestone 25: Carnival, Jax & Beach Baller
 
@@ -571,9 +600,8 @@ Neue GUI-Kategorie „Carnival“; Auto Jax steht unter „General“. Alle Auto
   Zustand, Bounces n/40 und Gesamtzahl. Schaltet sich ab, wenn ein Menü (außer Chat) aufgeht oder keine
   Bälle mehr da sind. *Vereinfacht:* HUD an fester Position.
 
-*Vereinfacht (alle Carnival-Automatiken, Jax und Beach Baller):* Kamerageschwindigkeit als feste Grad/Sekunde aus der
-Glättung bzw. dem Cooldown statt der Rotations-Engine des Originals; Klicks werden nicht vom Server
-bestätigt.
+*Kamera (seit Milestone 27):* Carnival, Jax und Fruit Digging drehen mit den Werten des Originals über die neue
+Rotation (siehe „Milestone 27“). *Vereinfacht:* Klicks werden nicht vom Server bestätigt.
 
 ## Milestone 24: Fishing
 
@@ -835,7 +863,7 @@ Das betrifft auch die Vollautomatiken für Discipline und Force.
 ## SimpleNavigator + Vollautomatik Discipline (Milestone 15)
 Das Original braucht fürs Hinlaufen ein eigenes Pfadfindungssystem (`WalkingPathfinder` + mehrere
 Begleitklassen, zusammen 7.864 Zeilen: Eckenerkennung, Verbindungssprünge, Boden-Material-Straf-Kosten).
-`SimpleNavigator` ersetzt das durch simples Geradeaus-Laufen: zum Ziel drehen, vorwärts halten, bei
+(Stand damals; seit 23.12.2026 mit eigenem Wegfinder, siehe „Pathfinding und Custom Skins“.) `SimpleNavigator` ersetzt das durch simples Geradeaus-Laufen: zum Ziel drehen, vorwärts halten, bei
 Bedarf sprinten, bei Stillstand über 600ms springen. Reicht für die offenen Dojo-Arenen, navigiert aber
 nicht so geschickt um komplexes Gelände wie das Original.
 
@@ -862,15 +890,16 @@ priority)`, `capture()/cancel()`, `getOwnsInput()`, `rotateTo(...)`, `pressUse(b
 `selectHotbar(slot)`. Gleiche Methodennamen und, wo bekannt, gleiche Zahlenwerte wie im Original
 (Mastery ruft `rotateTo` z. B. mit genau 95ms/720°/s/0.15 auf, identisch übernommen), aber ein viel
 einfacheres Innenleben. Das ist eine bewusste Vereinfachung der Umsetzung, keine aus dem Original
-übernommene Datei.
+übernommene Datei. Die Drehung selbst ist seit Milestone 27 die des Originals (siehe dort).
 
-## Mastery (Milestone 13)
-Zielt automatisch auf gelbe Wollblöcke, spannt den Bogen, lässt nach voller Ladezeit los, wiederholt.
-Schleichen pausiert/setzt fort, genau wie im Original. Zwei bewusste Vereinfachungen:
-- **Ziel-Erkennung:** Fragt alle 4 Ticks Blöcke im 10-Block-Radius um den Spieler ab, statt wie das
-  Original auf Block-Update-Pakete per Mixin zu reagieren. Gleiche Zielspanne von 3 Sekunden.
-- **Lade-/Loslass-Timing:** Hält den Bogen einfach 20 Ticks (volle Ladezeit) und lässt dann los, statt
-  wie das Original den exakten Netzwerk-Paket-Zeitpunkt auf die Nanosekunde zu bestätigen.
+## Mastery (Milestone 13, seit Milestone 27 wie im Original)
+Zielt automatisch auf gelbe Wollblöcke, spannt den Bogen, lässt los, wiederholt.
+Schleichen pausiert/setzt fort, genau wie im Original. Seit Milestone 27:
+- **Ziel-Erkennung** wie im Original über Block-Update-Pakete (`util/BlockUpdates`): gelbe Wolle = neues Ziel,
+  wird 3 Sekunden später rot, alles andere entfernt es.
+- **Loslassen** wie im Original: Bogen voll gespannt (`BowItem.getPowerForTime` = 1), Ziel wird in unter 330 ms rot,
+  Blick sitzt. *Vereinfacht:* Das Loslassen wird nicht vom Server bestätigt (das Original wartet auf seine
+  Paket-Quittung und pausiert, wenn sie fehlt); das Ziel fällt direkt danach aus der Liste.
 Zielpunkt (Blockmitte + 0,92 nach oben) ist unverändert aus dem Original übernommen.
 UAYOR, hier zielt und schießt der Mod wirklich selbst, das ist die bisher deutlichste
 Automatisierungsstufe im ganzen Projekt.
@@ -914,3 +943,270 @@ dann erscheint es automatisch im GUI. Pro Kategorie passen aktuell ca. 6 Zeilen 
 ## Hinweis
 Das Klicken von Menüs per Tastendruck ist Automatisierung. Ob Hypixel das in deinem Fall duldet, hängt von deren
 aktuellen Regeln ab – das Risiko trägst du.
+
+## Eigener Wunsch: Party-Finder-Liste (nicht im Original)
+
+- **Party Finder list** (`features/dungeons/PartyFinderList`, Kategorie „Dungeons“, standardmäßig an): Solange Hypixels
+  Menü „Party Finder“ offen ist, stehen alle Partys der aktuellen Seite als Liste links davon: Floor („F7“/„M7“, „E“),
+  Leader, Mitgliederzahl, Mitglieder als farbige Klassen-Buchstaben mit Level, fehlende Klassen, Anforderungen
+  („Cata 24“, „Class 30“) und die Note. Grüner Balken = beitretbar, roter = nicht („Requires …“). Hovern zeigt den
+  echten Tooltip der Party, ein Klick auf eine Zeile klickt genau diesen Slot im Menü (normaler einzelner Klick).
+  Seiten, Filter und Aktualisieren bleiben im Hypixel-Menü. Liest nur die Item-Lore; Lore-Formate wie in SkyHanni.
+
+## Eigener Wunsch: No Fog, No Weather, Held Item, Swing speed (nicht im Original)
+
+- **No Fog** (General): schiebt den Umgebungsnebel (Luft, Regen, Wasser, Lava, Schnee, Blindness/Darkness) weit weg,
+  nachdem das Spiel ihn berechnet hat; der weiche Rand an der Sichtweite bleibt. Neuer Mixin `FogRendererMixin`
+  (rein optisch, ändert nur die zurückgegebenen Nebelwerte).
+- **No Weather** (General): Regen und Schnee werden nicht gezeichnet. Neuer Mixin `WeatherEffectRendererMixin`
+  (rein optisch, bricht nur das Zeichnen ab).
+- **No Fire** (General): das Feuer-Overlay vor den Augen beim Brennen wird nicht gezeichnet (Schaden bleibt).
+  Neuer Mixin `ScreenEffectRendererMixin` (rein optisch, bricht nur das Zeichnen ab).
+- **No Hurt Cam** / **No View Bobbing** (General, 23.12.2026, standardmäßig aus): kein Kamerawackeln bei Schaden (auch
+  die Neigung beim Tod entfällt, gleiche Spielmethode) bzw. kein Schwanken von Kamera und Hand beim Laufen. Neuer Mixin
+  `GameRendererBobMixin` (rein optisch, überspringt nur `bobHurt`/`bobView`).
+- **Held Item** (eigene Kategorie): X/Y/Z-Verschiebung (in 1/100 Block, links gespiegelt) der ganzen Hand (auch leer)
+  und Größe des gehaltenen Items in der Ich-Perspektive. Seit 21.12.2026 wirkt die Größe erst direkt vor dem Zeichnen
+  des Items (skaliert um den Griff); vorher skalierte sie Minecrafts Arm-Verschiebung, Schwung und Laufen mit, sodass
+  sich das Item beim Vergrößern verschob. Mixin `ItemInHandRendererMixin` (rein optisch, nur der lokale Pose-Stack).
+- **Swing speed** (Held Item): Geschwindigkeit der eigenen Schwung-Animation in Prozent. Nur die Animation; das
+  Swing-Paket schickt `LocalPlayer.swing` unverändert, Angriffe und Cooldowns bleiben gleich. Neuer Mixin
+  `LivingEntitySwingMixin` (gilt nur für den eigenen Spieler).
+- **Dungeon-Karte geht nicht mehr aus:** `ScoreboardUtil.inDungeon()`/`dungeonFloor()` merken sich die Dungeon-Welt
+  und den Floor bis zum Weltwechsel; ein kurz flackerndes Scoreboard blendet die Karte nicht mehr aus.
+
+## Eigener Wunsch: Infinite chat und neues Menü (nicht im Original)
+
+- **Infinite chat** (Chat, standardmäßig an): Vanilla behält nur die letzten 100 Chatnachrichten; jetzt bleibt der
+  ganze Verlauf der Sitzung zum Hochscrollen. Neuer Mixin `ChatComponentMixin` (rein optisch, hebt nur das Limit
+  der lokalen Chat-Liste auf).
+- **Menü-Umbau** (`gui/CleanSkyScreen`): Startseite mit Kacheln pro Gruppe (General, Chat, Visuals, Inventory,
+  Dungeons, Combat, Islands; unbekannte Kategorien unter „Other“). Ein Klick öffnet die Gruppe: links ihre
+  Unterpunkte (z. B. Dungeons → Dungeons, Dungeon Map, Terminals, Puzzles), rechts die Settings; „« Back“ (nur in den Gruppen, nicht
+  auf der Startseite) oder ein Klick auf den Titel „CleanSky“ führt zur Startseite.
+  Die Suche oben rechts durchsucht weiter alles. Titelzeile „CleanSky » Gruppe » Unterpunkt“.
+
+## Eigener Wunsch: Chat-Extras, Zoom, Hide Armor, Cooldowns (nicht im Original)
+
+- **Chat timestamps** (Chat, aus): „[21:42]“ dunkelgrau vor jeder Nachricht.
+- **Compact chat** (Chat, an): dieselbe Nachricht direkt nacheinander wird eine Zeile mit „(x2)“, „(x3)“ …
+  (Leerzeilen nie).
+- **Copy chat** (Chat, an): Rechtsklick auf eine Nachricht im offenen Chat kopiert ihren Text (ohne Uhrzeit/Zähler).
+  Die Zeile unter der Maus wird wie bei Minecrafts klickbaren Chat-Links gefunden (`captureClickableText`).
+  `features/chat/ChatExtras`; Mixins: `ChatComponentMixin` (Limit, Uhrzeit, Zusammenfassen – nur die lokale
+  Chat-Liste) und `ChatComponentAccessor` (liest nur die sichtbaren Chatzeilen).
+- **Zoom** (General → „Zoom factor“ 2–10x): Taste „Zoom (hold)“, Standard C wie OptiFine. Neuer Mixin
+  `CameraZoomMixin` (rein optisch, teilt nur das Sichtfeld).
+- **Hide own armor** (Player Model, aus): eigene Rüstung und Kopf-Helme werden auf deinem Modell nicht gezeichnet;
+  andere sehen sie weiter. Neue Mixins `HideArmorMixin` und `HideHeadItemMixin` (rein optisch, nur dein Spieler).
+- **Ability cooldown HUD** (General, an; verschiebbar in `/cs huds`): nach „-50 Mana (Fähigkeit)“ in der
+  Action-Bar wird „Cooldown: Ns“ dieser Fähigkeit aus der Lore des gehaltenen Items gelesen und heruntergezählt;
+  „This ability is on cooldown for Ns.“ korrigiert die Restzeit. Vereinfacht: Fähigkeiten ohne Manakosten und
+  Cooldown-Reduktionen werden nicht erkannt (`features/AbilityCooldowns`).
+
+## Milestone 27: Rotation wie im Original, Run Splits, Drops, Reforges, Teammates
+
+- **Rotation 1:1 wie im Original** (`dojo/PlayerController.rotateTo`): Statt einer festen Drehung pro Tick wird jetzt
+  pro Bild gedreht, als künstliche Mausbewegung über Vanillas eigene Empfindlichkeits-Rechnung. Das entspricht
+  `PlayerControllerUtil.turn` + `MouseHandlerSyntheticTurnMixin` des Originals: exponentielle Annäherung mit der
+  Antwortzeit, gedeckelt auf Grad/Sekunde, optional weich anlaufend (Auto Fishing: 90 ms wie im Original), gleiche
+  Grenzen (Antwortzeit 10–500 ms, 1–720 °/s, Toleranz 0,02–0,5°, Interaktions-Toleranz bis 15°). Echte Mausbewegung
+  bricht die Drehung ab, Smooth Camera und Fernrohr ebenso. Ist das Fenster nicht im Fokus, wird ersatzweise pro Tick
+  gedreht (das Original dreht dann nur bei bestimmten Features im Hintergrund). **Neuer Mixin (jetzt
+  siebenundzwanzig):** `MouseHandlerTurnMixin` – addiert vor `turnPlayer` nur die eigene Drehbewegung zur
+  Mausbewegung dieses Bildes; liest und sendet sonst nichts. Das schützt **nicht** vor Bans (siehe Auto Jax).
+- **Werte aus dem Original übernommen:** Zombie Shootout (Antwortzeit 65 + Glättung × 9 ms, 240 °/s, 0,35°),
+  Carnival Fishing (75 + Glättung × 8 ms), Fruit Digging (100 ms, 240 °/s), Auto Jax (Antwortzeit = Schuss-Cooldown
+  ±10 ms, 240 °/s, 0,35°), Auto Fishing (90 ms/360 °/s/0,5°, Kampf mit 10° Interaktions-Toleranz, langsames Umsehen
+  500 ms/24 °/s).
+- **Mastery** wie im Original (Block-Update-Pakete, Loslassen bei voller Spannung kurz vor Rot), siehe oben.
+  `ClientPacketListenerMixin` liest dafür zusätzlich Block-Update- und Abschnitts-Update-Pakete (nur lesend,
+  `util/BlockUpdates`).
+- **Leistung:** Sidebar- und Tab-Zeilen werden je einen Tick (50 ms) zwischengespeichert, statt bei jedem Aufruf
+  neu gebaut zu werden (`ScoreboardUtil.getSidebarLines`, `TabList.lines`).
+- **UI Features Only** schaltet weiterhin alle Automatiken auf einmal ab (ein zweiter „Alles aus“-Schalter ist
+  deshalb nicht nötig).
+
+### Eigener Wunsch: neue Anzeigen (nicht im Original)
+Alles in diesem Abschnitt ist **nicht im Original** und auf Wunsch des Nutzers ergänzt; alles nur lesend/optisch.
+- **Run splits** (Dungeons, an; `features/RunSplits`, verschiebbar): Dungeon-Splits (Blood Open, Blood Clear, Portal,
+  Boss-Phasen je Floor, F7: Maxor/Storm/Terminals/Goldor/Necron) und Kuudra-Splits (Supplies, Build, Stun; T5 mit
+  Eaten/DPS) mit Bestzeit je Abschnitt (`splitBests` in der Config) und Liste im Chat am Ende. Start bei „Starting
+  in 1 second.“. Die Chat-Zeilen stammen aus Odins `SplitsManager` (BSD-3, Hinweis in `THIRD_PARTY_DATA.md`); der Code
+  ist eigener. Die alten Kuudra-Phasen im Kuudra helper sind dafür entfernt.
+- **Drop tracker** (General, aus; `features/DropTracker`, verschiebbar): zählt RARE / VERY RARE / CRAZY RARE / INSANE /
+  RNGESUS / PET DROPs der Sitzung je Item. `/cs drops reset` leert ihn. Keine Preise (kein Netzwerk).
+- **Reforge info** (Inventory, aus; `features/inventory/ReforgeInfo`): Tooltip-Zeile „Reforge: Fabled (Dragon Claw)“
+  bzw. „(Blacksmith)“. Daten `reforges.json` aus dem NEU-REPO (MIT), erzeugt mit `tools/build-reforges.py`. Einen
+  Hinweis „Max-Enchant“ gibt es nicht: Das NEU-REPO hat keine Tabelle der Höchststufen, raten wäre falsch.
+- **Teammate highlight** (Dungeons, aus; `features/dungeons/TeammateHighlight`): Mitspieler im Dungeon mit Umriss in
+  ihrer Klassenfarbe (wie Leap-Overlay), wahlweise durch Wände.
+- **Party invite alert** (Chat, aus; `features/chat/PartyInviteAlert`): Banner „Party invite from Name“ mit Ping.
+  Nimmt nichts an.
+- **Chat tabs** (Chat, an; `features/chat/ChatTabs`): Reiter **All / Party / Guild / Private** über der Chat-Eingabe.
+  Ein Reiter blendet nur die anderen Nachrichten aus (Vanillas eigenes `ChatComponent.setVisibleMessageFilter`, kein
+  neuer Mixin); nichts wird gelöscht, „All“ zeigt wieder alles. Der Reiter bleibt auch bei geschlossenem Chat
+  aktiv. Ein gelber Punkt zeigt ungelesene Nachrichten in einem anderen Reiter (Hinweis über den vorhandenen
+  `ChatComponentMixin`). Zuordnung nach Hypixel-Format: „Party > …“/„Party Finder > …“ plus Party-Systemzeilen
+  (Einladungen, Beitritt, Verlassen …), „Guild > …“/„Officer > …“ plus Gilden-Systemzeilen, „From …“/„To …“.
+- **Chat tabs: send in tab channel** (Chat, an): Was du im Party-/Guild-/Private-Reiter tippst, geht als `/pc`, `/gc`
+  bzw. `/msg <letzter Gesprächspartner>` raus statt in den allgemeinen Chat (Partner = Name aus der letzten
+  „From …:“/„To …:“-Zeile; ohne Partner normal). Befehle mit „/“ bleiben unverändert. Über Fabrics
+  `ClientSendMessageEvents.ALLOW_CHAT` + `sendCommand`, wie die anderen Befehls-Features; kein Mixin.
+
+## Skins & Camo und Extras, 23.12.2026 (Nutzerwünsche, nicht im Original)
+
+Alles unter „Skins & Camo“ ist nur auf dem eigenen Bildschirm zu sehen, es wird nichts gesendet.
+
+- **Emotes** (`features/camo/Emotes`, `/cs emote`, Taste): Dab, Griddy, Floss, T-Pose, Sit, Wave, Helicopter. Einfache eigene Bewegungen, ohne Ellbogen/Knie.
+- **Model Swap** (`features/camo/ModelSwap`, Skin-Fenster „For: …“): Dungeon-Party, andere Spieler, Mobs nach Namen, eigenes Pet als Skin/3D-Modell.
+  F7-Wither auch über den letzten `[BOSS]`-Sprecher. Unsichtbare Mobs bleiben unsichtbar.
+- **Kill Effects** (`KillEffects`, `Ragdolls`, `Jackpot`): Blitz, Konfetti, +1, Sounds. Kill = Tod innerhalb 3 s nach eigenem Schlag; Pfeile/Fähigkeiten
+  nur mit „Every death nearby“. Ragdolls vereinfacht: der ganze Mob taumelt, Gliedmaßen sind steif. Jackpot nutzt nur schon geladene Preise.
+- **Trails & Aura** (`Trails`): Regenbogen, Flammen, Herzen, Aura, Heiligenschein, Flügel.
+- **Set arms (.glb)** (`gui/ArmScreen`): Schultern und Hände anklicken, dann bewegt ein Modell ohne Skelett auch die Arme (Kleidung daran dehnt sich mit).
+- **Timer HUD** (`features/Timers`): Cookie, God Potion (Text unter der Tab-Liste), Forge (Tab-Widget, wird gemerkt), Events aus dem SkyBlock-Kalender.
+- **Run statistics** (`features/RunStats`, `/cs runs`): jeder Dungeon-/Kuudra-Run in `config/cleansky-runs.json`; Secrets/Tode sind Team-Werte,
+  Truhen zählen zum letzten Run.
+- **Team summary** (`features/dungeons/TeamSummary`, `/cs team`): nach dem Run pro Spieler Räume, Secrets, Crypts, Tode, Terminals, Hebel, Devices.
+  Secrets sind geschätzt (Hypixel nennt nur die Teamzahl; aufgeteilt auf Spieler in Räumen mit offenen Secrets), Crypts nach dem nächsten Spieler.
+- **Profiles** (`features/Profiles`, `/cs profile`): Default, Dungeon, Slayer, Farming mit eigenen Schaltern, Zahlen und HUD-Plätzen, optional automatisch.
+  Gilt auch für Automatiken, die im jeweiligen Profil an sind.
+- Neue Mixins, rein optisch bzw. nur lesend: `HumanoidModelEmoteMixin`, `PlayerTabOverlayAccessor`; `LivingEntityRendererModelMixin` zeichnet jetzt auch
+  getauschte Mobs, `EntityRendererMixin` blendet Mobs aus, die gerade als Ragdoll fliegen.
+
+## Pathfinding und Custom Skins, 23.12.2026 (eigene Wünsche)
+
+- **Wegfinder** (`dojo/PathFinder`): eigene Version des Original-`WalkingPathfinder` (A*, gleiche Gehzeiten als Kosten).
+  Zusätzlich: echte Bodenhöhen (Halbblöcke, Teppiche), Treppen ohne Springen, Sprünge über 1–2 Blöcke Lücke, Umwege um
+  Lava/Feuer/Kakteen, Teilwege bei weit entfernten oder nicht geladenen Zielen, gerade Linien statt 45°-Zickzack. Fehlt: Leitern,
+  Ranken, Türen, Schwimmen, Blöcke abbauen/setzen.
+- **Läufer** (`dojo/PathWalker`): folgt dem Weg, rundet Kurven, springt, plant neu, wenn er hängt oder herunterfällt. Die Suche läuft
+  im Hintergrund. `SimpleNavigator` nutzt ihn; damit laufen **Discipline**, **Force** (mit Kantenschutz) und
+  **Fruit Digging** um Hindernisse. Nicht umgestellt: Swiftness, Control, Beach Baller, Dance Room, Ice Fill und Carnival Fishing
+  (eigene, feste Bewegungen aus dem Original, kein Laufen zu einem Ziel).
+- **Auto Walk** (Risiko-Badge, Standard aus): `/cs walk <x> <y> <z>`, `/cs walk npc <Name>`, `/cs walk stop`. Zeichnet den Weg.
+  Jede Bewegungstaste bricht ab, Menüs pausieren. Als Befehl nicht im Original.
+- **Custom Skins** (`/cs skin` oder Player Model → Choose skin; nicht im Original): Skin-PNGs aufs Fenster ziehen oder in
+  `config/cleansky-skins` legen, dann anklicken. 64x64, alte 64x32 und HD-Skins; Arme auto/slim/wide. **Nur du siehst ihn**: Den
+  echten Skin zu ändern bräuchte das Login-Token, das CleanSky nie anfasst. Neuer, rein optischer Mixin `PlayerInfoSkinMixin`
+  (vergleicht nur die eigene Spieler-ID).
+- **3D-Modelle** (nicht im Original, nur für dich sichtbar), im selben Fenster:
+  - `.glb` (`features/GlbModel`): Texturen müssen in der Datei stecken (PNG/JPEG). Wird auf Spielergröße skaliert und nach vorn gedreht; Knochen-
+    oder Objektnamen (Mixamo, Blender, VRoid, Unreal …) werden auf Kopf, Körper, Arme, Beine verteilt, T-Pose-Arme nach unten gedreht.
+    Ohne erkennbare Namen: Aufrechte Figuren werden nach vorn gedreht, Beine und Kopf bewegen sich geschätzt nach Körperhöhe
+    („Move 3D models without a skeleton“), Arme bleiben starr, First Person zeigt die normale Hand; alles andere steht starr.
+    Große Modelle werden beim Laden (im Hintergrund) auf „3D model detail“ (Standard 60.000 Dreiecke) vereinfacht; Dateien bis 256 MB,
+    6 Mio. Dreiecke. „Turn .glb“ dreht um 90°. Fehlt: eigene Animationen, Ellbogen/Knie, Morphs, Draco/meshopt.
+  - Bedrock (`features/BedrockModel`): `name.geo.json` + `name.png` (Blockbench: Export Bedrock Geometry). Keine Animationen.
+  - Rüstung sitzt weiter an den normalen Stellen; bei Bedarf „Hide own armor“ einschalten.
+  - Mixins (rein optisch, nur eigenes Modell): `LivingEntityRendererModelMixin` (tauscht das Modell beim Zeichnen), `AvatarRendererSpinMixin`
+    (Textur, Hand, Spin).
+- **Spin** (`features/ModelSpin`, nicht im Original): eigenes Modell dreht sich schnell, **nur auf deinem Bildschirm** (F5). `/cs spin`, Taste oder
+  Player Model → Spin; Tempo, Jitter, Kopf nach unten. Ändert nur die Kopie der Winkel im Renderer, nie die echte Blickrichtung; es geht nichts an den Server.
+
+## Drops, Storage-Suche, Flips, Schutz, Leap-Menü und Fehlerbehebungen, 23.12.2026 (eigene Wünsche, nicht im Original)
+
+**Behoben**
+- **Ping:** Hypixel schreibt für alle etwa 1 ms in die Tab-Liste. `util/Ping` misst jetzt selbst: das normale Ping-Paket von
+  Minecraft (wie bei F3+3, enthält nur einen Zeitstempel) an den Server, auf dem du bist, alle 2 s und nur solange etwas den
+  Ping anzeigt oder braucht. `ClientPacketListenerMixin` liest die Antwort (nur lesend). Median der letzten fünf. Auch der
+  Vorhalt in Dojo „Control“ nutzt ihn.
+- **Terminal-Simulator** benutzt dieselbe Oberfläche wie echte Terminals (Custom terminal GUI, Terminal size) und „Block wrong clicks“.
+- **Custom terminal GUI** und **Block wrong clicks** hingen am Schalter „Terminal Solvers“ und laufen jetzt auch ohne ihn (dann ohne Lösungsfarben).
+
+**Neu**
+- **Drop tracker: coins:** Wert pro Drop, Summe, Coins/Stunde (nur SkyBlock-Zeit) und Gewinn geöffneter Dungeon-Truhen.
+  Slayer-Drops zählen über die Chat-Zeile; Quest-Kosten werden nicht abgezogen. „?“ = kein Preis bekannt.
+- **Storage search:** `/cs find <Item>`, `/cs storage`. Merkt sich Ender Chest, Backpacks, Taschen und Insel-Truhen beim Öffnen
+  (pro Profil, `config/cleansky-storage.json`, nur lokal). Zeigt den Stand vom letzten Öffnen.
+- **Craft flips:** `/cs flips`, Verkaufspreis nach Gebühren minus Rohkosten. Nur Anzeige; Klick = `/viewrecipe`. Nicht geprüft:
+  Rezept-Voraussetzungen, Forge-Zeit, wie schnell sich etwas verkauft.
+- **Protect valuable items** und **Auction price warning** (`features/prices/ItemProtection`): halten den eigenen Klick einmal
+  auf, derselbe Klick binnen 3 s geht durch. Q in Dungeons ist ausgenommen (Klassen-Fähigkeit). Items ohne Preis sind nicht geschützt.
+- **Missing enchants** (Shift = Liste mit Preisen) und **Compare items** (Taste V halten; vergleicht die Werte aus der Lore, keine Set-Boni).
+- **Etherwarp preview:** Zielblock grün/rot, Regeln wie `SecretEtherwarp` im Original.
+- **Spring Boots height:** Sprunghöhe als HUD und Kasten (Tonhöhen und Tabelle nach Odin).
+- **Leap menu in boss rooms** (Dungeons, an; `features/dungeons/LeapMenu`): im Bossraum statt des Spirit-Leap-Fensters bis zu vier
+  große Karten (Kopf, Name, Klasse, tot; bei geladenen Spielern Entfernung und in der Terminal-Phase der ungefähre Abschnitt S1–S4).
+  Klick auf das Viertel oder Tasten 1–4 = ein normaler Klick. Reihenfolge nach Klasse, bleibt den ganzen Run gleich.
+  Außerhalb des Bossraums bleibt es bei der Leap-Karte. Köpfe werden jetzt auch mit Rang im Namen erkannt, ebenso das Menü „Teleport to Player“.
+- **Simon Says behoben:** Die Anzeige liest echte Block-Änderungen (`LevelChunkMixin`, nur lesend, wie Odin) statt Pakete. Der Server
+  schickt einen angeklickten Block bei jedem Klick erneut; der noch gedrückte Startknopf sah dadurch beim Skip wie ein Neustart aus und
+  die Reihenfolge ging verloren.
+- Der Storm-Säulen-Timer (P2) ist auf Wunsch wieder entfernt. Nicht gebaut: Timer-HUD und Garden-HUD (waren optional).
+
+## Item-Preise, Slot-Locking überall und mehr, 23.12.2026 (eigene Wünsche, nicht im Original)
+
+- **Slot lock überall** (`features/inventory/ContainerOverlays`): Taste „Lock slot“ über einem beliebigen Slot, auch in Truhen,
+  Backpacks, Ender Chest und anderen Menüs. Solange die Taste nicht belegt ist, geht in Inventaren **L**. Menü-Slots werden
+  über den Menü-Titel gemerkt, normale Truhen über ihre Position. Blockiert jetzt auch Offhand-Tausch, Doppelklick-Einsammeln
+  und Slot-Binds auf gesperrte Slots; Auto Sell (Dungeon) lässt gesperrte Slots aus. Grenze: Knöpfe, die auf dem Server
+  mehrere Items auf einmal verkaufen oder verschieben („Sell Inventory Now“), kann die Sperre nicht aufhalten.
+- **Item prices** (Inventory, an; `features/prices/ItemPrices`): Tooltip mit Bazaar-Preis (Sofortkauf/-verkauf, auch für den
+  ganzen Stack), sonst niedrigstem BIN, dazu NPC-Preis. Auch in der Item-Liste. „~“ = mitgelieferter Stand, solange geladen wird
+  oder gerade niemand verkauft. Der BIN wird über den Namen zugeordnet und gilt fürs günstigste, meist nackte Item; Pets ab
+  Level 100 werden getrennt gesucht.
+- **Raw craft cost** (an): Materialkosten des Rezepts, jedes Material auf dem günstigsten Weg (kaufen oder selbst craften).
+  „+ ?“ = mindestens ein Teil hat keinen Preis (z. B. Rift- oder Quest-Items).
+- **Enchants & upgrades** (an): Enchants (Bazaar-Bücher), Recombobulator, Potato Books, Sterne und Master Stars, Reforge-Stein,
+  Gems und Gem-Slots, Scrolls, Drill-Teile, Dye, Skin, Pet-Item und die Summe. Zaubertisch-Stufen, die niemand handelt,
+  zählen 0; nicht gezählt werden Reforge-Gebühr, Kat-Upgrades und Pet-XP.
+- **Container value** (an; `features/prices/ContainerValue`): Gesamtwert und teuerste Items links neben Truhen, Backpacks, Ender
+  Chest, Accessory Bag, Wardrobe usw. Eine Schätzung.
+- **Look up price** (Taste, Standard B): über einem Item `/bz <Name>` bzw. `/ahs <Name>`, ein Befehl pro Tastendruck.
+- **Scroll long tooltips** (an; `features/inventory/TooltipScroll`): zu hohe Tooltips beginnen oben und scrollen mit dem Mausrad.
+  Neuer Mixin `TooltipPositionMixin` (rein optisch, ändert nur die Y-Position).
+- **Obtained date** (aus): Datum, an dem du das Item bekommen hast. **Inventory full alert** (aus): Banner mit Ping.
+- **Netzwerk:** dieselben zwei öffentlichen Listen wie bei Croesus (`skyblock/bazaar`, `skyblock/auctions`), ohne API-Key und ohne
+  Daten über dich, nur auf SkyBlock und nur, während Preise angezeigt werden: Bazaar höchstens jede Minute, Auktionshaus (ca. 50 MB)
+  höchstens alle 10 Minuten und abschaltbar („Item prices: lowest BIN“). `LivePrices` liegt jetzt in `features/prices/`.
+- Daten: `item-prices.json`, neu erzeugen mit `tools/build-item-prices.py` (NEU-REPO + Hypixels Item-Liste).
+
+## Dungeon-Update vom 22.12.2026 (eigene Wünsche, nicht im Original)
+
+- **Blood Door ESP** (Dungeons, an): Die Blood-Tür hat eine eigene Farbe (`Blood Door ESP Color`), einen dicken Rahmen,
+  ein Schild mit Entfernung und ist unabhängig von „Wither Door Highlight“ immer sichtbar. Mit Blood-Key wird sie
+  grün und bekommt eine Linie. Die Position kommt notfalls von der Dungeon-Karte, solange der Chunk nicht geladen ist.
+  Wither- und Blood-Keys werden getrennt gezählt (Original: ein gemeinsamer Zähler).
+- **Dungeon-Karte, Textfarben:** nicht gecleared = dunkel (`Uncleared room text`), gecleared = weiß, alle Secrets = grün,
+  fehlgeschlagen = rot, noch nicht geöffnete Räume = grau wie bisher.
+- **Dungeon-Karte, Spielerköpfe:** alle lebenden Mitspieler, auch außerhalb der Render-Distanz (Position und Blickrichtung
+  von der Vanilla-Karte). Hypixel schreibt keine Namen an die Marker; zugeordnet wird wie im Original nach der Reihenfolge
+  der Tab-Liste, geprüft an den geladenen Spielern. Zwei weit entfernte Spieler können dabei vertauscht sein.
+- **Spirit Leap map** (Dungeons, an): die Karte neben dem Leap-Menü; ein Klick auf einen Kopf klickt den Slot dieses
+  Spielers (ein normaler Klick). Im Bossraum gibt es keine Karte.
+- **Simon Says:** Lampen und Knöpfe kommen jetzt aus den Block-Paketen (wie im Original) statt aus einer Abfrage pro Tick.
+  Die Anzeige nutzt `SimonSaysSolver` und versteht den von Hand geklickten Skip (Regeln nach Odin). Eigene
+  Klicks zählen sofort. „Automatic Simon Says“ läuft weiter über den 1:1-Zustand des Originals.
+- **Terminals ohne Wartezeit:** Klick-Vorhersage wie im Original (ein geklickter Slot ist sofort erledigt, der nächste
+  sofort klickbar; ohne Antwort nach 500 ms zurückgesetzt), Neuberechnung direkt beim Slot-Paket. Behoben: In der eigenen
+  Terminal-GUI schickte Vanilla beim Loslassen der Maus einen zweiten Klick auf einen verdeckten Slot (Rubix).
+- **Terminal locations:** alle offenen Terminals, Devices und Hebel des aktuellen Goldor-Abschnitts auf jede Entfernung,
+  nicht mehr nur Armor-Stands in der Nähe. Grenze: Erledigt jemand außer Sicht ein Terminal, bleibt es markiert, bis du in
+  die Nähe kommst oder alle dieser Art fertig sind (die Chatzeile nennt nicht, welches es war).
+- **Sharp Shooter (Device 4):** schon getroffene Blöcke blau, der aktuelle grün.
+- **Croesus** (Dungeons, an; `features/dungeons/CroesusHelper`): Läufe ohne geöffnete Chest grün, eine geöffnet = gold, fertig =
+  dunkel. In der Chest-Auswahl und in einer Belohnungs-Chest steht links Wert, Kosten und Gewinn; beste Chest grün,
+  zweitbeste gelb. Items ohne Preis zeigen „?“ und zählen als 0.
+- **Croesus: live prices** (Dungeons, an; `features/prices/LivePrices`): aktuelle Preise von `api.hypixel.net`, ohne
+  API-Key und ohne Daten über dich. Bazaar (Sofortverkauf, ca. 0,5 MB) höchstens jede Minute, solange ein Croesus-Menü
+  offen ist; Auktionshaus (niedrigster BIN, ca. 50 MB) nur, wenn eine Chest ein Item enthält, das es nicht im Bazaar gibt,
+  höchstens alle 10 Minuten. Uhrzeiten stehen unten im Fenster. „~“ vor einem Preis = mitgelieferter Stand
+  (`dungeons/prices.json`, `tools/build-prices.py`), weil noch geladen wird oder gerade niemand das Item verkauft.
+  Auktionen werden über den Item-Namen zugeordnet, nicht über die gepackten Item-Daten.
+- **Key doors: until walked through** (Dungeons, an): alle Wither-Türen, die Fairy-Tür und die Blood-Tür bleiben markiert,
+  auch wenn sie schon offen sind (dann blau), bis du selbst auf beiden Seiten warst. Türen, die Mitspieler öffnen, bevor
+  du in der Nähe bist, kommen von der Dungeon-Karte. Ist nicht bekannt, welche Tür des Fairy-Raums die Key-Tür war,
+  sind alle seine Türen markiert, bis du durch eine durch bist. Aus = Verhalten wie im Original.
+- **Score HUD: Paul bonus** (Dungeons, aus): +10 Score für Pauls Perk EZPZ, von Hand einschalten, solange Paul Mayor ist.
+- **Chat Tabs** wechseln nur noch per Mausklick; Pfeiltasten und Tab bleiben beim Eingabefeld (`ThemedButton.mouseOnly`).
+- **Profile Viewer neu gestaltet** (`ProfileViewerScreen`): Kopfzeile mit Profilen, Tabs mit Icons, Karten. Overview mit
+  drehbarem Spielermodell, Rüstung und Equipment; Backpacks mit eigenem Icon und Nummer; Slots und Pets in
+  Seltenheitsfarbe, Mausrad blättert; Fortschritt bis zum nächsten Slayer-Level; Secrets pro Run. Passt sich der Fenstergröße an.
+- **Welt-Texte:** Farbcodes werden angewendet statt als „§6“ angezeigt.
+- `ClientPacketListenerMixin` liest zusätzlich (nur lesend, am Ende) Slot- und Inhalts-Pakete für den Terminal-Solver.
+
+### Auf Hypixel zu testen
+Im Test-Client nachgestellt (Menüs, Klicks mit Verzögerung, Block-Updates, Chatzeilen), aber noch nicht auf Hypixel geprüft:
+SS-Skip mit echtem Timing, Reihenfolge der Köpfe, Terminals mit echtem Ping, Titel und Lore der Croesus-Menüs, Device 4.

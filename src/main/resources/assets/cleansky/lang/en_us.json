@@ -16,6 +16,11 @@
   "key.cleansky.jerry_box_opener": "Toggle Jerry Box Opener",
   "key.cleansky.auto_cake_eater": "Toggle Auto Cake Eater",
   "key.cleansky.auto_raffle_claimer": "Toggle Auto Claim Raffles",
-  "key.cleansky.lock_slot": "Lock hotbar slot",
+  "key.cleansky.lock_slot": "Lock slot",
+  "key.cleansky.price_lookup": "Look up price (over an item)",
+  "key.cleansky.compare_item": "Compare item (hold over an item)",
+  "key.cleansky.emote": "Play / stop last emote (only you see it)",
+  "key.cleansky.model_spin": "Spin own model (only you see it)",
+  "key.cleansky.zoom": "Zoom (hold)",
   "key.cleansky.slot_bind": "Slot bind"
 }

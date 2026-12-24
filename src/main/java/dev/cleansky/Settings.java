@@ -155,6 +155,27 @@ public final class Settings {
     public static void init() {
         Config cfg = Config.get();
 
+        register("General", new Toggle("No Fog",
+                "Removes the fog (air, rain, water, lava, blindness). The fade at your render distance stays. Purely visual. Not in the original.", false,
+                () -> cfg.noFog, v -> cfg.noFog = v));
+        register("General", new Toggle("No Fire",
+                "Hides the fire overlay in front of your eyes while burning. Purely visual. Not in the original.", false,
+                () -> cfg.noFire, v -> cfg.noFire = v));
+        register("General", new Toggle("No Hurt Cam",
+                "The camera no longer shakes when you take damage. Purely visual. Not in the original.", false,
+                () -> cfg.noHurtCam, v -> cfg.noHurtCam = v));
+        register("General", new Toggle("No View Bobbing",
+                "Camera and hand no longer sway while walking. Purely visual. Not in the original.", false,
+                () -> cfg.noViewBobbing, v -> cfg.noViewBobbing = v));
+        register("General", new IntValue("Zoom factor",
+                "How far the Zoom key (hold, C by default; Options > Controls > CleanSky) zooms in. Not in the original.", false,
+                () -> cfg.zoomFactor, v -> cfg.zoomFactor = v, 2, 10, 1, "x"));
+        register("General", new Toggle("Ability cooldown HUD",
+                "Countdown for item abilities after use (from the action bar and the item's \"Cooldown:\" lore). Movable in /cs huds. Not in the original.", false,
+                () -> cfg.abilityCooldownHud, v -> cfg.abilityCooldownHud = v));
+        register("General", new Toggle("No Weather",
+                "Rain and snow are not drawn. Purely visual. Not in the original.", false,
+                () -> cfg.noWeather, v -> cfg.noWeather = v));
         register("General", new Toggle("Fullbright",
                 "Permanent night vision without particles or HUD icon.", false,
                 () -> cfg.fullbright, v -> cfg.fullbright = v));
@@ -199,6 +220,55 @@ public final class Settings {
                         + "crosshair instead (adds up quick casts). Not in the original.", false,
                 () -> cfg.implosionDisplay, v -> cfg.implosionDisplay = v));
 
+        register("Player Model", new Toggle("Spin",
+                "Your model spins like crazy, only on your screen (F5). Your real view, aim and what others and the server see stay "
+                        + "the same. Also /cs spin or a key (Controls > CleanSky). Not in the original.", false,
+                () -> cfg.modelSpin, v -> cfg.modelSpin = v));
+        register("Player Model", new IntValue("Spin speed", "Degrees per second (360 = one turn).", false,
+                () -> cfg.modelSpinSpeed, v -> cfg.modelSpinSpeed = v, 90, 3600, 90, "\u00b0/s"));
+        register("Player Model", new Toggle("Spin: jitter", "Jumps between directions and shakes instead of turning smoothly.", false,
+                () -> cfg.modelSpinJitter, v -> cfg.modelSpinJitter = v));
+        register("Player Model", new Toggle("Spin: look down", "The head of your spinning model looks at the ground.", false,
+                () -> cfg.modelSpinLookDown, v -> cfg.modelSpinLookDown = v));
+        register("Player Model", new Action("Choose skin",
+                "Wear any skin file or 3D model (.glb, or Bedrock Geometry from Blockbench; also /cs skin). Only you see it. Not in the original.", false,
+                dev.cleansky.gui.SkinScreen::request));
+        register("Player Model", new IntValue("3D model detail", "Most triangles of a .glb model; bigger ones are simplified while loading. "
+                + "Less = more FPS.", false, () -> cfg.customModelDetail, v -> {
+                    cfg.customModelDetail = v;
+                    dev.cleansky.features.CustomSkin.reload();
+                }, 10, 300, 10, "k"));
+        register("Player Model", new Toggle("Move 3D models without a skeleton",
+                "Legs and head of an upright .glb model without bones move by body height. Off = it stands still.", false,
+                () -> cfg.customModelAutoMove, v -> {
+                    cfg.customModelAutoMove = v;
+                    dev.cleansky.features.CustomSkin.reload();
+                }));
+        register("Auto Walk", new Toggle("Auto Walk",
+                "/cs walk <x> <y> <z>, /cs walk npc <name>, /cs walk stop: finds a way and walks it. Any movement key stops it. "
+                        + "Automation can get you banned. As a command not in the original.", true,
+                () -> cfg.autoWalk, v -> cfg.autoWalk = v));
+        register("Auto Walk", new Toggle("Show path", "Draws the way that is being walked.", false,
+                () -> cfg.autoWalkShowPath, v -> cfg.autoWalkShowPath = v));
+        register("Player Model", new Toggle("Hide own armor",
+                "Your own armor (and head helmets) isn't drawn on your model; others still see it. Purely visual. Not in the original.", false,
+                () -> cfg.hideOwnArmor, v -> cfg.hideOwnArmor = v));
+        register("Held Item", new Toggle("Custom held item position",
+                "Moves your first-person hand (also when empty) and scales the held item. Purely visual. Not in the original.", false,
+                () -> cfg.heldItemCustom, v -> cfg.heldItemCustom = v));
+        register("Held Item", new IntValue("X (left/right)", "Sideways offset in 1/100 block (mirrored for the left hand).", false,
+                () -> cfg.heldItemX, v -> cfg.heldItemX = v, -150, 150, 5, ""));
+        register("Held Item", new IntValue("Y (down/up)", "Height offset in 1/100 block.", false,
+                () -> cfg.heldItemY, v -> cfg.heldItemY = v, -150, 150, 5, ""));
+        register("Held Item", new IntValue("Z (forward/back)", "Depth offset in 1/100 block (negative = further away).", false,
+                () -> cfg.heldItemZ, v -> cfg.heldItemZ = v, -150, 150, 5, ""));
+        register("Held Item", new IntValue("Size", "Size of the held item in percent (scales around the grip; position and swing stay as set).", false,
+                () -> cfg.heldItemScale, v -> cfg.heldItemScale = v, 20, 200, 5, "%"));
+        register("Held Item", new IntValue("Swing speed",
+                "Speed of your own arm-swing animation in percent (100 = normal). Only the animation; attacks, packets and cooldowns are unchanged. Not in the original.", false,
+                () -> cfg.swingSpeed, v -> cfg.swingSpeed = v, 25, 300, 5, "%"));
+        register("Held Item", new Action("Reset held item", "Sets X, Y, Z back to 0, size and swing speed to 100 %.", false,
+                () -> { cfg.heldItemX = 0; cfg.heldItemY = 0; cfg.heldItemZ = 0; cfg.heldItemScale = 100; cfg.swingSpeed = 100; }));
         register("Player Model", new Toggle("Custom player model size",
                 "Changes the size of your own player model, only on your screen (F5, inventory). Hitbox and what "
                         + "others see stay the same. Not in the original.", false,
@@ -234,6 +304,32 @@ public final class Settings {
         register("Players", new Text("Always show", "Player names that stay visible, comma separated.", false,
                 () -> cfg.hidePlayersWhitelist, v -> cfg.hidePlayersWhitelist = v, 256, v -> true));
 
+        register("Chat", new Toggle("Chat tabs",
+                "All / Party / Guild / Private buttons above the chat input; a tab only shows its messages "
+                        + "(nothing is deleted). A dot marks unread messages. Not in the original.", false,
+                () -> cfg.chatTabs, v -> {
+                    cfg.chatTabs = v;
+                    dev.cleansky.features.chat.ChatTabs.settingChanged();
+                }));
+        register("Chat", new Toggle("Chat tabs: send in tab channel",
+                "In the Party / Guild / Private tab, what you type goes to /pc, /gc or /msg <last private partner> "
+                        + "instead of all chat. Commands are left alone. Not in the original.", false,
+                () -> cfg.chatTabsSendInChannel, v -> cfg.chatTabsSendInChannel = v));
+        register("Chat", new Toggle("Party invite alert",
+                "Banner with the inviter's name and a ping when someone invites you to a party. Not in the original.", false,
+                () -> cfg.partyInviteAlert, v -> cfg.partyInviteAlert = v));
+        register("Chat", new Toggle("Infinite chat",
+                "Keeps every chat message of the session instead of only the last 100, so you can scroll back. Not in the original.", false,
+                () -> cfg.infiniteChat, v -> cfg.infiniteChat = v));
+        register("Chat", new Toggle("Chat timestamps",
+                "Shows [HH:mm] in dark grey before every chat message. Not in the original.", false,
+                () -> cfg.chatTimestamps, v -> cfg.chatTimestamps = v));
+        register("Chat", new Toggle("Compact chat",
+                "The same message right after itself becomes one line with (x2), (x3) ... Not in the original.", false,
+                () -> cfg.compactChat, v -> cfg.compactChat = v));
+        register("Chat", new Toggle("Copy chat (right-click)",
+                "Right-click a message in the open chat to copy its text. Not in the original.", false,
+                () -> cfg.copyChat, v -> cfg.copyChat = v));
         register("Chat Filter", new Toggle("Kill Combo messages", "Hides \"+5 Kill Combo ...\" and \"Your Kill Combo has expired\". Not in the original.", false,
                 () -> cfg.chatFilterKillCombo, v -> cfg.chatFilterKillCombo = v));
         register("Chat Filter", new Toggle("Not enough mana", "Hides \"You don't have enough mana\". Not in the original.", false,
@@ -250,6 +346,8 @@ public final class Settings {
                 () -> cfg.chatFilterWatchdog, v -> cfg.chatFilterWatchdog = v));
         register("Chat Filter", new Toggle("Friend/Guild join & leave", "Hides \"Friend > X joined.\" / \"Guild > X left.\". Not in the original.", false,
                 () -> cfg.chatFilterFriendGuild, v -> cfg.chatFilterFriendGuild = v));
+        register("Chat Filter", new Toggle("Stash reminder", "Hides \"You have X materials/items stashed away!\" with its two follow-up lines. Not in the original.", false,
+                () -> cfg.chatFilterStash, v -> cfg.chatFilterStash = v));
         register("Chat Filter", new Text("Own words", "Hide server messages containing one of these words (comma separated).", false,
                 () -> cfg.chatFilterCustom, v -> cfg.chatFilterCustom = v, 256, v -> true));
 
@@ -473,6 +571,9 @@ public final class Settings {
         register("Slayer", new Toggle("Enable Auto Soulcry",
                 "Automatically activates the Soulcry ability on Katanas while attacking.", true,
                 () -> cfg.autoSoulcryEnabled, v -> cfg.autoSoulcryEnabled = v));
+        register("Dungeons", new Toggle("Party Finder list",
+                "Shows all parties of the Party Finder menu as a list left of it: floor, leader, classes with level, missing classes, requirements, note. Click a row = click that party. Not in the original.", false,
+                () -> cfg.partyFinderList, v -> cfg.partyFinderList = v));
         register("Dungeons", new Toggle("Blood Camp Helper",
                 "Highlights predicted Blood mob spawn positions with a countdown.", false,
                 () -> cfg.bloodCampHelperEnabled, v -> cfg.bloodCampHelperEnabled = v));
@@ -519,6 +620,19 @@ public final class Settings {
         register("Dungeons", new Toggle("Wither Door: all doors",
                 "Off = only the first unopened door (default), on = every unopened door.", false,
                 () -> cfg.witherDoorHighlightAllDoors, v -> cfg.witherDoorHighlightAllDoors = v));
+        register("Dungeons", new Toggle("Key doors: until walked through",
+                "Every Wither, Fairy and Blood door stays marked, also once it's open (blue), until you went through it "
+                        + "yourself. Needs the two door highlights. Not in the original.", false,
+                () -> cfg.keyDoorsUntilPassed, v -> cfg.keyDoorsUntilPassed = v));
+        register("Dungeons", new Toggle("Blood Door ESP",
+                "Own colour, label and distance for the Blood door, always shown through walls (green = your team has the "
+                        + "Blood key). Not in the original.", false,
+                () -> cfg.bloodDoorHighlight, v -> cfg.bloodDoorHighlight = v));
+        register("Dungeons", new Toggle("Blood Door ESP: tracer",
+                "Line to the Blood door once your team has the Blood key. Not in the original.", false,
+                () -> cfg.bloodDoorTracer, v -> cfg.bloodDoorTracer = v));
+        register("Dungeons", new Text("Blood Door ESP Color", "Hex colour without a key, e.g. #FF1E78.", false,
+                () -> cfg.bloodDoorColor, v -> cfg.bloodDoorColor = v, 7, dev.cleansky.render.EspColor::valid));
         register("Dungeons", new Toggle("Enable Dungeon ESP",
                 "Highlight Starred Mobs, Shadow Assassins, and Bats while in Dungeons.", false,
                 () -> cfg.dungeonESPEnabled, v -> cfg.dungeonESPEnabled = v));
@@ -723,7 +837,7 @@ public final class Settings {
                 "Ignores clicks on terminal slots that aren't part of the solution; hold sneak to click anyway. Not in the original.", false,
                 () -> cfg.terminalBlockWrongClicks, v -> cfg.terminalBlockWrongClicks = v));
         register("Terminals", new Toggle("Terminal locations",
-                "F7 P3: boxes and labels on inactive terminals, devices and levers, through walls. Not in the original.", false,
+                "F7 P3: every terminal, device and lever of the current section that isn't done yet, through walls. Not in the original.", false,
                 () -> cfg.terminalWaypoints, v -> cfg.terminalWaypoints = v));
         register("Terminals", new Toggle("Device: Arrow Align solver",
                 "Shows how many right-clicks each arrow frame still needs. Not in the original.", false,
@@ -732,8 +846,11 @@ public final class Settings {
                 "Ignores clicks on frames that are already right; sneak to click anyway. Not in the original.", false,
                 () -> cfg.arrowAlignBlockWrong, v -> cfg.arrowAlignBlockWrong = v));
         register("Terminals", new Toggle("Device: Sharp Shooter solver",
-                "Boxes the emerald block to shoot in the 3x3 target. Not in the original.", false,
+                "Green = block to shoot now, blue = already hit, in the 3x3 target. Not in the original.", false,
                 () -> cfg.sharpShooterSolver, v -> cfg.sharpShooterSolver = v));
+        register("Terminals", new Toggle("Device: Lights (lever) solver",
+                "F7 S2 lights device: boxes every one of the six levers that is still off. Not in the original.", false,
+                () -> cfg.lightsDeviceSolver, v -> cfg.lightsDeviceSolver = v));
         register("Terminals", new Toggle("Automatic Terminals",
                 "Automatically completes terminals for you! Requires Terminal Solvers to be enabled.", true,
                 () -> cfg.automaticTerminals, v -> cfg.automaticTerminals = v));
@@ -757,12 +874,96 @@ public final class Settings {
         register("Dungeons", new Toggle("Score HUD",
                 "Estimated score (S/S+), secrets found and still needed, crypts, deaths, Mimic. Not in the original.", false,
                 () -> cfg.dungeonScoreHud, v -> cfg.dungeonScoreHud = v));
+        register("Dungeons", new Toggle("Score HUD: Paul bonus",
+                "Turn on while Paul is mayor with EZPZ: adds his +10 to the estimated score. Not in the original.", false,
+                () -> cfg.dungeonScorePaul, v -> cfg.dungeonScorePaul = v));
         register("Dungeons", new Toggle("Spirit Leap overlay",
                 "Colours the heads in the Spirit Leap menu by class and shows the class letter. Not in the original.", false,
                 () -> cfg.leapOverlay, v -> cfg.leapOverlay = v));
+        register("Dungeons", new Toggle("Spirit Leap map",
+                "Shows the dungeon map next to the Spirit Leap menu; click a teammate's head on it to leap to them. "
+                        + "Not in the original.", false,
+                () -> cfg.leapMap, v -> cfg.leapMap = v));
+        register("Dungeons", new Toggle("Leap menu in boss rooms",
+                "Big cards with head, name and class instead of the Spirit Leap window once you are in the boss room. "
+                        + "Click one or press 1-4. Not in the original.", false,
+                () -> cfg.leapMenu, v -> cfg.leapMenu = v));
+        register("Dungeons", new Toggle("Croesus: highlight unopened chests",
+                "Croesus menu: green = nothing opened yet, gold = one chest opened, dark = done. Not in the original.", false,
+                () -> cfg.croesusHighlight, v -> cfg.croesusHighlight = v));
+        register("Dungeons", new Toggle("Croesus: chest profit",
+                "Value, cost and profit of each dungeon chest, best one green. Not in the original.", false,
+                () -> cfg.croesusProfit, v -> cfg.croesusProfit = v));
+        register("Dungeons", new Toggle("Croesus: live prices",
+                "Loads the public bazaar and auction prices from api.hypixel.net while a Croesus menu is open. No API key, sends "
+                        + "nothing about you. The auction list is about 50 MB, at most every 10 minutes. Off = bundled "
+                        + "snapshot. Not in the original.", false,
+                () -> cfg.croesusLivePrices, v -> cfg.croesusLivePrices = v));
+        register("Dungeons", new Toggle("Teammate highlight",
+                "Outlines your dungeon teammates in their class colour (Healer pink, Mage aqua, Berserk red, Archer gold, "
+                        + "Tank green). Not in the original.", false,
+                () -> cfg.teammateHighlight, v -> cfg.teammateHighlight = v));
+        register("Dungeons", new Toggle("Teammate highlight through walls",
+                "Teammate outlines are visible through walls.", false,
+                () -> cfg.teammateHighlightThroughWalls, v -> cfg.teammateHighlightThroughWalls = v));
         register("Dungeons", new Toggle("Blood room timer",
                 "Times the blood room from The Watcher's first line until it's done. Not in the original.", false,
                 () -> cfg.bloodTimer, v -> cfg.bloodTimer = v));
+        register("Dungeons", new Toggle("Run splits",
+                "Dungeon and Kuudra splits (blood, portal, boss phases / supplies, build, stun) with personal bests "
+                        + "per segment, listed in chat when the run ends. Split points from Odin. Not in the original.", false,
+                () -> cfg.runSplits, v -> cfg.runSplits = v));
+        register("General", new Toggle("Drop tracker",
+                "Counts this session's RARE / VERY RARE / CRAZY RARE / PET drops per item in a movable HUD. "
+                        + "/cs drops reset clears it. Not in the original.", false,
+                () -> cfg.dropTracker, v -> cfg.dropTracker = v));
+        register("Inventory", new Toggle("Reforge info",
+                "Tooltip line with the item's reforge and its reforge stone (or Blacksmith), from NEU data. "
+                        + "Not in the original.", false,
+                () -> cfg.reforgeInfo, v -> cfg.reforgeInfo = v));
+        register("Inventory", new Toggle("Item prices",
+                "Tooltip on SkyBlock: bazaar buy/sell and NPC price. Loads the public bazaar list from api.hypixel.net while prices are shown (no API key, nothing about you). Not in the original.", false,
+                () -> cfg.itemPrices, v -> cfg.itemPrices = v));
+        register("Inventory", new Toggle("Item prices: lowest BIN",
+                "Lowest BIN for items the bazaar does not have. Loads the public auction list (about 50 MB), at most every 10 minutes. Not in the original.", false,
+                () -> cfg.itemPricesAuctions, v -> cfg.itemPricesAuctions = v));
+        register("Inventory", new Toggle("Item prices: raw craft cost",
+                "What the materials cost right now (bazaar instant buy / lowest BIN, or crafted themselves if cheaper). Not in the original.", false,
+                () -> cfg.itemPricesCraft, v -> cfg.itemPricesCraft = v));
+        register("Inventory", new Toggle("Item prices: enchants & upgrades",
+                "Value of enchants, recombobulator, potato books, stars, reforge stone, gems, scrolls and more, and the total. Not in the original.", false,
+                () -> cfg.itemPricesExtras, v -> cfg.itemPricesExtras = v));
+        register("Inventory", new Toggle("Container value",
+                "Panel next to chests, backpacks and the ender chest with the total value and the most valuable items. Uses the same prices. Not in the original.", false,
+                () -> cfg.containerValue, v -> cfg.containerValue = v));
+        register("Inventory", new Toggle("Obtained date",
+                "Tooltip line with the date you got the item. Not in the original.", false,
+                () -> cfg.itemObtained, v -> cfg.itemObtained = v));
+        register("Inventory", new Toggle("Scroll long tooltips",
+                "Tooltips taller than the screen start at the top and scroll with the mouse wheel. Not in the original.", false,
+                () -> cfg.tooltipScroll, v -> cfg.tooltipScroll = v));
+        register("Inventory", new Toggle("Inventory full alert",
+                "Banner and ping when your inventory gets full on SkyBlock. Not in the original.", false,
+                () -> cfg.inventoryFullAlert, v -> cfg.inventoryFullAlert = v));
+        register("Inventory", new Toggle("Storage search",
+                "Remembers what is in your ender chest, backpacks and island chests when you open them. /cs find <item> shows where it is, /cs storage the total value. Not in the original.", false,
+                () -> cfg.storageSearch, v -> cfg.storageSearch = v));
+        register("Inventory", new Toggle("Protect valuable items",
+                "Dropping (Q) or selling to an NPC needs a second click within 3 seconds for items above the value below. Not for Q in dungeons (class ability). Not in the original.", false,
+                () -> cfg.protectItems, v -> cfg.protectItems = v));
+        register("Inventory", new IntValue("Protect from", "Value from which items are protected.", false,
+                () -> cfg.protectItemsFrom, v -> cfg.protectItemsFrom = v, 1, 500, 1, "M"));
+        register("Inventory", new Toggle("Auction price warning",
+                "Warns when your BIN price is far below the lowest BIN; creating the auction then needs a second click. Not in the original.", false,
+                () -> cfg.auctionWarning, v -> cfg.auctionWarning = v));
+        register("Inventory", new IntValue("Auction warning below", "Percent of the lowest BIN.", false,
+                () -> cfg.auctionWarningBelow, v -> cfg.auctionWarningBelow = v, 10, 100, 5, "%"));
+        register("Inventory", new Toggle("Missing enchants",
+                "Tooltip: how many enchants are missing or not maxed; hold Shift for the list with prices. Not in the original.", false,
+                () -> cfg.missingEnchants, v -> cfg.missingEnchants = v));
+        register("Inventory", new Toggle("Compare items",
+                "Hold the \"Compare item\" key (V) over armor or a weapon: stat difference to what you wear or hold. Not in the original.", false,
+                () -> cfg.itemCompare, v -> cfg.itemCompare = v));
         register("Inventory", new Toggle("Rarity background",
                 "Coloured square behind items by SkyBlock rarity. Not in the original.", false,
                 () -> cfg.rarityBackground, v -> cfg.rarityBackground = v));
@@ -783,15 +984,27 @@ public final class Settings {
             Config.save();
             dev.cleansky.Chat.info("\u00a77All slot binds removed.");
         }));
-        register("Inventory", new Action("List locked hotbar slots",
-                "Lock with /cs lock <1-9> or the \"Lock hotbar slot\" key: no Q-drop, can't be moved. Not in the original.", false,
+        register("Inventory", new Action("List locked slots",
+                "Lock any slot, also in chests and backpacks: \"Lock slot\" key over it (L while unbound). Hotbar also with /cs lock <1-9>. Not in the original.", false,
                 dev.cleansky.features.inventory.ContainerOverlays::listLocks));
         register("Settings", new Text("Hypixel API key",
                 "Only for /pv (Profile Viewer). Sent only to api.hypixel.net. Get one at developer.hypixel.net. Not in the original.", false,
                 () -> cfg.hypixelApiKey, v -> cfg.hypixelApiKey = v, 36, v -> v.isBlank() || dev.cleansky.net.HypixelApi.validKey(v)));
+        register("General", new Toggle("Drop tracker: coins",
+                "Value of each drop, total and coins per hour, plus profit of opened dungeon chests. Not in the original.", false,
+                () -> cfg.dropTrackerCoins, v -> cfg.dropTrackerCoins = v));
+        register("General", new Toggle("Etherwarp preview",
+                "While sneaking with an Etherwarp item: target block in green, red if you can not warp there. Not in the original.", false,
+                () -> cfg.etherwarpPreview, v -> cfg.etherwarpPreview = v));
+        register("General", new Toggle("Spring Boots height",
+                "Shows how high your charged Spring Boots jump, as a HUD and a box in the world. Not in the original.", false,
+                () -> cfg.springBoots, v -> cfg.springBoots = v));
         register("General", new Toggle("NPC labels",
                 "Names over the NPCs of your island (48 blocks). /cs npc <name> sets a waypoint. Not in the original.", false,
                 () -> cfg.npcLabels, v -> cfg.npcLabels = v));
+        register("General", new Toggle("Hide Tia / healer fairy",
+                "The fairy that follows the Healer in dungeons and Tia the Fairy in the Hub are gone; you click through them. Only on your screen. Not in the original.", false,
+                () -> cfg.hideTia, v -> cfg.hideTia = v));
         register("Crimson Isle", new Toggle("Faction quest HUD",
                 "Today's faction quests (dailies) from the tab list, done ones green. Not in the original.", false,
                 () -> cfg.crimsonQuestHud, v -> cfg.crimsonQuestHud = v));
@@ -801,8 +1014,11 @@ public final class Settings {
         register("Crimson Isle", new Toggle("Always show rescue starts",
                 "Marks the rescue mission path starts even without an open Rescue Mission quest. Not in the original.", false,
                 () -> cfg.crimsonRescueAlways, v -> cfg.crimsonRescueAlways = v));
+        register("Crimson Isle", new IntValue("Barbarian S path",
+                "Which of the two Barbarian S-tier rescue paths is drawn (like SkyHanni's path variant). Not in the original.", false,
+                () -> cfg.crimsonRescueVariant, v -> cfg.crimsonRescueVariant = v, 1, 2, 1, ""));
         register("Crimson Isle", new Toggle("Kuudra helper",
-                "Kuudra HP, supply crate ESP + tracer, supply piles, phase splits. Not in the original.", false,
+                "Kuudra HP, supply crate ESP + tracer, supply piles (splits: see \"Run splits\"). Not in the original.", false,
                 () -> cfg.kuudraHelper, v -> cfg.kuudraHelper = v));
         register("General", new Toggle("Party commands",
                 "/pw warp, /pd disband, /pko kickoffline, /pl list, /pk /pt /pp /pa /pi <name>. Not in the original.", false,
@@ -831,11 +1047,14 @@ public final class Settings {
         register("Dungeon Map", new IntValue("Hidden room brightness",
                 "How bright not-yet-explored rooms are drawn (original: 70 %). Not in the original.", false,
                 () -> cfg.dungeonMapHiddenBrightness, v -> cfg.dungeonMapHiddenBrightness = v, 30, 100, 5, "%"));
+        register("Dungeon Map", new Text("Uncleared room text",
+                "Text colour of rooms that aren't cleared yet; cleared = white, all secrets = green. Not in the original.", false,
+                () -> cfg.dungeonMapUnclearedColor, v -> cfg.dungeonMapUnclearedColor = v, 7, dev.cleansky.render.EspColor::valid));
         register("Dungeon Map", new Toggle("Player heads",
-                "Draws players as their skin's face, turned by where they look. Not in the original.", false,
+                "Draws you and your living teammates as faces, also out of render distance. Not in the original.", false,
                 () -> cfg.dungeonMapPlayerHeads, v -> cfg.dungeonMapPlayerHeads = v));
         register("Dungeon Map", new Toggle("Room names",
-                "Writes room names and secrets (found/total) on the map: white = not cleared, green = cleared, red = failed. Not in the original.", false,
+                "Writes room names and secrets (found/total) on the map: dark = not cleared, white = cleared, green = all secrets, red = failed. Not in the original.", false,
                 () -> cfg.dungeonMapRoomNames, v -> cfg.dungeonMapRoomNames = v));
         register("Dungeon Map", new Toggle("Show all hidden rooms",
                 "Shows every room scanned in the world, also unexplored ones (darkened, grey name). Not in the original.", false,
@@ -948,9 +1167,99 @@ public final class Settings {
                 () -> cfg.fullyAutomaticForce, v -> cfg.fullyAutomaticForce = v));
         register("Dojo", new Toggle("Fully Automatic Swiftness",
                 "Automatically routes to the latest Swiftness lime wool target, including 1-3 block gap jumps. "
-                        + "Simpler movement than the original - less precise. Sneak to pause/resume.", true,
+                        + "Predicts every jump before taking it. Sneak to pause/resume.", true,
                 () -> cfg.fullyAutomaticSwiftness, v -> cfg.fullyAutomaticSwiftness = v));
 
+        // Skins & Camo and useful extras: user requests (23.12.2026), not in the original. All only on your screen.
+        register("Emotes", new Toggle("Emotes", "Poses for your own model, only you see them. Also /cs emote <name> and a key for the last one. Not in the original.", false,
+                () -> cfg.emotes, v -> cfg.emotes = v));
+        register("Emotes", new Toggle("Show emotes from outside", "Switches to the front camera while an emote plays, then back.", false,
+                () -> cfg.emoteCamera, v -> cfg.emoteCamera = v));
+        register("Emotes", new Toggle("Stop emote when moving", "Walking, jumping or sneaking ends the emote (except Griddy).", false,
+                () -> cfg.emoteStopOnMove, v -> cfg.emoteStopOnMove = v));
+        for (dev.cleansky.features.camo.Emotes.Emote e : dev.cleansky.features.camo.Emotes.Emote.values()) {
+            register("Emotes", new Action(e.title, "Closes the menu and plays the emote.", false, () -> {
+                Minecraft.getInstance().gui.setScreen(null);
+                dev.cleansky.features.camo.Emotes.play(e);
+            }));
+        }
+        register("Model Swap", new Toggle("Model swap", "Draws your dungeon party, other players, mobs or your pet as a skin or 3D model. Only you see it. Not in the original.", false,
+                () -> cfg.modelSwap, v -> cfg.modelSwap = v));
+        register("Model Swap", new Action("Choose models", "Opens the skin window (/cs skin); the button For: switches between you, party, players, mobs and pet.", false,
+                dev.cleansky.gui.SkinScreen::request));
+        register("Model Swap", new Text("Mob names", "Mobs whose name contains one of these get the model, separated by commas.", false,
+                () -> cfg.swapMobNames, v -> cfg.swapMobNames = v, 80, v -> true));
+        register("Model Swap", new IntValue("Detail for others", "Most triangles per swapped player, mob or pet. Less = more FPS.", false,
+                () -> cfg.swapDetail, v -> {
+                    cfg.swapDetail = v;
+                    dev.cleansky.features.CustomSkin.reload();
+                }, 5, 60, 5, "k"));
+        register("Model Swap", new IntValue("Pet size", "Size of the pet model, 100 = as big as a player.", false,
+                () -> cfg.swapPetSize, v -> cfg.swapPetSize = v, 10, 150, 5, "%"));
+        register("Kill Effects", new Toggle("Kill effects", "Effects when a mob dies within 3 s of your hit. Not in the original.", false,
+                () -> cfg.killEffects, v -> cfg.killEffects = v));
+        register("Kill Effects", new Toggle("Every death nearby", "Also mobs within 10 blocks you did not hit yourself (arrows, abilities, party).", false,
+                () -> cfg.killAll, v -> cfg.killAll = v));
+        register("Kill Effects", new Toggle("Lightning", "A harmless lightning bolt on every kill.", false,
+                () -> cfg.killLightning, v -> cfg.killLightning = v));
+        register("Kill Effects", new Toggle("Confetti", "Coloured particles on every kill.", false,
+                () -> cfg.killConfetti, v -> cfg.killConfetti = v));
+        register("Kill Effects", new Toggle("+1", "A floating +1 on every kill.", false,
+                () -> cfg.killPlusOne, v -> cfg.killPlusOne = v));
+        register("Kill Effects", new Text("Kill sound", "Sound id like minecraft:entity.experience_orb.pickup, empty = none.", false,
+                () -> cfg.killSound, v -> cfg.killSound = v, 80, dev.cleansky.features.camo.KillEffects::isSound));
+        register("Kill Effects", new Text("Hit sound", "Sound id played on every hit, empty = none. Needs Kill effects.", false,
+                () -> cfg.hitSound, v -> cfg.hitSound = v, 80, dev.cleansky.features.camo.KillEffects::isSound));
+        register("Kill Effects", new Toggle("Ragdolls", "Dying mobs fly off, tumble and bounce. Works on its own. Not in the original.", false,
+                () -> cfg.ragdolls, v -> cfg.ragdolls = v));
+        register("Kill Effects", new IntValue("Ragdoll force", "How far they fly.", false,
+                () -> cfg.ragdollForce, v -> cfg.ragdollForce = v, 50, 400, 25, "%"));
+        register("Kill Effects", new Text("Drop sound", "Sound id for rare drops, e.g. minecraft:ui.toast.challenge_complete, empty = none.", false,
+                () -> cfg.dropSound, v -> cfg.dropSound = v, 80, dev.cleansky.features.camo.KillEffects::isSound));
+        register("Kill Effects", new Toggle("Jackpot", "A screen full of confetti for INSANE and RNGesus drops or ones worth enough. Not in the original.", false,
+                () -> cfg.dropJackpot, v -> cfg.dropJackpot = v));
+        register("Kill Effects", new IntValue("Jackpot from", "Drops worth at least this much count too (only if prices are already loaded).", false,
+                () -> cfg.dropJackpotMillions, v -> cfg.dropJackpotMillions = v, 1, 500, 1, "M"));
+        register("Kill Effects", new Action("Test jackpot", "Closes the menu and shows it once.", false,
+                () -> {
+                    Minecraft.getInstance().gui.setScreen(null);
+                    dev.cleansky.features.camo.Jackpot.show("INSANE DROP!", "\u00a7dTest \u00a7e1.2B");
+                }));
+        register("Trails & Aura", new Toggle("Rainbow trail", "A rainbow behind you while you move. Only you see it. Not in the original.", false,
+                () -> cfg.trailRainbow, v -> cfg.trailRainbow = v));
+        register("Trails & Aura", new Toggle("Flame trail", "Small flames behind you.", false,
+                () -> cfg.trailFlames, v -> cfg.trailFlames = v));
+        register("Trails & Aura", new Toggle("Heart trail", "Hearts behind you.", false,
+                () -> cfg.trailHearts, v -> cfg.trailHearts = v));
+        register("Trails & Aura", new Toggle("Aura", "Particles circling around you (third person).", false,
+                () -> cfg.aura, v -> cfg.aura = v));
+        register("Trails & Aura", new Toggle("Halo", "A golden ring above your head (third person).", false,
+                () -> cfg.halo, v -> cfg.halo = v));
+        register("Trails & Aura", new Toggle("Wings", "Flapping wings on your back (third person).", false,
+                () -> cfg.wings, v -> cfg.wings = v));
+        register("Trails & Aura", new Text("Wing and aura color", "#RRGGBB", false,
+                () -> cfg.wingColor, v -> cfg.wingColor = v, 7, v -> v.matches("#[0-9a-fA-F]{6}")));
+        register("Timers", new Toggle("Timer HUD", "Time left on cookie, God Potion and forge, plus the next events. Movable in the HUD editor. Not in the original.", false,
+                () -> cfg.timerHud, v -> cfg.timerHud = v));
+        register("Timers", new Toggle("Timer HUD: events", "Dark Auction, Traveling Zoo, Spooky Festival, Season of Jerry and New Year.", false,
+                () -> cfg.timerEvents, v -> cfg.timerEvents = v));
+        register("Timers", new Toggle("Timer alerts", "Alert when a forge slot is ready or cookie / God Potion run out in 10 minutes.", false,
+                () -> cfg.timerAlerts, v -> cfg.timerAlerts = v));
+        register("Dungeons", new Toggle("Team summary", "After a run: rooms, secrets (estimated), crypts, deaths, terminals, levers and devices of every player in chat. "
+                + "Only you see it, /cs team shows it again. Not in the original.", false,
+                () -> cfg.teamSummary, v -> cfg.teamSummary = v));
+        register("Dungeons", new Toggle("Run statistics", "Remembers time, splits, score, secrets, deaths and chest profit of every dungeon and Kuudra run. Not in the original.", false,
+                () -> cfg.runStats, v -> cfg.runStats = v));
+        register("Dungeons", new Toggle("Run statistics HUD", "This session, shown in dungeons and the Dungeon Hub.", false,
+                () -> cfg.runStatsHud, v -> cfg.runStatsHud = v));
+        register("Dungeons", new Action("Show run statistics", "Averages per floor (/cs runs).", false,
+                dev.cleansky.gui.RunStatsScreen::request));
+        register("Profiles", new Toggle("Switch profiles by island", "Dungeon, Slayer, Farming or Default, 3 s after you arrive. Changes you make belong to the active profile. Not in the original.", false,
+                () -> cfg.profilesAuto, v -> cfg.profilesAuto = v));
+        for (String p : dev.cleansky.features.Profiles.NAMES) {
+            register("Profiles", new Action("Use " + p, "Saves the current switches, numbers and HUD places and loads this profile (/cs profile " + p.toLowerCase(java.util.Locale.ROOT)
+                    + "). A new one starts as a copy.", false, () -> dev.cleansky.features.Profiles.use(p)));
+        }
         register(SETTINGS_CATEGORY, new Action("Edit HUD positions",
                 "Drag every CleanSky HUD to where you want it (also /cs huds). Right-click resets one.", false,
                 () -> Minecraft.getInstance().gui.setScreen(new dev.cleansky.gui.HudEditorScreen(Minecraft.getInstance().gui.screen()))));

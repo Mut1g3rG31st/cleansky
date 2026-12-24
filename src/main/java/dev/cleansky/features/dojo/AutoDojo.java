@@ -60,7 +60,30 @@ public final class AutoDojo {
     private static int scanTimer;
     private static long challengeStartedAtMs;
 
+    /** Test arena only ({@link SwiftnessTestArena}): challenge runs without the Hypixel sidebar. */
+    private static boolean simulated;
+    private static int simulatedPoints;
+
     private AutoDojo() {}
+
+    /** Pretends the challenge is running (singleplayer test arena, not in the original). */
+    static void startSimulation(Challenge challenge) {
+        reset();
+        simulated = true;
+        dojoActive = true;
+        currentChallenge = challenge;
+        challengeStartedAtMs = System.currentTimeMillis();
+    }
+
+    static void setSimulatedPoints(int points) {
+        simulatedPoints = points;
+    }
+
+    static void stopSimulation() {
+        if (simulated) {
+            reset();
+        }
+    }
 
     public static void init() {
         ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> reset());
@@ -100,6 +123,8 @@ public final class AutoDojo {
     }
 
     private static void reset() {
+        simulated = false;
+        simulatedPoints = 0;
         dojoActive = false;
         currentChallenge = null;
         scanTimer = 0;
@@ -108,7 +133,7 @@ public final class AutoDojo {
     }
 
     private static void onChatMessage(String text) {
-        if (!Config.get().dojoChallengeTracking) {
+        if (simulated || !Config.get().dojoChallengeTracking) {
             return;
         }
         if (MenuText.normalize(text).contains("test of") && text.toUpperCase(Locale.ROOT).contains("OBJECTIVES")) {
@@ -136,6 +161,9 @@ public final class AutoDojo {
     }
 
     private static void tick(Minecraft mc) {
+        if (simulated) {
+            return;
+        }
         if (!Config.get().dojoChallengeTracking) {
             reset();
             return;
@@ -157,6 +185,9 @@ public final class AutoDojo {
     }
 
     private static String points() {
+        if (simulated) {
+            return Integer.toString(simulatedPoints);
+        }
         for (String line : ScoreboardUtil.getSidebarLines()) {
             Matcher m = POINTS.matcher(line);
             if (m.find()) {
@@ -186,7 +217,7 @@ public final class AutoDojo {
     }
 
     private static void render(GuiGraphicsExtractor context, DeltaTracker deltaTracker) {
-        if (!Config.get().dojoChallengeTracking || !dojoActive || currentChallenge == null) {
+        if (!(Config.get().dojoChallengeTracking || simulated) || !dojoActive || currentChallenge == null) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();

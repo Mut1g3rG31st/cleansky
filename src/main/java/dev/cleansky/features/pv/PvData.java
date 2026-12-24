@@ -5,15 +5,14 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 /**
  * The detail tabs of the Profile Viewer, read lazily from one profile member of the API answer: item containers,
@@ -21,9 +20,9 @@ import java.util.Map;
  */
 final class PvData {
     /** A container to show as a 9-wide grid. */
-    record Container(String name, List<ItemData.PvItem> items) {}
+    record Container(String name, ItemStack icon, List<ItemData.PvItem> items) {}
 
-    record Pet(String name, String tier, int level, double exp, double toNext, boolean active, String held, ItemStack icon) {}
+    record Pet(String name, String tier, int level, double exp, double toNext, double progress, boolean active, String held, ItemStack icon) {}
 
     /** Floor 0..7: completions, best score, fastest S+ (ms, 0 = none). */
     record Floor(String name, int runs, int best, long sPlus, long s) {}
@@ -33,6 +32,8 @@ final class PvData {
     private final JsonObject m;
     private List<Container> containers;
     private List<Pet> petList;
+    private ItemData.PvItem[] gear;
+    private double[] miningCache;
 
     PvData(JsonObject member) {
         this.m = member;
@@ -87,7 +88,7 @@ final class PvData {
                 for (int i = 0; i < Math.min(9, main.size()); i++) {
                     ordered.add(main.get(i));
                 }
-                out.add(new Container("Inventory", ordered));
+                out.add(new Container("Inventory", new ItemStack(Items.CHEST), ordered));
             }
             List<ItemData.PvItem> gear = new ArrayList<>(data(inv, "inv_armor"));
             java.util.Collections.reverse(gear); // API: boots first
@@ -98,28 +99,48 @@ final class PvData {
                     both.add(null);
                 }
                 both.addAll(equip);
-                out.add(new Container("Armor & Equipment", both));
+                out.add(new Container("Armor & Equipment", new ItemStack(Items.DIAMOND_CHESTPLATE), both));
             }
-            add(out, "Ender Chest", data(inv, "ender_chest_contents"));
+            add(out, "Ender Chest", new ItemStack(Items.ENDER_CHEST), data(inv, "ender_chest_contents"));
             JsonObject bps = obj(inv, "backpack_contents");
+            JsonObject bpIcons = obj(inv, "backpack_icons");
             if (bps != null) {
                 List<String> keys = new ArrayList<>(bps.keySet());
                 keys.sort((a, b) -> Integer.compare(parse(a), parse(b)));
                 for (String k : keys) {
-                    add(out, "Backpack " + (parse(k) + 1), data(bps, k));
+                    List<ItemData.PvItem> icon = data(bpIcons, k);
+                    ItemStack st = !icon.isEmpty() && icon.get(0) != null ? icon.get(0).stack().copy() : new ItemStack(Items.BUNDLE);
+                    st.setCount(Math.min(99, parse(k) + 1));
+                    add(out, "Backpack " + (parse(k) + 1), st, data(bps, k));
                 }
             }
-            add(out, "Wardrobe", data(inv, "wardrobe_contents"));
+            add(out, "Wardrobe", new ItemStack(Items.ARMOR_STAND), data(inv, "wardrobe_contents"));
             JsonObject bags = obj(inv, "bag_contents");
-            add(out, "Accessory Bag", data(bags, "talisman_bag"));
-            add(out, "Personal Vault", data(inv, "personal_vault_contents"));
-            add(out, "Quiver", data(bags, "quiver"));
-            add(out, "Potion Bag", data(bags, "potion_bag"));
-            add(out, "Fishing Bag", data(bags, "fishing_bag"));
-            add(out, "Sacks", data(bags, "sacks_bag"));
+            add(out, "Accessory Bag", new ItemStack(Items.GOLD_NUGGET), data(bags, "talisman_bag"));
+            add(out, "Personal Vault", new ItemStack(Items.IRON_BLOCK), data(inv, "personal_vault_contents"));
+            add(out, "Quiver", new ItemStack(Items.ARROW), data(bags, "quiver"));
+            add(out, "Potion Bag", new ItemStack(Items.GLASS_BOTTLE), data(bags, "potion_bag"));
+            add(out, "Fishing Bag", new ItemStack(Items.FISHING_ROD), data(bags, "fishing_bag"));
+            add(out, "Sacks", new ItemStack(Items.HOPPER), data(bags, "sacks_bag"));
         }
         containers = out;
         return out;
+    }
+
+    /** Helmet, chestplate, leggings, boots, then the four equipment pieces; null = empty slot. */
+    ItemData.PvItem[] gear() {
+        if (gear == null) {
+            ItemData.PvItem[] out = new ItemData.PvItem[8];
+            JsonObject inv = obj(m, "inventory");
+            List<ItemData.PvItem> armor = data(inv, "inv_armor"); // boots first
+            List<ItemData.PvItem> equip = data(inv, "equipment_contents");
+            for (int i = 0; i < 4; i++) {
+                out[i] = 3 - i < armor.size() ? armor.get(3 - i) : null;
+                out[4 + i] = i < equip.size() ? equip.get(i) : null;
+            }
+            gear = out;
+        }
+        return gear;
     }
 
     private static int parse(String s) {
@@ -130,9 +151,9 @@ final class PvData {
         }
     }
 
-    private static void add(List<Container> out, String name, List<ItemData.PvItem> items) {
+    private static void add(List<Container> out, String name, ItemStack icon, List<ItemData.PvItem> items) {
         if (items.stream().anyMatch(java.util.Objects::nonNull)) {
-            out.add(new Container(name, items));
+            out.add(new Container(name, icon, items));
         }
     }
 
@@ -185,7 +206,7 @@ final class PvData {
             String skin = t.has("skins") && t.getAsJsonObject("skins").has(type) ? t.getAsJsonObject("skins").get(type).getAsString() : null;
             String colored = color(tier) + name;
             ItemStack icon = skin != null ? ItemData.head(skin, colored) : new ItemStack(net.minecraft.world.item.Items.BONE);
-            out.add(new Pet(name, tier, (int) lvl[0], exp, lvl[1], p.has("active") && p.get("active").getAsBoolean(),
+            out.add(new Pet(name, tier, (int) lvl[0], exp, lvl[1], lvl[2], p.has("active") && p.get("active").getAsBoolean(),
                     held.isEmpty() ? "" : title(held.replace("PET_ITEM_", "")), icon));
         }
         out.sort((a, b) -> {
@@ -200,10 +221,10 @@ final class PvData {
         return out;
     }
 
-    /** {level, xp still needed for the next level (0 at max)} */
+    /** {level, xp still needed for the next level (0 at max), progress to it 0-1} */
     private static double[] level(JsonObject t, String type, String tier, double exp) {
         if (!t.has("pet_levels")) {
-            return new double[] {1, 0};
+            return new double[] {1, 0, 0};
         }
         int offset = t.has("pet_rarity_offset") && t.getAsJsonObject("pet_rarity_offset").has(tier)
                 ? t.getAsJsonObject("pet_rarity_offset").get(tier).getAsInt() : 0;
@@ -233,12 +254,12 @@ final class PvData {
         int level = 1;
         for (double need : steps) {
             if (level >= max || exp < need) {
-                return new double[] {level, level >= max ? 0 : need - exp};
+                return new double[] {level, level >= max ? 0 : need - exp, level >= max ? 1 : exp / need};
             }
             exp -= need;
             level++;
         }
-        return new double[] {Math.min(level, max), 0};
+        return new double[] {Math.min(level, max), 0, 1};
     }
 
     static String title(String id) {
@@ -282,6 +303,13 @@ final class PvData {
 
     /** {hotm level, mithril, gemstone, glacite} (powder = current + spent). */
     double[] mining() {
+        if (miningCache == null) {
+            miningCache = readMining();
+        }
+        return miningCache;
+    }
+
+    private double[] readMining() {
         JsonObject c = obj(m, "mining_core");
         double xp = num(c, "experience");
         int lvl = 1;
@@ -313,12 +341,5 @@ final class PvData {
             k[i] = (int) num(b, "boss_kills_tier_" + i);
         }
         return k;
-    }
-
-    Map<String, Double> misc() {
-        Map<String, Double> out = new LinkedHashMap<>();
-        out.put("Magical Power", (double) magicalPower());
-        out.put("Dungeon Secrets", (double) secrets());
-        return out;
     }
 }
