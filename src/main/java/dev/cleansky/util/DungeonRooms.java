@@ -74,7 +74,21 @@ public final class DungeonRooms {
     private static ClientLevel level;
     private static int tick;
 
+    private static Room simulated;
+    private static int simulatedHeight;
+
     private DungeonRooms() {}
+
+    /** Practice arena in singleplayer. @param height how much higher than in a dungeon it is built */
+    public static void simulate(Room room, int height) {
+        simulated = room;
+        simulatedHeight = height;
+    }
+
+    /** Added to heights from the puzzle data; 0 in real dungeons. */
+    public static int heightOffset() {
+        return simulated == null ? 0 : simulatedHeight;
+    }
 
     public static void init() {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
@@ -109,6 +123,9 @@ public final class DungeonRooms {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || !ScoreboardUtil.inDungeon()) {
             return null;
+        }
+        if (simulated != null) {
+            return simulated;
         }
         int[] t = tileAt(mc.player.getX(), mc.player.getZ());
         return t == null ? null : tiles[t[0]][t[1]];

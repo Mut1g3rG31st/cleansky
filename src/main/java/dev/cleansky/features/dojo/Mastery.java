@@ -22,7 +22,8 @@ import java.util.Set;
  * Modeled on the reference mod's Mastery.java: targets come from block-update packets (yellow wool
  * appears = new target, turns red 3 s later; anything else removes it), first-come first-served. The
  * bow is drawn and released once it is fully charged (BowItem power 1.0), the target turns red in
- * less than 330 ms, and the view has settled on it, like the original. Aim point (block centre + 0.92
+ * the time the arrow needs plus a small reserve, and the view has settled on it. <b>Different from the original</b>
+ * (user request): that one always lets go 330 ms before red, so far shots landed after it. Aim point (block centre + 0.92
  * up) and rotation values (95 ms, 720 deg/s, 0.15 deg) are the original's.
  * Simplified: the release is not confirmed by the server (the original waits for its packet receipt
  * and pauses if it never comes); the target is dropped right after the release instead.
@@ -30,7 +31,8 @@ import java.util.Set;
 public final class Mastery {
     private static final double AIM_OFFSET_Y = 0.92;
     private static final long TURNS_RED_MS = 3000L;
-    private static final long RELEASE_BEFORE_RED_MS = 330L;
+    /** The arrow should land this long before red; covers the tick it takes to let go and a slow frame. */
+    private static final long LAND_BEFORE_RED_MS = 150L;
 
     private record Target(BlockPos pos, long turnsRedAtMs) {}
 
@@ -145,12 +147,23 @@ public final class Mastery {
         }
         float power = net.minecraft.world.item.BowItem.getPowerForTime(player.getTicksUsingItem());
         long untilRed = target.turnsRedAtMs() - System.currentTimeMillis();
-        if (power >= 1.0F && untilRed < RELEASE_BEFORE_RED_MS && settled) {
+        if (power >= 1.0F && untilRed < releaseBeforeRed(player, target.pos()) && settled) {
             feature.pressUse(false);
             targets.pollFirst();
             seen.remove(target.pos());
             feature.clearAim();
         }
+    }
+
+    /** Flight time of a full-power arrow (3 blocks per tick, 1% drag) plus your ping and the reserve. */
+    static long releaseBeforeRed(LocalPlayer player, BlockPos pos) {
+        double distance = player.getEyePosition().distanceTo(targetPoint(pos));
+        int ticks = 0;
+        for (double speed = 3.0, way = 0; way < distance && ticks < 60; speed *= 0.99) {
+            way += speed;
+            ticks++;
+        }
+        return ticks * 50L + Math.clamp(AutoDojo.ping(), 0, 500) + LAND_BEFORE_RED_MS;
     }
 
     private static int findBowSlot(LocalPlayer player) {

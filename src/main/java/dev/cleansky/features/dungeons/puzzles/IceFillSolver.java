@@ -105,11 +105,36 @@ public final class IceFillSolver {
         }
     }
 
-    private static JsonObject data() {
+    private static synchronized JsonObject data() {
         if (data == null) {
             data = PuzzleData.load("iceFillFloors.json").getAsJsonObject();
         }
         return data;
+    }
+
+    private static BlockPos corner(JsonElement e) {
+        JsonObject p = e.getAsJsonObject();
+        return new BlockPos(p.get("x").getAsInt(), p.get("y").getAsInt(), p.get("z").getAsInt());
+    }
+
+    /** For the practice arena: a random layout of this floor (0-2) as its route, in room coordinates. */
+    public static synchronized List<BlockPos> randomRoute(int floor, boolean optimized, java.util.Random random) {
+        JsonArray all = data().getAsJsonArray(optimized ? "hard" : "easy").get(floor).getAsJsonArray();
+        List<int[]> corners = new ArrayList<>();
+        for (JsonElement e : all.get(random.nextInt(all.size())).getAsJsonArray()) {
+            BlockPos p = corner(e);
+            corners.add(new int[] {p.getX(), p.getY(), p.getZ()});
+        }
+        return expandPath(corners).stream().map(c -> new BlockPos(c[0], c[1], c[2])).toList();
+    }
+
+    /** For the practice arena: the spots the solver looks at to recognize a layout. */
+    public static synchronized List<BlockPos> probes(int floor) {
+        List<BlockPos> out = new ArrayList<>();
+        for (JsonElement pair : data().getAsJsonArray("identifier").get(floor).getAsJsonArray()) {
+            pair.getAsJsonArray().forEach(p -> out.add(corner(p)));
+        }
+        return out;
     }
 
     private static Boolean airAt(Minecraft mc, DungeonRooms.Room room, JsonElement pos) {
@@ -121,7 +146,7 @@ public final class IceFillSolver {
         if (!mc.level.hasChunk(w[0] >> 4, w[1] >> 4)) {
             return null;
         }
-        return mc.level.getBlockState(new BlockPos(w[0], p.get("y").getAsInt(), w[1])).isAir();
+        return mc.level.getBlockState(new BlockPos(w[0], p.get("y").getAsInt() + DungeonRooms.heightOffset(), w[1])).isAir();
     }
 
     private static void scan(Minecraft mc, DungeonRooms.Room room) {
@@ -152,7 +177,7 @@ public final class IceFillSolver {
             for (JsonElement e : floorPatterns.get(patternIndex).getAsJsonArray()) {
                 JsonObject p = e.getAsJsonObject();
                 int[] w = room.fromComp(p.get("x").getAsInt(), p.get("z").getAsInt());
-                corners.add(new int[] {w[0], p.get("y").getAsInt(), w[1]});
+                corners.add(new int[] {w[0], p.get("y").getAsInt() + DungeonRooms.heightOffset(), w[1]});
             }
             List<BlockPos> path = new ArrayList<>();
             for (int[] c : expandPath(corners)) {

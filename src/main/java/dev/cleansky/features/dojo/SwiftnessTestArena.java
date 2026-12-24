@@ -132,17 +132,21 @@ public final class SwiftnessTestArena {
         });
     }
 
-    static boolean isRunning() {
-        return run != null;
+    /** Server thread: ends whichever test or practice arena is running. False if there was none. */
+    public static boolean endAll() {
+        boolean any = run != null || DojoTestArena.isRunning() || dev.cleansky.features.dungeons.PracticeArena.isRunning();
+        end();
+        DojoTestArena.end(null);
+        dev.cleansky.features.dungeons.PracticeArena.end();
+        return any;
     }
 
-    static void say(String message) {
+    public static void say(String message) {
         Minecraft.getInstance().execute(() -> Chat.info(message));
     }
 
     private static void begin(MinecraftServer server, UUID id, int maxGap, int lifeTicks, boolean heights) {
-        end();
-        DojoTestArena.end(null);
+        endAll();
         ServerPlayer player = server.getPlayerList().getPlayer(id);
         if (player == null) {
             return;
@@ -180,7 +184,7 @@ public final class SwiftnessTestArena {
     }
 
     /** Lowest spot at least 20 blocks above the player whose whole box is air. */
-    static BlockPos findSpace(ServerLevel level, BlockPos from, int radius) {
+    public static BlockPos findSpace(ServerLevel level, BlockPos from, int radius) {
         int clear = 0;
         int need = CLEAR_BELOW + CLEAR_ABOVE + 1;
         for (int y = Math.max(from.getY() + 20, level.getMinY()); y < level.getMaxY(); y++) {
@@ -398,12 +402,12 @@ public final class SwiftnessTestArena {
         r.standing = null;
     }
 
-    static void set(ServerLevel level, BlockPos pos, Block block) {
+    public static void set(ServerLevel level, BlockPos pos, Block block) {
         level.setBlockAndUpdate(pos, block.defaultBlockState());
     }
 
     /** Game mode and place from before the test. */
-    static void putBack(ServerPlayer player, ServerLevel level, GameType mode, Vec3 pos, float yaw, float pitch) {
+    public static void putBack(ServerPlayer player, ServerLevel level, GameType mode, Vec3 pos, float yaw, float pitch) {
         player.setGameMode(mode);
         if (player.level() == level && player.isAlive()) {
             player.setDeltaMovement(Vec3.ZERO);
@@ -413,7 +417,7 @@ public final class SwiftnessTestArena {
     }
 
     /** Server thread: removes the arena, puts the player back and prints the summary. */
-    static void end() {
+    public static void end() {
         Run r = run;
         if (r == null) {
             return;

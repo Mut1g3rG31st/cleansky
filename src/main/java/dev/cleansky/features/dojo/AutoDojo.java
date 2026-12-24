@@ -62,6 +62,7 @@ public final class AutoDojo {
 
     /** Test arenas only ({@link SwiftnessTestArena}, {@link DojoTestArena}): challenge runs without the Hypixel sidebar. */
     private static boolean simulated;
+    private static int simulatedPing;
     private static List<String> simulatedLines = List.of();
 
     private AutoDojo() {}
@@ -77,6 +78,21 @@ public final class AutoDojo {
 
     static void setSimulatedLines(List<String> lines) {
         simulatedLines = lines;
+    }
+
+    /** Delay a test arena simulates, so the macros can allow for it like for a real ping. */
+    static void setSimulatedPing(int ms) {
+        simulatedPing = ms;
+    }
+
+    /** Ping in ms, 0 if unknown. */
+    static int ping() {
+        if (simulated) {
+            return simulatedPing;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        var info = mc.getConnection() == null || mc.player == null ? null : mc.getConnection().getPlayerInfo(mc.player.getUUID());
+        return info == null ? 0 : Math.max(info.getLatency(), dev.cleansky.util.Ping.ms()); // Hypixel's tab list says about 1 ms
     }
 
     /** The sidebar, or what a test arena shows instead. */
@@ -130,6 +146,7 @@ public final class AutoDojo {
     private static void reset() {
         simulated = false;
         simulatedLines = List.of();
+        simulatedPing = 0;
         dojoActive = false;
         currentChallenge = null;
         scanTimer = 0;

@@ -1152,6 +1152,10 @@ public final class Settings {
                         + "of the platform and hits zombies that get too close. Full auto-play. "
                         + "Sneak to pause/resume.", true,
                 () -> cfg.fullyAutomaticControl, v -> cfg.fullyAutomaticControl = v));
+        register("Dojo", new Toggle("Control: lead by ping",
+                "Aims ahead by your ping plus a value measured in the test arena. Off = like the original, always at least 430 ms. "
+                        + "Not in the original, not proven on Hypixel.", true,
+                () -> cfg.controlAdaptiveLead, v -> cfg.controlAdaptiveLead = v));
         register("Dojo", new Toggle("Dojo clicker",
                 "While you hold left click in Force (or Discipline without full auto), clicks for you "
                         + "at the CPS below. In Discipline it switches to the right sword first.", true,

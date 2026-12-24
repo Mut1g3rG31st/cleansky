@@ -236,6 +236,7 @@ public final class CleanSkyClient implements ClientModInitializer {
         dev.cleansky.features.dojo.AutomaticSwiftness.init();
         dev.cleansky.features.dojo.SwiftnessTestArena.init();
         dev.cleansky.features.dojo.DojoTestArena.init();
+        dev.cleansky.features.dungeons.PracticeArena.init();
         CleanSkyCommand.init();
         LOGGER.info("CleanSky loaded (milestone 16).");
     }

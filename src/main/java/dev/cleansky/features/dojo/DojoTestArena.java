@@ -53,7 +53,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
@@ -83,6 +85,8 @@ public final class DojoTestArena {
     private static Run run;
     /** Mobs of a crashed test that were just loaded. Removed next tick, not while they are being loaded. */
     private static final ConcurrentLinkedQueue<Entity> leftovers = new ConcurrentLinkedQueue<>();
+    /** Mobs of the arena that is running. */
+    private static final Set<UUID> alive = ConcurrentHashMap.newKeySet();
 
     private DojoTestArena() {}
 
@@ -150,7 +154,7 @@ public final class DojoTestArena {
             leftovers.clear();
         });
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
-            if (entity.entityTags().contains(MARK) && (run == null || !run.foes.containsKey(entity.getId()))) {
+            if (entity.entityTags().contains(MARK) && !alive.contains(entity.getUUID())) {
                 leftovers.add(entity);
             }
         });
@@ -191,11 +195,9 @@ public final class DojoTestArena {
             return;
         }
         server.execute(() -> {
-            if (run == null && !SwiftnessTestArena.isRunning()) {
-                say("\u00a77No Dojo test arena is running.");
+            if (!SwiftnessTestArena.endAll()) {
+                say("\u00a77No test arena is running.");
             }
-            end(null);
-            SwiftnessTestArena.end();
         });
     }
 
@@ -206,8 +208,7 @@ public final class DojoTestArena {
     // ---------------------------------------------------------------- start and end
 
     private static void begin(MinecraftServer server, UUID id, AutoDojo.Challenge test, int level) {
-        end(null);
-        SwiftnessTestArena.end();
+        SwiftnessTestArena.endAll();
         ServerPlayer player = server.getPlayerList().getPlayer(id);
         if (player == null) {
             return;
@@ -250,6 +251,7 @@ public final class DojoTestArena {
         Minecraft.getInstance().execute(() -> {
             select(slot);
             AutoDojo.startSimulation(test);
+            AutoDojo.setSimulatedPing(test == AutoDojo.Challenge.CONTROL ? level : 0);
         });
         showScore(r, null, null);
         say("\u00a7a" + test.keyphrase() + " test started\u00a77 (" + (test == AutoDojo.Challenge.CONTROL
@@ -377,7 +379,7 @@ public final class DojoTestArena {
     }
 
     /** Server thread: removes the arena, puts the player back and prints the summary. */
-    static void end(String reason) {
+    public static void end(String reason) {
         Run r = run;
         if (r == null) {
             return;
@@ -410,9 +412,7 @@ public final class DojoTestArena {
 
     private static void tick(MinecraftServer server) {
         for (Entity e; (e = leftovers.poll()) != null; ) {
-            if (run == null || !run.foes.containsKey(e.getId())) {
-                e.discard();
-            }
+            e.discard();
         }
         Run r = run;
         if (r == null) {
@@ -514,12 +514,18 @@ public final class DojoTestArena {
 
     private static void add(Run r, Mob mob, Vec3 at, int value) {
         mob.snapTo(at.x, at.y, at.z, r.random.nextFloat() * 360, 0);
-        mob.addTag(MARK);
+        mark(mob);
         mob.setPersistenceRequired();
         mob.setCanPickUpLoot(false);
         mob.setSilent(true);
         r.foes.put(mob.getId(), new Foe(mob, value));
         r.world.addFreshEntity(mob);
+    }
+
+    /** An entity that is removed by itself if the game crashes and loads it again. */
+    public static void mark(Entity entity) {
+        entity.addTag(MARK);
+        alive.add(entity.getUUID());
     }
 
     private static Zombie zombie(Run r, ServerPlayer player, Item head, String name, int value, double min, double max) {

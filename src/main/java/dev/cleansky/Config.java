@@ -461,6 +461,7 @@ public final class Config {
     public boolean timerAlerts = false;
     public java.util.Map<String, Long> timerEnds = new java.util.TreeMap<>();
     public boolean teamSummary = true;
+    public boolean controlAdaptiveLead = true;
     public boolean runStats = false;
     public boolean runStatsHud = false;
     public boolean profilesAuto = false;

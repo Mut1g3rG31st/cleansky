@@ -24,10 +24,10 @@ Original: 83 initialisierte Features, ~140.000 Zeilen. CleanSky: 76 umgesetzt, 5
 | FactoryHelper | Chocolate Factory Auto-Upgrade |
 | WitherShieldOverlay | Wither Shield Timer (feste Position) |
 | AutoDojo | Dojo-Erkennung + HUD (ohne TPS-Zeile) |
-| Mastery | Mastery Vollautomatik (Timing wie Original, Loslassen nicht serverbestätigt) |
+| Mastery | Mastery Vollautomatik (Loslassen nach Flugzeit und Ping statt fest 330 ms, nicht serverbestätigt) |
 | Discipline | Discipline Schwert-Assistent |
 | AutomaticDiscipline | Discipline Vollautomatik (einfacher Navigator) |
-| AutomaticForce | Force Vollautomatik (Kantenschutz statt Schub-Planer) |
+| AutomaticForce | Force Vollautomatik (Schub-Planer des Originals, angepasst) |
 | Control | Control Vollautomatik — neu (M17) |
 | Clicker | Dojo-Clicker (Force/Discipline) — neu (M17) |
 | AutoConversation | Auto Conversation — neu (M18) |
@@ -572,6 +572,27 @@ Alles in diesem Abschnitt ist **nicht im Original** und auf Wunsch des Nutzers e
 - *Nur nachempfunden:* Spawnrate, Laufwege, Rückstoß, Punkte und Grenzen für die Zielgenauigkeit sind ausgedacht. Mobs machen keinen Schaden.
   Stamina und Tenacity fehlen, dafür gibt es (wie im Original) kein Macro.
 
+### Dojo-Macros nach Messung in der Testarena angepasst (24.12.2026)
+
+Gemessen im Singleplayer bei rund 119 FPS, je 48 s. Die Arena ist nachempfunden, auf Hypixel ist nichts davon getestet.
+
+- **Force** (`AutomaticForce`): Ziel- und Schubplanung des Originals (Rand, Seite, Fortschritt, Aufgeben, Sprint-Reset) übernommen. *Anders als das Original:*
+  die Schubrichtung wägt Umweg gegen Weg zum Rand ab statt immer den nächsten Rand zu nehmen, und auf schlechte Zombies neben der Schlaglinie wird nur mit
+  Schwert gewartet. Stufe 2: im Schnitt 380 statt 280 Punkte.
+- **Mastery**: lässt nach Flugzeit des Pfeils + Ping + 150 ms Reserve los (Original: immer 330 ms vor Rot). Stufe 3: 50 von 50 Treffern vor Rot, auch bei 10 FPS.
+- **Control**: Schalter „Control: lead by ping“ zielt um Ping + 270 ms voraus (Original: mindestens 430 ms). Bei 100-250 ms gleich gut,
+  bei 0 ms 753 statt 560 und bei 400 ms 607 statt 400 Punkte.
+
+### Übungsarenen für Dungeon-Rätsel (nicht im Original)
+
+- `/cs practice simonsays`, `/cs practice icefill`, `/cs practice stop` (`features/dungeons/PracticeArena`). **Nur in der eigenen Singleplayer-Welt**, zum
+  Selberspielen, mit Solver oder mit Automatik; Zeit, Bestzeit und Fehler stehen im Chat. Solange sie läuft, gilt die Welt für die Mod als Dungeon (Floor 7).
+- Simon Says steht an der echten Stelle (110 121 91), dort muss Luft sein. Fünf Runden; Lampenzeiten sind geschätzt. Skip: dreimal auf Start klicken,
+  bevor die ersten Knöpfe erscheinen, dann geht es direkt mit Runde 2 weiter (nachgebaut nach dem, was Original und Odin erwarten; hier bei jedem Versuch möglich).
+- Behoben: Absturz beim Runterfallen nach dem letzten Ice-Fill-Boden. Dabei gefunden und für alle Automatiken behoben (`PlayerController.setKeyDown/pressUse`):
+  wurde eine Automatik genau beim Loslassen einer Taste abgeschaltet, blieb die Taste gedrückt.
+- Ice Fill nimmt zufällige Böden aus den Solver-Daten, immer in derselben Ausrichtung. Ein Fehler setzt den aktuellen Boden zurück.
+
 ## Milestone 25: Carnival, Jax & Beach Baller
 
 Neue GUI-Kategorie „Carnival“; Auto Jax steht unter „General“. Alle Automatiken ⚠ UAYOR und standardmäßig aus.
@@ -1094,7 +1115,7 @@ Alles unter „Skins & Camo“ ist nur auf dem eigenen Bildschirm zu sehen, es w
   Lava/Feuer/Kakteen, Teilwege bei weit entfernten oder nicht geladenen Zielen, gerade Linien statt 45°-Zickzack. Fehlt: Leitern,
   Ranken, Türen, Schwimmen, Blöcke abbauen/setzen.
 - **Läufer** (`dojo/PathWalker`): folgt dem Weg, rundet Kurven, springt, plant neu, wenn er hängt oder herunterfällt. Die Suche läuft
-  im Hintergrund. `SimpleNavigator` nutzt ihn; damit laufen **Discipline**, **Force** (mit Kantenschutz) und
+  im Hintergrund. `SimpleNavigator` nutzt ihn; damit laufen **Discipline**, **Force** (mit Kantenschutz; seit 24.12.2026 eigener Planer) und
   **Fruit Digging** um Hindernisse. Nicht umgestellt: Swiftness, Control, Beach Baller, Dance Room, Ice Fill und Carnival Fishing
   (eigene, feste Bewegungen aus dem Original, kein Laufen zu einem Ziel).
 - **Auto Walk** (Risiko-Badge, Standard aus): `/cs walk <x> <y> <z>`, `/cs walk npc <Name>`, `/cs walk stop`. Zeichnet den Weg.

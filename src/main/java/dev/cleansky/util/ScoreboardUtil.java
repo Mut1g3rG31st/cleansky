@@ -93,6 +93,14 @@ public final class ScoreboardUtil {
     /** World in which "The Catacombs" was last seen, and its floor; kept until the world changes. */
     private static Object dungeonWorld;
     private static int dungeonWorldFloor = -1;
+    private static Object simulatedWorld;
+    private static int simulatedFloor;
+
+    /** Practice arena in singleplayer: acts as if this world were a dungeon. @param floor -1 = off */
+    public static void simulateDungeon(int floor) {
+        simulatedWorld = floor < 0 ? null : net.minecraft.client.Minecraft.getInstance().level;
+        simulatedFloor = floor;
+    }
 
     /**
      * Same rule as the reference mod's Utils.inDungeon: a sidebar line contains "The Catacombs". Once seen, it
@@ -101,7 +109,7 @@ public final class ScoreboardUtil {
      */
     public static boolean inDungeon() {
         Object level = net.minecraft.client.Minecraft.getInstance().level;
-        if (level != null && level == dungeonWorld) {
+        if (level != null && (level == dungeonWorld || level == simulatedWorld)) {
             return true;
         }
         for (String line : getSidebarLines()) {
@@ -122,6 +130,9 @@ public final class ScoreboardUtil {
      */
     public static int dungeonFloor() {
         Object level = net.minecraft.client.Minecraft.getInstance().level;
+        if (level != null && level == simulatedWorld) {
+            return simulatedFloor;
+        }
         if (level != null && level == dungeonWorld && dungeonWorldFloor >= 0) {
             return dungeonWorldFloor;
         }
