@@ -105,6 +105,7 @@ public final class CleanSkyCommand {
                                 .then(ClientCommands.argument("alias", StringArgumentType.word())
                                         .executes(ctx -> run(() -> dev.cleansky.features.CommandAliases.remove(
                                                 StringArgumentType.getString(ctx, "alias")))))))
+                .then(dojoCommand())
                 .then(ClientCommands.literal("swiftness")
                         .executes(ctx -> run(() -> dev.cleansky.features.dojo.SwiftnessTestArena.start(3, 4, false)))
                         .then(ClientCommands.literal("stop").executes(ctx -> run(dev.cleansky.features.dojo.SwiftnessTestArena::stop)))
@@ -362,8 +363,27 @@ public final class CleanSkyCommand {
         return b.buildFuture();
     }
 
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource> dojoCommand() {
+        var out = ClientCommands.literal("dojo")
+                .then(ClientCommands.literal("stop").executes(ctx -> run(dev.cleansky.features.dojo.DojoTestArena::stop)))
+                .then(ClientCommands.literal("swiftness").executes(ctx -> run(() -> dev.cleansky.features.dojo.SwiftnessTestArena.start(3, 4, false))))
+                .then(ClientCommands.literal("control")
+                        .executes(ctx -> run(() -> dev.cleansky.features.dojo.DojoTestArena.start(dev.cleansky.features.dojo.AutoDojo.Challenge.CONTROL, 100)))
+                        .then(ClientCommands.argument("delayMs", IntegerArgumentType.integer(0, 1000))
+                                .executes(ctx -> run(() -> dev.cleansky.features.dojo.DojoTestArena.start(dev.cleansky.features.dojo.AutoDojo.Challenge.CONTROL,
+                                        IntegerArgumentType.getInteger(ctx, "delayMs"))))));
+        for (var test : java.util.List.of(dev.cleansky.features.dojo.AutoDojo.Challenge.FORCE, dev.cleansky.features.dojo.AutoDojo.Challenge.MASTERY,
+                dev.cleansky.features.dojo.AutoDojo.Challenge.DISCIPLINE)) {
+            out.then(ClientCommands.literal(test.keyphrase().toLowerCase(java.util.Locale.ROOT))
+                    .executes(ctx -> run(() -> dev.cleansky.features.dojo.DojoTestArena.start(test, 1)))
+                    .then(ClientCommands.argument("level", IntegerArgumentType.integer(1, 3))
+                            .executes(ctx -> run(() -> dev.cleansky.features.dojo.DojoTestArena.start(test, IntegerArgumentType.getInteger(ctx, "level"))))));
+        }
+        return out;
+    }
+
     private static void help() {
-        Chat.info("\u00a77Commands: \u00a7a/cs gui\u00a77, \u00a7a/cs huds\u00a77, \u00a7a/cs ping\u00a77, \u00a7a/cs drops reset\u00a77, \u00a7a/cs find <item>\u00a77, \u00a7a/cs storage\u00a77, \u00a7a/cs flips\u00a77, \u00a7a/cs walk <x y z|npc name|stop>\u00a77, \u00a7a/cs skin\u00a77, \u00a7a/cs spin\u00a77, \u00a7a/cs pv [player]\u00a77 (also /pv), \u00a7a/cs npc <name|clear>\u00a77, \u00a7a/cs rescue <barb|mage> <tier|off>\u00a77, \u00a7a/cs lock <1-9>\u00a77, \u00a7a/cs alias [add <alias> <command> | remove <alias> | list]\u00a77, \u00a7a/cs autosell\u00a77, \u00a7a/cs terminalsim\u00a77, \u00a7a/cs swiftness [maxGap] [seconds] [heights] | stop\u00a77 (singleplayer), \u00a7a/cs fullbright\u00a77, \u00a7a/cs pets\u00a77, "
+        Chat.info("\u00a77Commands: \u00a7a/cs gui\u00a77, \u00a7a/cs huds\u00a77, \u00a7a/cs ping\u00a77, \u00a7a/cs drops reset\u00a77, \u00a7a/cs find <item>\u00a77, \u00a7a/cs storage\u00a77, \u00a7a/cs flips\u00a77, \u00a7a/cs walk <x y z|npc name|stop>\u00a77, \u00a7a/cs skin\u00a77, \u00a7a/cs spin\u00a77, \u00a7a/cs pv [player]\u00a77 (also /pv), \u00a7a/cs npc <name|clear>\u00a77, \u00a7a/cs rescue <barb|mage> <tier|off>\u00a77, \u00a7a/cs lock <1-9>\u00a77, \u00a7a/cs alias [add <alias> <command> | remove <alias> | list]\u00a77, \u00a7a/cs autosell\u00a77, \u00a7a/cs terminalsim\u00a77, \u00a7a/cs swiftness [maxGap] [seconds] [heights] | stop\u00a77, \u00a7a/cs dojo <force|mastery|discipline|control|swiftness|stop>\u00a77 (both singleplayer), \u00a7a/cs fullbright\u00a77, \u00a7a/cs pets\u00a77, "
                 + "\u00a7a/cs wardrobe\u00a77, \u00a7a/cs delay <ticks>\u00a77, \u00a7a/cs bz ...\u00a77, "
                 + "\u00a7a/cs jerryopener\u00a77, \u00a7a/cs rotate <yaw> <pitch> [step] [deadzone]\u00a77, \u00a7a/cs pack vanilla|hypixel\u00a77, "
                 + "\u00a7a/cs highlight [x y z | list | clear | pos1 | pos2 | area | color <#hex> | label <text>]\u00a77, "

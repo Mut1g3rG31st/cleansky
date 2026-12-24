@@ -60,9 +60,9 @@ public final class AutoDojo {
     private static int scanTimer;
     private static long challengeStartedAtMs;
 
-    /** Test arena only ({@link SwiftnessTestArena}): challenge runs without the Hypixel sidebar. */
+    /** Test arenas only ({@link SwiftnessTestArena}, {@link DojoTestArena}): challenge runs without the Hypixel sidebar. */
     private static boolean simulated;
-    private static int simulatedPoints;
+    private static List<String> simulatedLines = List.of();
 
     private AutoDojo() {}
 
@@ -75,8 +75,13 @@ public final class AutoDojo {
         challengeStartedAtMs = System.currentTimeMillis();
     }
 
-    static void setSimulatedPoints(int points) {
-        simulatedPoints = points;
+    static void setSimulatedLines(List<String> lines) {
+        simulatedLines = lines;
+    }
+
+    /** The sidebar, or what a test arena shows instead. */
+    static List<String> scoreLines() {
+        return simulated ? simulatedLines : ScoreboardUtil.getSidebarLines();
     }
 
     static void stopSimulation() {
@@ -124,7 +129,7 @@ public final class AutoDojo {
 
     private static void reset() {
         simulated = false;
-        simulatedPoints = 0;
+        simulatedLines = List.of();
         dojoActive = false;
         currentChallenge = null;
         scanTimer = 0;
@@ -185,10 +190,7 @@ public final class AutoDojo {
     }
 
     private static String points() {
-        if (simulated) {
-            return Integer.toString(simulatedPoints);
-        }
-        for (String line : ScoreboardUtil.getSidebarLines()) {
+        for (String line : scoreLines()) {
             Matcher m = POINTS.matcher(line);
             if (m.find()) {
                 return m.group(1).replace(",", "");
@@ -198,7 +200,7 @@ public final class AutoDojo {
     }
 
     private static String timeBank() {
-        for (String line : ScoreboardUtil.getSidebarLines()) {
+        for (String line : scoreLines()) {
             Matcher m = TIME_BANK.matcher(line);
             if (m.find()) {
                 String value = m.group(1);

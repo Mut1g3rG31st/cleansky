@@ -560,6 +560,18 @@ Alles in diesem Abschnitt ist **nicht im Original** und auf Wunsch des Nutzers e
 - Behoben: `DojoPauseInput` liest jetzt die echte Schleichtaste (wie Original), vorher pausierte das eigene Brems-Schleichen des Macros ihn selbst.
   Swiftness erkennt neue Lime-Blöcke jetzt auch, wenn gerade kein anderer Lime-Block in der Nähe ist.
 
+### Testarenen für Force, Mastery, Discipline und Control (nicht im Original)
+
+- `/cs dojo <force|mastery|discipline> [stufe 1-3]`, `/cs dojo control [verzögerung ms]`, `/cs dojo swiftness`, `/cs dojo stop` (`features/dojo/DojoTestArena`).
+  **Nur in der eigenen Singleplayer-Welt.** HUD und Macro laufen wie in der echten Challenge, am Ende steht eine Auswertung im Chat.
+- Force: Zombies mit +10/+30/-30 von der Plattform schlagen. Mastery: gelbe Wolle, nach 3 s rot, dann weg; der Chat nennt den Abstand zu Rot.
+  Discipline: Zombies mit vier Helmen, gezählt wird richtiges/falsches Schwert. Control: laufendes, springendes Wither-Skelett, Block auf dem Kopf zeigt die
+  Zielgenauigkeit, dazu Punkte und Zeit wie in der Sidebar (`AutoDojo.scoreLines`).
+- Eigene Items bleiben unberührt: Test-Items kommen nur in freie Hotbar-Slots und sind markiert, Test-Mobs auch. Reste nach einem Absturz verschwinden beim
+  nächsten Laden; Plattform, Position und Abenteuermodus bleiben nach einem Absturz aber, wie sie zuletzt gespeichert wurden.
+- *Nur nachempfunden:* Spawnrate, Laufwege, Rückstoß, Punkte und Grenzen für die Zielgenauigkeit sind ausgedacht. Mobs machen keinen Schaden.
+  Stamina und Tenacity fehlen, dafür gibt es (wie im Original) kein Macro.
+
 ## Milestone 25: Carnival, Jax & Beach Baller
 
 Neue GUI-Kategorie „Carnival“; Auto Jax steht unter „General“. Alle Automatiken ⚠ UAYOR und standardmäßig aus.

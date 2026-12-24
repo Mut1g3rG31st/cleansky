@@ -3,7 +3,6 @@ package dev.cleansky.features.dojo;
 import dev.cleansky.Config;
 import dev.cleansky.dojo.DojoPauseInput;
 import dev.cleansky.dojo.PlayerController;
-import dev.cleansky.util.ScoreboardUtil;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -680,7 +679,7 @@ public final class Control {
 
     private static Score readScore() {
         Integer points = null, pointDelta = null, time = null, timeDelta = null;
-        for (String line : ScoreboardUtil.getSidebarLines()) {
+        for (String line : AutoDojo.scoreLines()) {
             Matcher m = POINTS.matcher(line);
             if (m.find()) {
                 points = parse(m.group(1));
